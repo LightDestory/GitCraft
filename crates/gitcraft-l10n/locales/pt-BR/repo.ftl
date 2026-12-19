@@ -409,6 +409,11 @@ repo-added-repositories-to-workspace =
         [one] Adicionado { $count } repositório ao espaço de trabalho
        *[other] Adicionados { $count } repositórios ao espaço de trabalho
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] Este repositório já está no espaço de trabalho
+       *[other] Estes repositórios já estão no espaço de trabalho
+    }
 
 repo-choose-where-to-clone-the-new = Escolha onde clonar os novos repositórios
 repo-this-workspace-no-longer-exists = Este espaço de trabalho já não existe.

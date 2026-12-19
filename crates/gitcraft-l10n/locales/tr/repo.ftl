@@ -409,6 +409,11 @@ repo-added-repositories-to-workspace =
         [one] Çalışma alanına { $count } depo eklendi
        *[other] Çalışma alanına { $count } depo eklendi
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] Bu depo zaten çalışma alanında
+       *[other] Bu depolar zaten çalışma alanında
+    }
 
 repo-choose-where-to-clone-the-new = Yeni depoları klonlamak için yeri seçin
 repo-this-workspace-no-longer-exists = Bu çalışma alanı artık mevcut değil.

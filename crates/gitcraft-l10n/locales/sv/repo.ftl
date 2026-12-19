@@ -409,6 +409,11 @@ repo-added-repositories-to-workspace =
         [one] Tillagde { $count } förråd till arbetsytan
        *[other] Tillagde { $count } förråd till arbetsytan
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] Det här arkivet finns redan på arbetsytan
+       *[other] Dessa arkiv finns redan på arbetsytan
+    }
 
 repo-choose-where-to-clone-the-new = Välj var du vill klona de nya förråden
 repo-this-workspace-no-longer-exists = Denna arbetsyta finns inte längre.

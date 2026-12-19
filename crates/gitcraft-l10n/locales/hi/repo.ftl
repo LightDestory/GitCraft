@@ -409,6 +409,11 @@ repo-added-repositories-to-workspace =
         [one] कार्यस्थान में { $count } भंडार जोड़ा गया
        *[other] कार्यक्षेत्र में { $count } भंडार जोड़े गए
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] यह रिपॉज़िटरी पहले से ही कार्यस्थान में है
+       *[other] ये रिपॉज़िटरी पहले से ही कार्यस्थान में हैं
+    }
 
 repo-choose-where-to-clone-the-new = चुनें कि नए भंडार को कहाँ क्लोन करें
 repo-this-workspace-no-longer-exists = यह कार्यक्षेत्र अब मौजूद नहीं है.

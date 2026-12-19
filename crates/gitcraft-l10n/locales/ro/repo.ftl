@@ -425,6 +425,12 @@ repo-added-repositories-to-workspace =
         [few] A fost adăugat { $count } depozite în spațiul de lucru
        *[other] Au fost adăugate { $count } de depozite în spațiul de lucru
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] Acest depozit este deja în spațiul de lucru
+        [few] Aceste depozite sunt deja în spațiul de lucru
+       *[other] Aceste depozite sunt deja în spațiul de lucru
+    }
 
 repo-choose-where-to-clone-the-new = Alegeți unde să clonați noile depozite
 repo-this-workspace-no-longer-exists = Acest spațiu de lucru nu mai există.

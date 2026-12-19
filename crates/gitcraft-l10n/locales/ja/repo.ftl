@@ -324,6 +324,7 @@ repo-clone-after-adding = 追加後にクローン
 repo-open-integrations = オープンインテグレーション
 repo-select-at-least-one-repository = 少なくとも一つのリポジトリを選択してください
 repo-added-repositories-to-workspace = ワークスペースに { $count } のリポジトリを追加しました
+repo-repositories-already-in-the-workspace = { $count } 個のリポジトリは既にワークスペースにあります
 repo-choose-where-to-clone-the-new = 新しいリポジトリをクローンする場所を選択
 repo-this-workspace-no-longer-exists = このワークスペースはもはや存在しません。
 repo-change-workspace-colour = ワークスペースの色を変更

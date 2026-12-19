@@ -409,6 +409,11 @@ repo-added-repositories-to-workspace =
         [one] Προστέθηκε { $count } αποθετήριο στο χώρο εργασίας
        *[other] Προστέθηκαν { $count } αποθετήρια στο χώρο εργασίας
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] Αυτό το αποθετήριο βρίσκεται ήδη στο χώρο εργασίας
+       *[other] Αυτά τα αποθετήρια βρίσκονται ήδη στο χώρο εργασίας
+    }
 
 repo-choose-where-to-clone-the-new = Επιλέξτε πού θα κλωνοποιήσετε τα νέα αποθετήρια
 repo-this-workspace-no-longer-exists = Αυτός ο χώρος εργασίας δεν υπάρχει πλέον.

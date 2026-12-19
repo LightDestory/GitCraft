@@ -610,13 +610,19 @@ impl App {
             }
         }
         // Files dropped on the screen are typed in as quoted paths, as a terminal app would.
-        let dropped: Vec<std::path::PathBuf> = ui.input(|i| if i.pointer.hover_pos().is_some_and(|p| screen.contains(p)) { i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect() } else { Vec::new() });
-        if !dropped.is_empty()
-            && let Some(tid) = s.id
-        {
-            let text = dropped.iter().map(|p| shell_quote(&p.to_string_lossy())).collect::<Vec<_>>().join(" ");
-            s.input_error = self.terminals.write("main", tid, &format!("{text} ")).err();
-            resp.request_focus();
+        let pointer_on_screen = ui.input(|i| i.pointer.hover_pos().is_some_and(|p| screen.contains(p)));
+        if pointer_on_screen && ui.input(|i| !i.raw.hovered_files.is_empty()) {
+            ui.ctx().data_mut(|d| d.insert_temp(super::terminal_drop_target_id(), true));
+        }
+        let dropped: Vec<std::path::PathBuf> = ui.input(|i| if pointer_on_screen { i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect() } else { Vec::new() });
+        if !dropped.is_empty() {
+            // The drop belongs to the terminal even when its shell could not start.
+            ui.input_mut(|i| i.raw.dropped_files.clear());
+            if let Some(tid) = s.id {
+                let text = dropped.iter().map(|p| shell_quote(&p.to_string_lossy())).collect::<Vec<_>>().join(" ");
+                s.input_error = self.terminals.write("main", tid, &format!("{text} ")).err();
+                resp.request_focus();
+            }
         }
         // Scrollback.
         if resp.hovered() {
@@ -887,7 +893,7 @@ fn shell_quote(path: &str) -> String {
     if cfg!(windows) {
         format!("\"{}\"", path.replace('"', "\"\""))
     } else {
-        format!("'{}'", path.replace('\'', "'\''"))
+        format!("'{}'", path.replace('\'', "'\\''"))
     }
 }
 
@@ -974,5 +980,51 @@ mod tests {
         let line = "see https://example.invalid/a, then";
         assert_eq!(super::link_at(line, 6).as_deref(), Some("https://example.invalid/a"));
         assert!(super::link_at(line, 1).is_none());
+    }
+
+    #[test]
+    fn dropped_paths_are_quoted_for_the_shell() {
+        #[cfg(not(windows))]
+        {
+            assert_eq!(shell_quote("/tmp/Bob's notes.txt"), "'/tmp/Bob'\\''s notes.txt'");
+            assert_eq!(shell_quote("/tmp/x'; touch PWNED; echo '"), r"'/tmp/x'\''; touch PWNED; echo '\'''");
+        }
+        #[cfg(windows)]
+        {
+            assert_eq!(shell_quote(r"C:\Bob's notes.txt"), r#""C:\Bob's notes.txt""#);
+            assert_eq!(shell_quote(r#"C:\a"b.txt"#), r#""C:\a""b.txt""#);
+        }
+    }
+
+    #[test]
+    fn headless_terminal_consumes_drops_when_the_shell_cannot_start() {
+        #[derive(Debug)]
+        struct DroppedPath(std::path::PathBuf);
+        impl egui::DroppedFile for DroppedPath {
+            fn path(&self) -> &std::path::Path { &self.0 }
+            fn bytes(&self) -> Result<Vec<u8>, String> { std::fs::read(&self.0).map_err(|e| e.to_string()) }
+        }
+        let ctx = egui::Context::default();
+        let cc = eframe::CreationContext::_new_kittest(ctx.clone());
+        let mut app = crate::app::App::new(&cc, crate::app::StartOptions::default(), crate::settings::Store::in_memory());
+        let mut session = Session::new("Terminal".into(), std::env::temp_dir().to_string_lossy().into_owned(), None, None);
+        session.error = Some("shell could not start".into());
+        let mut panel = Panel::default();
+        panel.sessions.push(session);
+        app.term_panels.insert(1, panel);
+        let repo = RepoTab::new(&std::env::temp_dir().to_string_lossy());
+        let pos = egui::pos2(400.0, 300.0);
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))),
+            events: vec![egui::Event::PointerMoved(pos)],
+            dropped_files: vec![std::sync::Arc::new(DroppedPath(std::path::PathBuf::from("/tmp/project")))],
+            ..Default::default()
+        };
+        let mut later = Vec::new();
+        let mut output = ctx.run_ui(input, |ui| app.terminal_panel(ui, 1, &repo, &mut later));
+        output.textures_delta.clear();
+        let session = app.term_panels.get(&1).and_then(|panel| panel.sessions.first()).expect("terminal session");
+        assert!(session.id.is_none() && session.error.is_some(), "the shell failure should stay visible");
+        assert!(ctx.input(|i| i.raw.dropped_files.is_empty()), "the failed terminal should consume the drop");
     }
 }

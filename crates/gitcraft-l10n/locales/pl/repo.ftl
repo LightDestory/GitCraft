@@ -441,6 +441,13 @@ repo-added-repositories-to-workspace =
         [many] Dodano { $count } repozytoriów do obszaru roboczego
        *[other] Dodano { $count } repozytoriów do obszaru roboczego
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] To repozytorium jest już w obszarze roboczym
+        [few] Te repozytoria są już w obszarze roboczym
+        [many] Te repozytoria są już w obszarze roboczym
+       *[other] Te repozytoria są już w obszarze roboczym
+    }
 
 repo-choose-where-to-clone-the-new = Wybierz miejsce, w którym chcesz sklonować nowe repozytoria
 repo-this-workspace-no-longer-exists = Ta strona już nie istnieje.

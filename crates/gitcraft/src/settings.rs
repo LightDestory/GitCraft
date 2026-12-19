@@ -298,6 +298,24 @@ impl Store {
         self.doc.as_object().map(gitcraft_core::settings_file::workspace_profile).unwrap_or("default").to_owned()
     }
 
+    /// Confirm that a workspace record still matches the persisted profile and record
+    /// without rewriting it.
+    pub(crate) fn verify_workspace_details(&self, id: &str, expected: &Value) -> Result<(), String> {
+        let Some(path) = self.path.clone() else { return Ok(()) };
+        let disk = gitcraft_core::settings_file::load_within(&path, Some(Duration::from_millis(50)))?;
+        let profile = self.profile_id();
+        if disk.as_object().is_none_or(|root| gitcraft_core::settings_file::workspace_profile(root) != profile) {
+            return Err(tr!("workspaces-concurrent-edit").into());
+        }
+        let current = disk.get("settings").and_then(|settings| settings.get("workspaces"))
+            .and_then(Value::as_array)
+            .and_then(|list| list.iter().find(|record| record["id"].as_str() == Some(id)));
+        if current != Some(expected) {
+            return Err(tr!("workspaces-concurrent-edit").into());
+        }
+        Ok(())
+    }
+
     /// Commit a detail edit immediately. Never leave a rejected list in the
     /// deferred queue where a later profile switch could carry it along.
     pub(crate) fn save_workspace_details(&mut self, list: Value) -> Result<(), String> {

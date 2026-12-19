@@ -324,6 +324,7 @@ repo-clone-after-adding = โคลนหลังเพิ่ม
 repo-open-integrations = เปิดการเชื่อมต่อ
 repo-select-at-least-one-repository = เลือกอย่างน้อยหนึ่งแหล่งเก็บข้อมูล
 repo-added-repositories-to-workspace = เพิ่มคลังโค้ด { $count } รายการใน workspace
+repo-repositories-already-in-the-workspace = มีคลังโค้ด { $count } รายการอยู่ในพื้นที่ทำงานแล้ว
 repo-choose-where-to-clone-the-new = เลือกที่ที่ต้องการโคลนแหล่งเก็บข้อมูลใหม่
 repo-this-workspace-no-longer-exists = พื้นที่ทำงานนี้ไม่มีอยู่แล้ว
 repo-change-workspace-colour = เปลี่ยนสีพื้นที่ทำงาน

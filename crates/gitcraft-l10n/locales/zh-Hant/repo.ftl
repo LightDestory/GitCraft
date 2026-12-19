@@ -318,6 +318,7 @@ repo-clone-after-adding = 新增後複製
 repo-open-integrations = 開啟整合
 repo-select-at-least-one-repository = 請至少選擇一個儲存庫
 repo-added-repositories-to-workspace = 已將 { $count } 個儲存庫新增到工作區
+repo-repositories-already-in-the-workspace = { $count } 個儲存庫已在工作區中
 repo-choose-where-to-clone-the-new = 選擇新儲存庫的複製位置
 repo-this-workspace-no-longer-exists = 此工作區已不存在。
 repo-change-workspace-colour = 更改工作區顏色

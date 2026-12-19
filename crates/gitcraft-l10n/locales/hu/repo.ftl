@@ -409,6 +409,11 @@ repo-added-repositories-to-workspace =
         [one] { $count } tárolót adt hozzá a munkafához
        *[other] { $count } tárolót adt hozzá a munkafához
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] Ez a tároló már a munkaterületen van
+       *[other] Ezek a tárolók már a munkaterületen vannak
+    }
 
 repo-choose-where-to-clone-the-new = Válassza ki, hol kloncoljon le a új tárolókat
 repo-this-workspace-no-longer-exists = Ez a munkaterület már nem létezik.

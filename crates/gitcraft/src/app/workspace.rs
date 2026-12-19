@@ -161,14 +161,23 @@ impl App {
 
     fn update_workspace(&mut self, id: &str, then: impl FnOnce(&mut Vec<WorkspaceRepo>)) -> bool {
         let mut list: Vec<serde_json::Value> = self.settings.get("workspaces").unwrap_or_default();
-        let Some(record) = list.iter_mut().find(|record| record["id"].as_str() == Some(id)) else {
+        let Some(index) = list.iter().position(|record| record["id"].as_str() == Some(id)) else {
             self.toast(false, tr!("workspaces-concurrent-edit"));
             return false;
         };
-        let name = record["name"].as_str().unwrap_or(tr!("repo-workspace")).to_owned();
-        let color = record.get("color").cloned().filter(|value| !value.is_null());
-        let mut repos = workspace::repos(record);
+        let name = list[index]["name"].as_str().unwrap_or(tr!("repo-workspace")).to_owned();
+        let color = list[index].get("color").cloned().filter(|value| !value.is_null());
+        let mut repos = workspace::repos(&list[index]);
+        let original = repos.clone();
         then(&mut repos);
+        if repos == original {
+            if let Err(error) = self.settings.verify_workspace_details(id, &list[index]) {
+                self.toast(false, error);
+                return false;
+            }
+            return true;
+        }
+        let record = &mut list[index];
         *record = workspace::record(id, &name, &repos);
         if let Some(color) = color {
             record["color"] = color;
@@ -205,6 +214,12 @@ impl App {
     }
 
     pub(super) fn workspace_add(&mut self, id: &str, added: Vec<WorkspaceRepo>) -> bool {
+        self.workspace_add_count(id, added).is_some()
+    }
+
+    /// Add repositories to a workspace, returning how many entries were added or updated.
+    fn workspace_add_count(&mut self, id: &str, added: Vec<WorkspaceRepo>) -> Option<usize> {
+        let mut added_count = 0;
         self.update_workspace(id, |repos| {
             for repo in added {
                 let known = repos.iter_mut().find(|known| {
@@ -213,17 +228,42 @@ impl App {
                 });
                 match known {
                     Some(known) => {
-                        if !known.is_local() && !repo.path.is_empty() {
+                        let mut changed = false;
+                        if !known.is_local() && !repo.path.is_empty() && known.path != repo.path {
                             known.path = repo.path;
+                            changed = true;
                         }
-                        if known.remote.is_empty() {
+                        if known.remote.is_empty() && !repo.remote.is_empty() {
                             known.remote = repo.remote;
+                            changed = true;
+                        }
+                        if changed {
+                            added_count += 1;
                         }
                     }
-                    None => repos.push(repo),
+                    None => {
+                        repos.push(repo);
+                        added_count += 1;
+                    }
                 }
             }
-        })
+        }).then_some(added_count)
+    }
+
+    /// Folders or files were dropped on the Workspaces tab: add their repositories to `id`.
+    pub(super) fn workspace_dropped(&mut self, id: &str, entries: Vec<WorkspaceRepo>, failed: Vec<String>) {
+        for path in failed {
+            self.toast(false, tr!("dialogs-is-not-a-git-repository", path = path));
+        }
+        if entries.is_empty() || self.workspace_record(id).is_none() {
+            return;
+        }
+        let count = entries.len();
+        match self.workspace_add_count(id, entries) {
+            Some(added) if added > 0 => self.toast(true, tr!("repo-added-repositories-to-workspace", count = added)),
+            Some(_) => self.toast(true, tr!("repo-repositories-already-in-the-workspace", count = count)),
+            None => {}
+        }
     }
 
     /// Make every workspace dashboard read its repositories again, e.g. when its tab is opened.
@@ -1563,6 +1603,44 @@ mod tests {
         app.close_tab(start);
         assert_eq!(app.active, tab);
         assert_eq!(reads.lock().unwrap().generation, 4);
+    }
+
+    #[test]
+    fn dropping_an_existing_repository_does_not_bump_the_workspace_revision() {
+        let ctx = eframe::CreationContext::_new_kittest(egui::Context::default());
+        let mut app = App::new(&ctx, StartOptions::default(), crate::settings::Store::in_memory());
+        app.settings.set("workspaces", serde_json::json!([{"id": "a", "name": "Alpha", "repos": [
+            {"path": "/one", "name": "one"},
+            {"remote": "https://example.test/team/api.git", "name": "api"},
+        ]}]));
+        app.workspace_revision.insert("a".into(), 7);
+        let duplicate = WorkspaceRepo { path: "/one".into(), remote: String::new(), name: "one".into() };
+        app.workspace_dropped("a", vec![duplicate], vec![]);
+        assert_eq!(app.workspace_revision.get("a").copied(), Some(7));
+        let linked = WorkspaceRepo { path: "/dev/api".into(), remote: "https://example.test/team/api.git".into(), name: "api".into() };
+        app.workspace_dropped("a", vec![linked], vec![]);
+        assert_eq!(app.workspace_revision.get("a").copied(), Some(8));
+        let repos = workspace::repos(&app.workspace_record("a").unwrap());
+        assert_eq!(repos[1].path, "/dev/api");
+    }
+
+    #[test]
+    fn a_stale_duplicate_drop_does_not_claim_success() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("settings.json");
+        let ctx = eframe::CreationContext::_new_kittest(egui::Context::default());
+        let mut writer = crate::settings::Store::open_at(file.clone());
+        writer.set("workspaces", serde_json::json!([{"id": "a", "name": "Alpha", "repos": [
+            {"path": "/one", "name": "one"},
+        ]}]));
+        writer.flush().unwrap();
+        let mut app = App::new(&ctx, StartOptions::default(), crate::settings::Store::open_at(file.clone()));
+        writer.set("workspaces", serde_json::json!([{"id": "a", "name": "Alpha", "repos": []}]));
+        writer.flush().unwrap();
+        app.toasts.clear();
+        app.workspace_dropped("a", vec![WorkspaceRepo { path: "/one".into(), remote: String::new(), name: "one".into() }], vec![]);
+        assert!(app.toasts.iter().any(|toast| gitcraft_l10n::is_message!(&toast.text, "workspaces-concurrent-edit")));
+        assert!(!app.toasts.iter().any(|toast| gitcraft_l10n::mentions!(&toast.text, "repo-repositories-already-in-the-workspace", count)));
     }
 
     #[test]

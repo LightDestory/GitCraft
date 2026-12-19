@@ -5,7 +5,7 @@ use super::widgets::{Kind, Tip};
 use super::dialogs::{Body, Dialog};
 use super::icons::{self, Icon};
 use super::menu::RELEASES_URL;
-use super::theme::{BAD, GOOD, p};
+use super::theme::{ACCENT, BAD, GOOD, p};
 use super::{App, Msg, TabKind, VERSION, folder_name};
 use egui::{CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 use gitcraft_core::sample::GuidedWorkflow;
@@ -408,6 +408,37 @@ impl App {
             dialog = dialog.choice(tr!("app-close-sample-tab"), Kind::Default, move |app, _| app.close_tab(tab));
         }
         self.dialog = Some(dialog);
+    }
+
+    /// While files are dragged over the window, say that dropping one opens its repository.
+    pub(super) fn draw_drop_hint(&self, ctx: &egui::Context) {
+        let hovered = ctx.input(|i| !i.raw.hovered_files.is_empty());
+        let over_terminal = ctx.data(|d| d.get_temp::<bool>(super::terminal_drop_target_id()).unwrap_or(false));
+        if !hovered || over_terminal {
+            return;
+        }
+        let c = p();
+        let adding_to_workspace = self.active_tab().is_some_and(|tab| tab.kind == TabKind::Workspaces)
+            && self.workspaces_page.selected.as_deref().is_some_and(|id| self.workspace_record(id).is_some());
+        let hint = if adding_to_workspace {
+            tr!("app-drop-a-folder-or-file-to-add-to-the-workspace")
+        } else {
+            tr!("app-drop-a-folder-or-file-to-open-its-repository")
+        };
+        egui::Area::new(egui::Id::unique("gitcraft_drop_hint"))
+            .order(egui::Order::Foreground)
+            .interactable(false)
+            .anchor(egui::Align2::CENTER_TOP, [0.0, 76.0])
+            .show(ctx, |ui| {
+                egui::Frame::new()
+                    .fill(c.panel2)
+                    .stroke(Stroke::new(1.0, ACCENT))
+                    .corner_radius(CornerRadius::same(8))
+                    .inner_margin(egui::Margin::symmetric(16, 10))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new(hint).size(13.0).color(c.fg));
+                    });
+            });
     }
 
     pub(super) fn draw_toasts(&mut self, ctx: &egui::Context) {

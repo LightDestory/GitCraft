@@ -318,6 +318,7 @@ repo-clone-after-adding = 添加后克隆
 repo-open-integrations = 打开集成
 repo-select-at-least-one-repository = 请至少选择一个仓库
 repo-added-repositories-to-workspace = 已将 { $count } 个仓库添加到工作区
+repo-repositories-already-in-the-workspace = { $count } 个仓库已在工作区中
 repo-choose-where-to-clone-the-new = 选择新仓库的克隆位置
 repo-this-workspace-no-longer-exists = 此工作区已不存在。
 repo-change-workspace-colour = 更改工作区颜色

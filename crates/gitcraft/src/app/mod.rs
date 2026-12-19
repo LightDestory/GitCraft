@@ -353,6 +353,23 @@ pub struct App {
     focus_regained: Option<(std::time::Instant, u64)>,
 }
 
+/// The folder a dropped path points at: itself when it is a folder, its parent when it is a file.
+fn dropped_folder(path: &Path) -> Option<PathBuf> {
+    if path.is_dir() {
+        Some(path.to_path_buf())
+    } else if path.is_file() {
+        path.parent().map(Path::to_path_buf)
+    } else {
+        None
+    }
+}
+
+/// Temporary flag set while files are dragged over the terminal screen, where a drop types
+/// their paths instead of opening a repository.
+pub(super) fn terminal_drop_target_id() -> egui::Id {
+    egui::Id::unique("gitcraft_terminal_drop_target")
+}
+
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The interface language a Preferences value names: a language code, or "system" for the
@@ -554,6 +571,66 @@ impl App {
                 LaunchIntent::Repository { path } => self.open_repo(&path),
                 LaunchIntent::Clone { url } => self.pending_clones.push(url),
             }
+        }
+    }
+
+    /// Open dropped folders or files: each one that is (or is inside) a Git repository opens
+    /// that repository, as File > Open Repo does. On the Workspaces tab, the repository is added
+    /// to the selected workspace instead. A file is looked up from its parent folder. A terminal
+    /// drop has already cleared its paths to type them into the shell instead.
+    fn open_dropped_repositories(&mut self, ctx: &egui::Context) {
+        let dropped: Vec<PathBuf> = ctx.input(|i| {
+            i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect()
+        });
+        if dropped.is_empty() {
+            return;
+        }
+        let folders: Vec<PathBuf> = dropped.into_iter().filter_map(|path| dropped_folder(&path)).collect();
+        let mut valid = Vec::new();
+        for folder in folders {
+            if folder.to_str().is_none() {
+                self.toast(false, tr!("panels-this-path-contains-bytes-outside-utf"));
+                continue;
+            }
+            valid.push(folder);
+        }
+        let folders = valid;
+        if folders.is_empty() {
+            return;
+        }
+        let workspace = self.active_tab()
+            .filter(|tab| tab.kind == TabKind::Workspaces)
+            .and_then(|_| self.workspaces_page.selected.clone())
+            .filter(|id| self.workspace_record(id).is_some());
+        if let Some(workspace) = workspace {
+            let profile = self.settings.profile_id();
+            self.spawn(move || {
+                let mut entries: Vec<gitcraft_core::workspace::WorkspaceRepo> = Vec::new();
+                let mut failed = Vec::new();
+                for folder in folders {
+                    let Some(root) = gitcraft_core::git::repo_root(&folder) else {
+                        failed.push(folder.to_string_lossy().into_owned());
+                        continue;
+                    };
+                    let root = root.to_string_lossy().into_owned();
+                    if entries.iter().any(|entry| same_folder(&entry.path, &root)) {
+                        continue;
+                    }
+                    entries.push(gitcraft_core::workspace::entry(&root));
+                }
+                Msg::Apply(Box::new(move |app: &mut App| {
+                    if app.settings.profile_id() != profile {
+                        app.toast(false, tr!("workspaces-concurrent-edit"));
+                        return;
+                    }
+                    app.workspace_dropped(&workspace, entries, failed);
+                }))
+            });
+            return;
+        }
+        for folder in folders {
+            let folder = folder.to_string_lossy().into_owned();
+            self.open_repo_checked(&folder);
         }
     }
 
@@ -1154,10 +1231,13 @@ impl eframe::App for App {
         self.tabs_bar(ui);
         // Preferences cover everything below the tabs: what they hide isn't drawn, so it can't
         // take focus or be reached by screen readers.
+        ctx.data_mut(|d| d.insert_temp(terminal_drop_target_id(), false));
         if self.prefs.is_none() {
             self.status_bar(ui);
             self.screen(ui);
         }
+        self.open_dropped_repositories(&ctx);
+        self.draw_drop_hint(&ctx);
         self.draw_toasts(&ctx);
         self.draw_prefs(&ctx);
         self.draw_palette(&ctx);
@@ -1854,6 +1934,151 @@ mod tests {
             });
             assert!(!app.busy_repos.contains(&path));
         }
+    }
+
+    #[test]
+    fn headless_dropped_folders_and_files_open_their_repository() {
+        #[derive(Debug)]
+        struct DroppedPath(std::path::PathBuf);
+        impl egui::DroppedFile for DroppedPath {
+            fn path(&self) -> &Path { &self.0 }
+            fn bytes(&self) -> Result<Vec<u8>, String> { std::fs::read(&self.0).map_err(|e| e.to_string()) }
+        }
+        for (label, drop_file) in [("folder", false), ("file", true)] {
+            let fixture = tempfile::tempdir().unwrap();
+            let repo = fixture.path().join("repo");
+            std::fs::create_dir_all(&repo).unwrap();
+            assert!(gitcraft_core::git::run(&repo, &["init", "-q", "-b", "main"]).ok);
+            let repo = repo.canonicalize().unwrap();
+            let dropped_path = if drop_file {
+                let file = repo.join("note.txt");
+                std::fs::write(&file, "hello\n").unwrap();
+                file
+            } else {
+                repo.clone()
+            };
+            let ctx = egui::Context::default();
+            let cc = eframe::CreationContext::_new_kittest(ctx.clone());
+            let mut app = App::new(&cc, StartOptions::default(), crate::settings::Store::in_memory());
+            let dropped = egui::RawInput { dropped_files: vec![std::sync::Arc::new(DroppedPath(dropped_path))], ..Default::default() };
+            let mut output = ctx.run_ui(dropped, |_ui| {});
+            output.textures_delta.clear();
+            app.open_dropped_repositories(&ctx);
+            let expected = repo.to_string_lossy().into_owned();
+            let start = Instant::now();
+            while !app.tabs.iter().any(|t| t.path().is_some_and(|p| same_folder(p, &expected))) && start.elapsed() < Duration::from_secs(20) {
+                for msg in app.inbox.take() { app.handle(msg); }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert!(app.tabs.iter().any(|t| t.path().is_some_and(|p| same_folder(p, &expected))), "a dropped {label} should open its repository tab");
+        }
+    }
+
+    #[test]
+    fn headless_dropped_repository_on_workspaces_tab_joins_current_workspace() {
+        #[derive(Debug)]
+        struct DroppedPath(std::path::PathBuf);
+        impl egui::DroppedFile for DroppedPath {
+            fn path(&self) -> &Path { &self.0 }
+            fn bytes(&self) -> Result<Vec<u8>, String> { std::fs::read(&self.0).map_err(|e| e.to_string()) }
+        }
+        for (label, drop_file) in [("folder", false), ("file", true)] {
+            let fixture = tempfile::tempdir().unwrap();
+            let repo = fixture.path().join("repo");
+            std::fs::create_dir_all(&repo).unwrap();
+            assert!(gitcraft_core::git::run(&repo, &["init", "-q", "-b", "main"]).ok);
+            let repo = repo.canonicalize().unwrap();
+            let dropped_path = if drop_file {
+                let file = repo.join("note.txt");
+                std::fs::write(&file, "hello\n").unwrap();
+                file
+            } else {
+                repo.clone()
+            };
+            let ctx = egui::Context::default();
+            let cc = eframe::CreationContext::_new_kittest(ctx.clone());
+            let mut app = App::new(&cc, StartOptions::default(), crate::settings::Store::in_memory());
+            app.settings.set("workspaces", serde_json::json!([{"id": "a", "name": "Alpha", "repos": []}]));
+            app.select_workspace("a");
+            let dropped = egui::RawInput { dropped_files: vec![std::sync::Arc::new(DroppedPath(dropped_path))], ..Default::default() };
+            let mut output = ctx.run_ui(dropped, |_ui| {});
+            output.textures_delta.clear();
+            app.open_dropped_repositories(&ctx);
+            let expected = repo.to_string_lossy().into_owned();
+            let start = Instant::now();
+            let mut added = false;
+            while !added && start.elapsed() < Duration::from_secs(20) {
+                for msg in app.inbox.take() { app.handle(msg); }
+                added = app.workspace_record("a").is_some_and(|record| {
+                    gitcraft_core::workspace::repos(&record).iter().any(|repo| same_folder(&repo.path, &expected))
+                });
+                if !added { std::thread::sleep(Duration::from_millis(10)); }
+            }
+            assert!(added, "a dropped {label} should be added to the current workspace");
+            assert!(!app.tabs.iter().any(|tab| tab.path().is_some_and(|path| same_folder(path, &expected))), "a dropped {label} on the Workspaces tab should not open a repository tab");
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn headless_non_utf8_drop_path_is_rejected() {
+        use std::os::unix::ffi::OsStringExt;
+        #[derive(Debug)]
+        struct DroppedPath(std::path::PathBuf);
+        impl egui::DroppedFile for DroppedPath {
+            fn path(&self) -> &Path { &self.0 }
+            fn bytes(&self) -> Result<Vec<u8>, String> { std::fs::read(&self.0).map_err(|e| e.to_string()) }
+        }
+        let fixture = tempfile::tempdir().unwrap();
+        let folder = fixture.path().join(std::ffi::OsString::from_vec(b"repo-\xff".to_vec()));
+        std::fs::create_dir(&folder).unwrap();
+        let ctx = egui::Context::default();
+        let cc = eframe::CreationContext::_new_kittest(ctx.clone());
+        let mut app = App::new(&cc, StartOptions::default(), crate::settings::Store::in_memory());
+        let dropped = egui::RawInput { dropped_files: vec![std::sync::Arc::new(DroppedPath(folder))], ..Default::default() };
+        let mut output = ctx.run_ui(dropped, |_ui| {});
+        output.textures_delta.clear();
+        app.open_dropped_repositories(&ctx);
+        assert!(app.toasts.iter().any(|toast| gitcraft_l10n::is_message!(&toast.text, "panels-this-path-contains-bytes-outside-utf")));
+        assert!(app.tabs.iter().all(|tab| tab.path().is_none()));
+    }
+
+    #[test]
+    fn headless_workspace_drop_is_rejected_after_a_profile_switch() {
+        #[derive(Debug)]
+        struct DroppedPath(std::path::PathBuf);
+        impl egui::DroppedFile for DroppedPath {
+            fn path(&self) -> &Path { &self.0 }
+            fn bytes(&self) -> Result<Vec<u8>, String> { std::fs::read(&self.0).map_err(|e| e.to_string()) }
+        }
+        let fixture = tempfile::tempdir().unwrap();
+        let repo = fixture.path().join("repo");
+        std::fs::create_dir_all(&repo).unwrap();
+        assert!(gitcraft_core::git::run(&repo, &["init", "-q", "-b", "main"]).ok);
+        let ctx = egui::Context::default();
+        let cc = eframe::CreationContext::_new_kittest(ctx.clone());
+        let mut app = App::new(&cc, StartOptions::default(), crate::settings::Store::in_memory());
+        app.settings.set_root("profiles", serde_json::json!([
+            {"id": "p1", "name": "One"},
+            {"id": "p2", "name": "Two"},
+        ]));
+        app.settings.set_root("activeProfile", "p1");
+        app.settings.set("workspaces", serde_json::json!([{"id": "a", "name": "Alpha", "repos": []}]));
+        app.select_workspace("a");
+        let dropped = egui::RawInput { dropped_files: vec![std::sync::Arc::new(DroppedPath(repo))], ..Default::default() };
+        let mut output = ctx.run_ui(dropped, |_ui| {});
+        output.textures_delta.clear();
+        app.open_dropped_repositories(&ctx);
+        app.settings.set_root("activeProfile", "p2");
+        app.toasts.clear();
+        let start = Instant::now();
+        while app.toasts.is_empty() && start.elapsed() < Duration::from_secs(20) {
+            for msg in app.inbox.take() { app.handle(msg); }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(app.toasts.iter().any(|toast| gitcraft_l10n::is_message!(&toast.text, "workspaces-concurrent-edit")), "profile switch should reject the pending workspace drop: {:?}", app.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
+        let repos = gitcraft_core::workspace::repos(&app.workspace_record("a").unwrap());
+        assert!(repos.is_empty(), "the pending drop must not be added after the profile switch");
     }
 
     #[test]

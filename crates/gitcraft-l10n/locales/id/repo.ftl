@@ -324,6 +324,7 @@ repo-clone-after-adding = Klon setelah ditambahkan
 repo-open-integrations = Buka Integrasi
 repo-select-at-least-one-repository = Pilih setidaknya satu repositori
 repo-added-repositories-to-workspace = Menambahkan { $count } repositori ke ruang kerja
+repo-repositories-already-in-the-workspace = { $count } repositori sudah ada di ruang kerja
 repo-choose-where-to-clone-the-new = Pilih di mana untuk mengklon repositori baru
 repo-this-workspace-no-longer-exists = Ruang kerja ini tidak lagi ada.
 repo-change-workspace-colour = Ubah warna ruang kerja

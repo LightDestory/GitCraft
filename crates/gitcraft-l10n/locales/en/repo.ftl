@@ -398,6 +398,11 @@ repo-added-repositories-to-workspace =
         [one] Added { $count } repository to the workspace
        *[other] Added { $count } repositories to the workspace
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] This repository is already in the workspace
+       *[other] These repositories are already in the workspace
+    }
 repo-choose-where-to-clone-the-new = Choose where to clone the new repositories
 repo-this-workspace-no-longer-exists = This workspace no longer exists.
 repo-change-workspace-colour = Change workspace colour

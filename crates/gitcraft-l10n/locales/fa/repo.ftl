@@ -409,6 +409,11 @@ repo-added-repositories-to-workspace =
         [one] { $count } مخزن به فضای کاری اضافه شد
        *[other] { $count } مخزن به فضای کاری اضافه شد
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] این مخزن از قبل در فضای کاری است
+       *[other] این مخازن از قبل در فضای کاری هستند
+    }
 
 repo-choose-where-to-clone-the-new = انتخاب کنید مخازن جدید را کجا کلون کنید
 repo-this-workspace-no-longer-exists = این فضای کاری دیگر وجود ندارد.

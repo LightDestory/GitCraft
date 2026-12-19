@@ -425,6 +425,12 @@ repo-added-repositories-to-workspace =
         [few] Přidány { $count } úložiště do pracovního prostoru
        *[other] Přidáno { $count } úložišť do pracovního prostoru
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] Tento repozitář je již v pracovním prostoru
+        [few] Tyto repozitáře jsou již v pracovním prostoru
+       *[other] Tyto repozitáře jsou již v pracovním prostoru
+    }
 
 repo-choose-where-to-clone-the-new = Vyberte, kam chcete naklonovat nové repozitáře
 repo-this-workspace-no-longer-exists = Tato stránka již neexistuje.

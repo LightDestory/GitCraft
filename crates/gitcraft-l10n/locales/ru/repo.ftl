@@ -441,6 +441,13 @@ repo-added-repositories-to-workspace =
         [many] Добавлено { $count } хранилищ в рабочее пространство
        *[other] Добавлено { $count } хранилищ в рабочее пространство
     }
+repo-repositories-already-in-the-workspace =
+    { $count ->
+        [one] { $count } репозиторий уже в рабочем пространстве
+        [few] { $count } репозитория уже в рабочем пространстве
+        [many] { $count } репозиториев уже в рабочем пространстве
+       *[other] { $count } репозиториев уже в рабочем пространстве
+    }
 
 repo-choose-where-to-clone-the-new = Выберите, куда клонировать новые репозитории
 repo-this-workspace-no-longer-exists = Это рабочее пространство больше не существует.

@@ -324,6 +324,7 @@ repo-clone-after-adding = 추가 후 클론
 repo-open-integrations = 통합 열기
 repo-select-at-least-one-repository = 적어도 하나의 저장소를 선택하십시오
 repo-added-repositories-to-workspace = 작업 공간에 { $count }개의 저장소를 추가했습니다
+repo-repositories-already-in-the-workspace = { $count }개의 저장소가 이미 작업 공간에 있습니다
 repo-choose-where-to-clone-the-new = 새 저장소를 복제할 위치를 선택하세요
 repo-this-workspace-no-longer-exists = 이 작업 공간은 더 이상 존재하지 않습니다.
 repo-change-workspace-colour = 작업 영역 색상 변경

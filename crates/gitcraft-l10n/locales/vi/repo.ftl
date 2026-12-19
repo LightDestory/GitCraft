@@ -324,6 +324,7 @@ repo-clone-after-adding = Clone sau khi thêm
 repo-open-integrations = Mở Tích hợp
 repo-select-at-least-one-repository = Chọn ít nhất một kho
 repo-added-repositories-to-workspace = Thêm { $count } kho vào không gian làm việc
+repo-repositories-already-in-the-workspace = { $count } kho mã đã có trong không gian làm việc
 repo-choose-where-to-clone-the-new = Chọn nơi để clone các kho mã mới
 repo-this-workspace-no-longer-exists = Không gian làm việc này không còn tồn tại.
 repo-change-workspace-colour = Thay đổi màu không gian làm việc
