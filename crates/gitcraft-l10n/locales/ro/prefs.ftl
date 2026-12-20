@@ -413,10 +413,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] A cerut Git să uite acreditările pentru { $count } de gazde.
     }
 
-prefs-profiles-store-preferences-and-git-author = Profilele stochează preferințele și identitățile autorului Git. Setările Git pentru Depozit și worktree au prioritate față de configurarea globală Git.
 prefs-my-profiles = Profilurile mele
 prefs-keep-my-gitconfig-updated-with-my = Păstrați-mi .gitconfig actualizat cu preferințele mele de profil GitCraft
-prefs-when-enabled-switching-to-a-profile = Când este activată, comutarea la un profil actualizează numele și adresa de e-mail din configurația dvs. Git globală. Profilul la care comutați controlează dacă sincronizarea rulează.
 prefs-add-a-profile = + Adauga un profil
 prefs-default-profile = Profil implicit
 prefs-author-email = Email Autor

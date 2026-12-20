@@ -413,10 +413,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Požádal Git zapomenout přihlašovací údaje pro { $count } hostitelů.
     }
 
-prefs-profiles-store-preferences-and-git-author = Profily ukládají předvolby a identita autora Git. Nastavení Repozitáře a pracovního stromu Git mají přednost před globální konfigurací Git.
 prefs-my-profiles = Moje profily
 prefs-keep-my-gitconfig-updated-with-my = Udržovat můj .gitconfig aktualizovaný s mými nastaveními profilu GitCraft
-prefs-when-enabled-switching-to-a-profile = Pokud je tato možnost povolena, přepnutím na profil se aktualizuje jméno a e-mailová adresa v globální konfiguraci systému Git.
 prefs-add-a-profile = + Přidat profil
 prefs-default-profile = Výchozí profil
 prefs-author-email = E-mail autora:

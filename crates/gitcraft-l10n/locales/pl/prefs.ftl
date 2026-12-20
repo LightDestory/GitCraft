@@ -416,10 +416,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Poprosił Git, aby zapomnieć poświadczenia dla { $count } hostów.
     }
 
-prefs-profiles-store-preferences-and-git-author = Profile przechowuje preferencje i tożsamości autora Git. Ustawienia Repozytorium i worktree mają pierwszeństwo przed globalną konfiguracją Git.
 prefs-my-profiles = Moje profile
 prefs-keep-my-gitconfig-updated-with-my = Utrzymuj mój plik .gitconfig aktualizowany z moimi preferencjami profilu GitCraft
-prefs-when-enabled-switching-to-a-profile = Jeśli jest włączona, przełączenie do profilu powoduje aktualizację nazwy i adresu e-mail w globalnej konfiguracji Git.
 prefs-add-a-profile = + Dodaj profil
 prefs-default-profile = Profil domyślny
 prefs-author-email = Adres e-mail autora

@@ -410,10 +410,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Ζητήθηκε από το Git να ξεχάσει τα πιστοποιητικά για { $count } hosts.
     }
 
-prefs-profiles-store-preferences-and-git-author = Οι προφίλ αποθηκεύουν προτιμήσεις και τα ταυτότητες συγγραφέα Git. Οι ρυθμίσεις Git του repository και του worktree έχουν προτεραιότητα έναντι της παγκόσμιας ρύθμισης Git.
 prefs-my-profiles = Τα προφίλ μου
 prefs-keep-my-gitconfig-updated-with-my = Διατήρηση του .gitconfig μου ενημερωμένο με τις προτιμήσεις του GitCraft Profile.
-prefs-when-enabled-switching-to-a-profile = Όταν ενεργοποιημένο, η μετάβαση σε προφίλ ενημερώνει το όνομα και το email στη διαμόρφωση Git σας. Το προφίλ στο οποίο μεταβαίνετε ελέγχει αν εκτελούνται οι συγχρονίσεις.
 prefs-add-a-profile = + Προσθήκη προφίλ
 prefs-default-profile = Προεπιλεγμένο προφίλ
 prefs-author-email = Ηλεκτρονικό ταχυδρομείο συγγραφέα

@@ -1478,7 +1478,7 @@ impl App {
     fn profiles_section(&mut self, ui: &mut Ui, pui: &mut PrefsUi) {
         let c = p();
         h(ui, tr!("prefs-profiles"));
-        note(ui, tr!("prefs-profiles-store-preferences-and-git-author"));
+        note(ui, tr!("prefs-profiles-store-preferences-git-author-and-signing"));
         self.want_account();
         egui::Frame::new().fill(c.white(0.04)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::symmetric(16, 12)).show(ui, |ui| {
             ui.set_width(750.0_f32.min(ui.available_width()));
@@ -1488,7 +1488,7 @@ impl App {
             if widgets::checkbox(ui, &mut keep, tr!("prefs-keep-my-gitconfig-updated-with-my"), 12.5).clicked() {
                 self.settings.set("keepGitconfigUpdated", keep);
             }
-            ui.label(egui::RichText::new(tr!("prefs-when-enabled-switching-to-a-profile")).size(11.0).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("prefs-when-enabled-switching-updates-author-and-signing")).size(11.0).color(c.fg3));
         });
         ui.add_space(16.0);
         if pbutton(ui, tr!("prefs-add-a-profile"), Kind::Default, true) {
@@ -1757,6 +1757,7 @@ impl App {
 
     fn signing_section(&mut self, ui: &mut Ui, pui: &mut PrefsUi) {
         h(ui, tr!("prefs-commit-signing"));
+        note(ui, tr!("prefs-signing-settings-follow-profile"));
         let keys = ["gpg.program", "gpg.format", "user.signingkey", "commit.gpgsign", "tag.gpgSign", "gpg.ssh.program", "gpg.ssh.allowedSignersFile"];
         self.want_config("global", None, &keys);
         self.want_account();

@@ -410,10 +410,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Megkérte a Git-et, hogy felejtse el a hitelesítő adatokat { $count } állomáshoz.
     }
 
-prefs-profiles-store-preferences-and-git-author = A profilok a beállításokat és a Git-szerzők adatait tárolják. A tároló és a munkafa Git-beállításai elsőbbséget élveznek a globális Git-beállításokkal szemben.
 prefs-my-profiles = A profiljaim
 prefs-keep-my-gitconfig-updated-with-my = A .gitconfig fájl frissítése a GitCraft-profilom beállításai alapján
-prefs-when-enabled-switching-to-a-profile = Ha engedélyezve van, a profilra való váltás frissíti a nevet és az e-mail címet a globális Git-konfigurációban.A profil, amelyre váltasz, vezérli, hogy fut-e a szinkronizálás.
 prefs-add-a-profile = + Profil hozzáadása
 prefs-default-profile = Alapértelmezett profil
 prefs-author-email = Autora e-mail

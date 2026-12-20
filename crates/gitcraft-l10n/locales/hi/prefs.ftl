@@ -410,10 +410,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Git से { $count } होस्ट के लिए क्रेडेंशियल भूलने के लिए कहा गया।
     }
 
-prefs-profiles-store-preferences-and-git-author = प्रोफाइल प्राथमिकताएँ और Git लेखक पहचान संग्रहीत करते हैं। रिपॉज़िटरी और वर्कट्री Git सेटिंग्स वैश्विक Git कॉन्फ़िगरेशन पर प्राथमिकता लेती हैं।
 prefs-my-profiles = मेरे प्रोफ़ाइल
 prefs-keep-my-gitconfig-updated-with-my = मेरे GitCraft प्रोफ़ाइल वरीयताओं के साथ मेरे .gitconfig को अद्यतन रखें
-prefs-when-enabled-switching-to-a-profile = जब सक्षम किया जाता है, एक प्रोफ़ाइल में स्विच करना आपके वैश्विक Git विन्यास में नाम और ईमेल को अद्यतन करता है. प्रोफ़ाइल जो आप स्विच करते हैं नियंत्रित करता है कि क्या सिंक्रोनाइज़ेशन चल रहा है.
 prefs-add-a-profile = प्रोफ़ाइल जोड़ें
 prefs-default-profile = डिफ़ॉल्ट प्रोफ़ाइल
 prefs-author-email = लेखक ईमेल

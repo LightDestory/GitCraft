@@ -130,9 +130,13 @@ pub fn info(dir: &Path) -> AccountInfo {
     }
 }
 
+/// The global Git settings a profile switch reads and installs.
+pub const PROFILE_KEYS: [&str; 6] = ["user.name", "user.email", "commit.gpgsign", "tag.gpgSign", "user.signingkey", "gpg.format"];
+
 /// Set (or with an empty value, remove) a Git setting. scope: "global" or "local".
 pub fn set(dir: &Path, scope: &str, key: &str, value: &str) -> Result<(), String> {
-    let _lock = if scope == "global" && matches!(key.to_ascii_lowercase().as_str(), "user.name" | "user.email") {
+    // Profile switches install these keys. Preferences must wait for a switch and its rollback.
+    let _lock = if scope == "global" && PROFILE_KEYS.iter().any(|profile| profile.eq_ignore_ascii_case(key)) {
         Some(crate::settings_file::lock_for_author_edit()?)
     } else { None };
     set_value(dir, scope, key, (!value.is_empty()).then_some(value))
@@ -183,6 +187,33 @@ impl AuthorChange {
             set_value(dir, "global", key, new)?;
             self.written.push((key, old, new.map(str::to_owned)));
         }
+        Ok(())
+    }
+
+    /// Install a profile's boolean Git setting, such as `commit.gpgsign`.
+    /// Nothing is written when Git already reports the wanted value, so
+    /// profiles that never sign add no keys to the global configuration.
+    pub fn install_flag(&mut self, key: &'static str, on: bool, current: bool) -> Result<(), String> {
+        if on == current {
+            return Ok(());
+        }
+        self.write(key, Some(if on { "true" } else { "false" }))
+    }
+
+    /// Install a profile's text Git setting, such as `user.signingkey`. An
+    /// empty value removes the key. Nothing is written when it already matches.
+    pub fn install_text(&mut self, key: &'static str, value: &str, current: &str) -> Result<(), String> {
+        if value == current {
+            return Ok(());
+        }
+        self.write(key, (!value.is_empty()).then_some(value))
+    }
+
+    fn write(&mut self, key: &'static str, new: Option<&str>) -> Result<(), String> {
+        let dir = Path::new(".");
+        let old = direct_value(dir, "--global", key)?;
+        set_value(dir, "global", key, new)?;
+        self.written.push((key, old, new.map(str::to_owned)));
         Ok(())
     }
 

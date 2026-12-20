@@ -410,10 +410,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Begärde Git att glömma referenser för { $count } värdar.
     }
 
-prefs-profiles-store-preferences-and-git-author = Profiler lagrar inställningar och Git-författaridentiteter. Repository- och arbetsträd-Git-inställningar har företräde framför den globala Git-konfigurationen.
 prefs-my-profiles = Mina profiler
 prefs-keep-my-gitconfig-updated-with-my = Håll min .gitconfig uppdaterad med mina GitCraft-profilinställningar
-prefs-when-enabled-switching-to-a-profile = När alternativet är aktiverat uppdateras namn och e-postadress i din globala Git-konfiguration vid profilbyte. Profilen du byter till avgör om synkroniseringen körs.
 prefs-add-a-profile = + Lägg till en profil
 prefs-default-profile = Standardprofil
 prefs-author-email = Författare-e-post

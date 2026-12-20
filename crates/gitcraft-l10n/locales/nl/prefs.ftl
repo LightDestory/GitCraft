@@ -410,10 +410,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Git gevraagd om inloggegevens voor { $count } hosts te vergeten.
     }
 
-prefs-profiles-store-preferences-and-git-author = Profielen slaan voorkeuren en Git auteuridentiteiten op. Repository- en werkboom Git-instellingen hebben voorrang op de globale Git-configuratie.
 prefs-my-profiles = Mijn profielen »
 prefs-keep-my-gitconfig-updated-with-my = Houd mijn .gitconfig bijgewerkt met mijn GitCraft Profiel voorkeuren
-prefs-when-enabled-switching-to-a-profile = Als deze optie is ingeschakeld, worden de naam en het e-mailadres in uw algemene Git-configuratie bijgewerkt wanneer u naar een profiel overschakelt.
 prefs-add-a-profile = + Voeg een profiel toe
 prefs-default-profile = Standaardprofiel
 prefs-author-email = Auteur E-mail

@@ -1,0 +1,1 @@
+Profiles now keep their own signing settings: GPG Format, Signing Key, Sign Commits by Default and Sign Tags by Default. When .gitconfig syncing is on, switching profiles applies them to your global Git configuration together with the author name and email. Add a Profile lets you choose the two signing defaults, and a new profile starts with the OpenPGP format and no signing key.

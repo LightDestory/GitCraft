@@ -416,10 +416,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] طلبت من Git أن ينسى بيانات اعتماد { $count } مضيفاً.
     }
 
-prefs-profiles-store-preferences-and-git-author = تخزن الملفات الشخصية التفضيلات وهويات مؤلف Git. تتخذ إعدادات مستودع وشجرة العمل الأولوية على إعدادات Git العامة.
 prefs-my-profiles = ملفاتي الشخصية
 prefs-keep-my-gitconfig-updated-with-my = حافظ على تحديث ملف .gitconfig الخاص بي مع تفضيلات GitCraft Profile.
-prefs-when-enabled-switching-to-a-profile = عندما يتم تمكينه، فإن التحول إلى ملف تعريفي يحدث الاسم والبريد الإلكتروني في تشكيل Git العالمي الخاص بك. الشكل الذي تتحول إليه يتحكم في ما إذا كان التزامن يعمل.
 prefs-add-a-profile = + إضافة ملف شخصي
 prefs-default-profile = الملف الشخصي الافتراضي
 prefs-author-email = بريد المؤلف

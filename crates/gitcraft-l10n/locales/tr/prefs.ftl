@@ -410,10 +410,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Git'ten { $count } host için kimlik bilgilerini unutmasını istedi.
     }
 
-prefs-profiles-store-preferences-and-git-author = Profiller tercihleri ve Git yazar kimliklerini depolar. Depo ve çalışma ağacı Git ayarları, küresel Git yapılandırmasından önce gelir.
 prefs-my-profiles = Profillerim
 prefs-keep-my-gitconfig-updated-with-my = .gitconfig dosyamı GitCraft Profil tercihlerimle güncel tut.
-prefs-when-enabled-switching-to-a-profile = Etkinleştirildiğinde, bir profile geçiş yapmak küresel Git yapılandırmanızdaki ismi ve e-postayı günceller. Geçtiğiniz profil senkronizasyonun çalışıp çalışmadığını kontrol eder.
 prefs-add-a-profile = Profil Ekle
 prefs-default-profile = Varsayılan profil
 prefs-author-email = Yazar E- posta

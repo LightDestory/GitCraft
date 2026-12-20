@@ -418,10 +418,10 @@ prefs-asked-git-to-forget-credentials =
         [one] Asked Git to forget credentials for { $count } host.
        *[other] Asked Git to forget credentials for { $count } hosts.
     }
-prefs-profiles-store-preferences-and-git-author = Profiles store preferences and Git author identities. Repository and worktree Git settings take precedence over the global Git configuration.
+prefs-profiles-store-preferences-git-author-and-signing = Profiles store preferences, Git author identities, and signing settings: the signing format, the signing key, and whether commits and tags are signed by default. Repository and worktree Git settings take precedence over the global Git configuration.
 prefs-my-profiles = My Profiles
 prefs-keep-my-gitconfig-updated-with-my = Keep my .gitconfig updated with my GitCraft Profile preferences
-prefs-when-enabled-switching-to-a-profile = When enabled, switching to a profile updates the name and email in your global Git configuration. The profile you switch to controls whether syncing runs.
+prefs-when-enabled-switching-updates-author-and-signing = When enabled, switching to a profile updates the name, email, signing format, signing key, and commit and tag signing in your global Git configuration. The profile you switch to controls whether syncing runs.
 prefs-add-a-profile = + Add a Profile
 prefs-default-profile = Default Profile
 prefs-author-email = Author Email
@@ -497,6 +497,7 @@ prefs-file-used-for-ssh-signature-verification = File used for SSH signature ver
 prefs-path-to-allowed-signers-file = Path to allowed signers file
 prefs-sign-commits-by-default = Sign Commits by Default
 prefs-sign-tags-by-default = Sign Tags by Default
+prefs-signing-settings-follow-profile = Signing preferences are saved with the current profile. Switching profiles applies them when .gitconfig syncing is on.
 prefs-ai-provider-setup = { $service } setup
 prefs-ai-sign-in = Sign-in
 prefs-ai-provider-requests = GitCraft sends requests to this provider when you use an AI feature.

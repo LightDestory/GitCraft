@@ -416,10 +416,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] Попросив Git забути облікові дані для { $count } хостів.
     }
 
-prefs-profiles-store-preferences-and-git-author = Профілі зберігають налаштування та ідентифікатори автора Git. Налаштування Git для Репозиторію та робочого дерева мають пріоритет над глобальною конфігурацією Git.
 prefs-my-profiles = Мої профілі
 prefs-keep-my-gitconfig-updated-with-my = Оновлюйте мій .gitconfig за налаштуваннями GitCraft Profile.
-prefs-when-enabled-switching-to-a-profile = Якщо буде позначено цей пункт, перемикання на профіль призведе до оновлення імені і адреси електронної пошти у загальних налаштуваннях Git. Профіль, до якого ви перемикаєтеся, визначає, чи буде запущено синхронізацію.
 prefs-add-a-profile = + Додати профіль
 prefs-default-profile = Типовий профіль
 prefs-author-email = Ел. пошта автора

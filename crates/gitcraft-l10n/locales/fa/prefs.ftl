@@ -410,10 +410,8 @@ prefs-asked-git-to-forget-credentials =
        *[other] از Git خواست تا اعتبارنامه‌ها را برای { $count } میزبان فراموش کند.
     }
 
-prefs-profiles-store-preferences-and-git-author = پروفایل‌ها ترجیحات و هویت نویسنده گیت را ذخیره می‌کنند. تنظیمات گیت مخزن و درخت کاری بر پیکربندی سراسری گیت اولویت دارند.
 prefs-my-profiles = پروفایلهای من
 prefs-keep-my-gitconfig-updated-with-my = فایل .gitconfig من را با ترجیحات پروفایل GitCraft به‌روز نگه دارید.
-prefs-when-enabled-switching-to-a-profile = هنگامی که فعال شود، تغییر به یک پروفایل، نام و ایمیل را در پیکربندی جهانی Git شما به‌روزرسانی می‌کند. پروفایلی که به آن تغییر می‌دهید، کنترل می‌کند که آیا همگام‌سازی اجرا می‌شود یا خیر.
 prefs-add-a-profile = افزودن پروفایل
 prefs-default-profile = پروفایل پیش‌فرض
 prefs-author-email = ایمیل نویسنده
