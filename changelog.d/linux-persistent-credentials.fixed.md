@@ -1,0 +1,1 @@
+On Linux, saved AI and integration credentials now persist in the desktop Secret Service, so tokens survive restarts and reboots instead of expiring with the kernel keyring. Credentials still present in the old kernel keyring are moved automatically when next read.

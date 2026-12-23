@@ -522,13 +522,16 @@ prefs-choose-the-config-folder = Elige la carpeta de configuración de { $progra
 prefs-optional-choose-the-folder-you-used = Opcional. Elige la carpeta que usaste al iniciar sesión con { $variable }. Déjalo vacío para usar la carpeta habitual de la CLI.
 prefs-leave-empty-for-a-local-server = Déjalo vacío para un servidor local sin autenticación, o guarda una clave si tu servidor la pide. Las claves se quedan en el almacén de credenciales del sistema.
 prefs-your-api-key-stays-in-the = Tu clave de API se queda en el almacén de credenciales del sistema.
+prefs-a-key-is-saved-in-the-system = Una clave está guardada en el almacén de credenciales del sistema. Introduce una nueva clave para reemplazarla o quítala.
 prefs-api-key-optional = Clave de API (opcional)
 prefs-provider-api-key = Clave de API del proveedor
 # A setting for the folder of a coding agent's configuration. $program is its name.
 prefs-cli-folder = Carpeta de { $program }
 prefs-optional-key = clave opcional
 prefs-paste-key = pega la clave
+prefs-saved-key = clave guardada
 prefs-save = Guardar
+prefs-replace-key = Reemplazar la clave
 prefs-remove-key = Quitar la clave
 prefs-get-an-api-key-for = Consigue una clave de API de { $service }.
 prefs-enter-a-server-address-a-v1 = Escribe la dirección de un servidor, una base de API /v1 o la URL completa de /chat/completions. Si está vacío, se usa el valor del proveedor; un servidor compatible necesita su propia URL.

@@ -531,13 +531,16 @@ prefs-choose-the-config-folder = Choisir le dossier de configuration de { $progr
 prefs-optional-choose-the-folder-you-used = Facultatif. Choisissez le dossier utilisé lors de la connexion avec { $variable }. Laissez vide pour utiliser le dossier habituel de la CLI.
 prefs-leave-empty-for-a-local-server = Laissez vide pour un serveur local sans authentification, ou enregistrez une clé si votre serveur en exige une. Les clés restent dans le magasin d’identifiants du système.
 prefs-your-api-key-stays-in-the = Votre clé d’API reste dans le magasin d’identifiants du système.
+prefs-a-key-is-saved-in-the-system = Une clé est enregistrée dans le magasin d’identifiants du système. Saisissez une nouvelle clé pour la remplacer ou supprimez-la.
 prefs-api-key-optional = Clé d’API (facultative)
 prefs-provider-api-key = Clé d’API du fournisseur
 # A setting for the folder of a coding agent’s configuration. $program is its name.
 prefs-cli-folder = Dossier de { $program }
 prefs-optional-key = clé facultative
 prefs-paste-key = coller la clé
+prefs-saved-key = clé enregistrée
 prefs-save = Enregistrer
+prefs-replace-key = Remplacer la clé
 prefs-remove-key = Supprimer la clé
 prefs-get-an-api-key-for = Obtenir une clé d’API pour { $service }.
 prefs-enter-a-server-address-a-v1 = Saisissez une adresse de serveur, une base d’API /v1 ou l’URL complète /chat/completions. Vide utilise la valeur par défaut du fournisseur ; un serveur compatible a besoin de sa propre URL.

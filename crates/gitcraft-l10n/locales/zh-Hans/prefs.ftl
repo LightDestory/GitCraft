@@ -511,13 +511,16 @@ prefs-choose-the-config-folder = 选择 { $program } 配置文件夹
 prefs-optional-choose-the-folder-you-used = 可选。选择你使用 { $variable } 登录时所用的文件夹。留空则使用 CLI 的默认文件夹。
 prefs-leave-empty-for-a-local-server = 本地服务器无需身份验证时请留空；如果服务器需要密钥，请保存密钥。密钥保存在系统凭据存储中。
 prefs-your-api-key-stays-in-the = 你的 API 密钥保存在系统凭据存储中。
+prefs-a-key-is-saved-in-the-system = 系统凭据存储中已有保存的密钥。输入新密钥以替换，或移除该密钥。
 prefs-api-key-optional = API 密钥（可选）
 prefs-provider-api-key = 提供商 API 密钥
 # A setting for the folder of a coding agent's configuration. $program is its name.
 prefs-cli-folder = { $program } 文件夹
 prefs-optional-key = 可选密钥
 prefs-paste-key = 粘贴密钥
+prefs-saved-key = 已保存密钥
 prefs-save = 保存
+prefs-replace-key = 替换密钥
 prefs-remove-key = 移除密钥
 prefs-get-an-api-key-for = 获取 { $service } 的 API 密钥。
 prefs-enter-a-server-address-a-v1 = 请输入服务器地址、/v1 API 基址或完整的 /chat/completions URL。留空则使用提供商默认值；兼容服务器需要填写自己的 URL。

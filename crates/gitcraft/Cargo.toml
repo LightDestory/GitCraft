@@ -72,9 +72,10 @@ assets = [
 # Git 2.38 or newer when it starts.
 [package.metadata.generate-rpm.requires]
 git = "*"
+dbus-libs = "*"
 
 [package.metadata.packager.deb]
-depends = ["git (>= 1:2.38)"]
+depends = ["git (>= 1:2.38)", "libdbus-1-3"]
 
 [package.metadata.packager.macos]
 minimum-system-version = "10.15"

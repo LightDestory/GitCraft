@@ -534,13 +534,16 @@ prefs-choose-the-config-folder = Choose the { $program } config folder
 prefs-optional-choose-the-folder-you-used = Optional. Choose the folder you used when signing in with { $variable }. Leave empty to use the CLI’s usual folder.
 prefs-leave-empty-for-a-local-server = Leave empty for a local server without authentication, or save a key if your server requires one. Keys stay in the system credential store.
 prefs-your-api-key-stays-in-the = Your API key stays in the system credential store.
+prefs-a-key-is-saved-in-the-system = A key is saved in the system credential store. Enter a new key to replace it, or remove it.
 prefs-api-key-optional = API Key (optional)
 prefs-provider-api-key = Provider API Key
 # A setting for the folder of a coding agent's configuration. $program is its name.
 prefs-cli-folder = { $program } folder
 prefs-optional-key = optional key
 prefs-paste-key = paste key
+prefs-saved-key = saved key
 prefs-save = Save
+prefs-replace-key = Replace Key
 prefs-remove-key = Remove Key
 prefs-get-an-api-key-for = Get an API key for { $service }.
 prefs-enter-a-server-address-a-v1 = Enter a server address, a /v1 API base, or the full /chat/completions URL. Empty uses the provider default; a compatible server needs its own URL.
