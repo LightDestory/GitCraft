@@ -1,0 +1,1 @@
+The "Working directory clean" status in the Changes panel is no longer shown as a command to clean the working directory in German, Persian, Hindi, Japanese and Turkish. German also no longer uses the English word "unstaged".
