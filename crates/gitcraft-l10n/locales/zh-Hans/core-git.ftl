@@ -364,7 +364,24 @@ core-git-undo-discard =
         [lines] 放弃 { $file } 中的行
        *[hunk] 放弃 { $file } 中的代码块
     }
-core-git-discarded = 已放弃
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] 已暂存所选行
+               *[hunk] 已暂存代码块
+            }
+        [unstage]
+            { $what ->
+                [lines] 已取消暂存所选行
+               *[hunk] 已取消暂存代码块
+            }
+       *[discard]
+            { $what ->
+                [lines] 已放弃所选行
+               *[hunk] 已放弃代码块
+            }
+    }
 core-git-select-commits-to-cherry-pick = 请选择要拣选的提交。
 core-git-this-selection-includes-a-merge-commit = 所选内容包含合并提交。请单独拣选它，以便选择主线父提交。
 core-git-cherry-picked-commits = 已拣选 { $count } 个提交

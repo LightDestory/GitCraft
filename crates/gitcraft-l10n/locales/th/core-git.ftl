@@ -363,7 +363,6 @@ core-git-undo-discard =
        *[hunk] เอาไพ่ { $file } ออกไป
     }
 
-core-git-discarded = ทิ้ง
 core-git-select-commits-to-cherry-pick = เลือกคอมมิตเพื่อ cherry-pick
 core-git-this-selection-includes-a-merge-commit = การเลือกนี้รวมถึง merge commit cherry-pick แยกกันเพื่อเลือก parent หลัก
 core-git-cherry-picked-commits = เชอร์รี่ได้เลือกคอมมิท { $count } ครั้ง

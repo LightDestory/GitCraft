@@ -363,7 +363,24 @@ core-git-undo-discard =
        *[hunk] buang hunk di { $file }
     }
 
-core-git-discarded = Dibuang
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Baris disiapkan
+               *[hunk] Hunk disiapkan
+            }
+        [unstage]
+            { $what ->
+                [lines] Baris batal disiapkan
+               *[hunk] Hunk batal disiapkan
+            }
+       *[discard]
+            { $what ->
+                [lines] Baris dibuang
+               *[hunk] Hunk dibuang
+            }
+    }
 core-git-select-commits-to-cherry-pick = Pilih commit untuk cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Pilihan ini mencakup commit gabungan. Cherry-pick secara individual untuk memilih induk mainline-nya.
 core-git-cherry-picked-commits = Cherry memilih { $count } commit

@@ -395,7 +395,24 @@ core-git-undo-discard =
        *[hunk] { $file }'de parçayı at
     }
 
-core-git-discarded = Atıldı
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Satırlar hazırlandı
+               *[hunk] Parça hazırlandı
+            }
+        [unstage]
+            { $what ->
+                [lines] Satırlar hazırlıktan çıkarıldı
+               *[hunk] Parça hazırlıktan çıkarıldı
+            }
+       *[discard]
+            { $what ->
+                [lines] Satırlar atıldı
+               *[hunk] Parça atıldı
+            }
+    }
 core-git-select-commits-to-cherry-pick = Cherry-pick için commit'leri seçin.
 core-git-this-selection-includes-a-merge-commit = Bu seçim bir merge commit içeriyor. Ana dal ebeğini seçmek için tek tek cherry-pick et.
 

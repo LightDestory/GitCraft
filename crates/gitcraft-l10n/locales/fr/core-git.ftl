@@ -401,7 +401,24 @@ core-git-undo-discard =
         [lines] abandonner les lignes dans { $file }
        *[hunk] abandonner le bloc dans { $file }
     }
-core-git-discarded = Modifications abandonnées
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Lignes indexées
+               *[hunk] Bloc indexé
+            }
+        [unstage]
+            { $what ->
+                [lines] Lignes retirées de l’index
+               *[hunk] Bloc retiré de l’index
+            }
+       *[discard]
+            { $what ->
+                [lines] Lignes abandonnées
+               *[hunk] Bloc abandonné
+            }
+    }
 core-git-select-commits-to-cherry-pick = Sélectionnez les commits à appliquer avec cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Cette sélection inclut un commit de fusion. Appliquez-le individuellement avec cherry-pick pour choisir son parent principal.
 core-git-cherry-picked-commits =

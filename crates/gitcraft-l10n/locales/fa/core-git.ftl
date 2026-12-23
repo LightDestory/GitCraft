@@ -395,7 +395,6 @@ core-git-undo-discard =
        *[hunk] بخش (hunk) در { $file } را دور بریز
     }
 
-core-git-discarded = دور ریخته شد
 core-git-select-commits-to-cherry-pick = انتخاب commits به cherry-pick.
 core-git-this-selection-includes-a-merge-commit = این انتخاب شامل یک commit ادغام است. آن را به صورت جداگانه cherry-pick کنید تا والد اصلی آن را انتخاب کنید.
 

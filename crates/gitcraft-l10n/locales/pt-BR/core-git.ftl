@@ -395,7 +395,24 @@ core-git-undo-discard =
        *[hunk] descartar pedaço em { $file }
     }
 
-core-git-discarded = Descartado
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Linhas preparadas
+               *[hunk] Pedaço preparado
+            }
+        [unstage]
+            { $what ->
+                [lines] Linhas removidas da preparação
+               *[hunk] Pedaço removido da preparação
+            }
+       *[discard]
+            { $what ->
+                [lines] Linhas descartadas
+               *[hunk] Pedaço descartado
+            }
+    }
 core-git-select-commits-to-cherry-pick = Selecione commits para cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Esta seleção inclui um commit de merge. Cherry-pick individualmente para escolher seu pai mainline.
 

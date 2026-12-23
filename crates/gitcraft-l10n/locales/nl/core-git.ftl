@@ -395,7 +395,24 @@ core-git-undo-discard =
        *[hunk] Verwijderen hunk in { $file }
     }
 
-core-git-discarded = Weggegooid
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Regels klaargezet
+               *[hunk] Hunk klaargezet
+            }
+        [unstage]
+            { $what ->
+                [lines] Regels niet meer klaargezet
+               *[hunk] Hunk niet meer klaargezet
+            }
+       *[discard]
+            { $what ->
+                [lines] Regels weggegooid
+               *[hunk] Hunk weggegooid
+            }
+    }
 core-git-select-commits-to-cherry-pick = Selecteer commits om te cherry-picken.
 core-git-this-selection-includes-a-merge-commit = Deze selectie bevat een merge commit. Cherry-pick het individueel om zijn hoofdlijn ouder te kiezen.
 

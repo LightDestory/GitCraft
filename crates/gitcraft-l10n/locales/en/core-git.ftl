@@ -412,7 +412,24 @@ core-git-undo-discard =
         [lines] discard lines in { $file }
        *[hunk] discard hunk in { $file }
     }
-core-git-discarded = Discarded
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Staged lines
+               *[hunk] Staged hunk
+            }
+        [unstage]
+            { $what ->
+                [lines] Unstaged lines
+               *[hunk] Unstaged hunk
+            }
+       *[discard]
+            { $what ->
+                [lines] Discarded lines
+               *[hunk] Discarded hunk
+            }
+    }
 core-git-select-commits-to-cherry-pick = Select commits to cherry-pick.
 core-git-this-selection-includes-a-merge-commit = This selection includes a merge commit. Cherry-pick it individually to choose its mainline parent.
 core-git-cherry-picked-commits =

@@ -3221,12 +3221,8 @@ impl Engine {
                         if op == crate::files::PatchOp::Discard {
                             self.push_undo(repo, UndoRec::Patch { patch, source, file: file.clone(), cached, reverse, label: tr!("core-git-undo-discard", what = what, file = file) });
                         }
-                        let past = match op {
-                            crate::files::PatchOp::Stage => tr!("core-git-staged"),
-                            crate::files::PatchOp::Unstage => tr!("core-git-unstaged"),
-                            crate::files::PatchOp::Discard => tr!("core-git-discarded"),
-                        };
-                        ActionResult { ok: true, message: format!("{past} {what}") }
+                        // One translated sentence: "Staged" and an English "hunk" don't combine in other languages.
+                        ActionResult { ok: true, message: tr!("core-git-patch-result", operation = verb, what = what) }
                     }
                     Err(e) => ActionResult { ok: false, message: e },
                 }
@@ -5158,6 +5154,36 @@ mod tests {
     }
 
     #[test]
+    fn hunk_and_line_results_are_whole_translated_sentences() {
+        let d = temp_repo("patch-result-language");
+        let repo = d.to_string_lossy().to_string();
+        let e = Engine::default();
+        fs::write(d.join("f.txt"), "a\nb\n").unwrap();
+        assert!(git::run(&d, &["add", "."]).ok && git::run(&d, &["commit", "-qm", "base"]).ok);
+        fs::write(d.join("f.txt"), "a\nB\n").unwrap();
+        let patch = |op, lines: Option<Vec<usize>>, source| Action::Patch {
+            options: Default::default(), file: "f.txt".into(), untracked: false, op, hunk: 0, lines,
+            expected: git::file_diff_opts(&d, &source, "f.txt", false, None, false),
+        };
+        // Pseudo shows catalog text in brackets, so an English word added in code stands out.
+        let before = gitcraft_l10n::language();
+        gitcraft_l10n::set_language(gitcraft_l10n::Language::Pseudo);
+        let results = [
+            e.perform(&repo, patch(crate::files::PatchOp::Stage, None, git::DiffSource::Unstaged)),
+            e.perform(&repo, patch(crate::files::PatchOp::Unstage, None, git::DiffSource::Staged)),
+            e.perform(&repo, patch(crate::files::PatchOp::Discard, Some(vec![1, 2]), git::DiffSource::Unstaged)),
+        ];
+        gitcraft_l10n::set_language(before);
+        for r in results {
+            assert!(r.ok, "{}", r.message);
+            assert!(r.message.starts_with('⟦') && r.message.ends_with('⟧'), "{}", r.message);
+        }
+        // Line endings may become CRLF on Windows (core.autocrlf); compare without them.
+        assert_eq!(fs::read_to_string(d.join("f.txt")).unwrap().replace("\r\n", "\n"), "a\nb\n");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn stage_and_discard_single_lines_hide_and_compare() {
         let d = temp_repo("lines");
         let repo = d.to_string_lossy().to_string();
@@ -5172,6 +5198,7 @@ mod tests {
         // Hunk body: " a", "-b", "+B", " c", "+new" -> stage only "+new" (index 4)
         let r = e.perform(&repo, Action::Patch { options: Default::default(), file: "f.txt".into(), untracked: false, op: crate::files::PatchOp::Stage, hunk: 0, lines: Some(vec![4]), expected: git::file_diff_opts(&d, &git::DiffSource::Unstaged, "f.txt", false, None, false) });
         assert!(r.ok, "{}", r.message);
+        // The result is one catalog sentence, not a translated verb followed by an English noun.
         assert_eq!(index("f.txt"), "a\nb\nc\nnew\n");
         // Discard the remaining unstaged change (b -> B), then undo the discard.
         let r = e.perform(&repo, Action::Patch { options: Default::default(), file: "f.txt".into(), untracked: false, op: crate::files::PatchOp::Discard, hunk: 0, lines: None, expected: git::file_diff_opts(&d, &git::DiffSource::Unstaged, "f.txt", false, None, false) });

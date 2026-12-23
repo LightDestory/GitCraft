@@ -427,7 +427,6 @@ core-git-undo-discard =
        *[hunk] تجاهل الكتلة في { $file }
     }
 
-core-git-discarded = تم تجاهل
 core-git-select-commits-to-cherry-pick = حدد الإيداعات لاختيارها.
 core-git-this-selection-includes-a-merge-commit = يتضمن هذا الاختيار إيداع دمج (merge commit). قم بسحبها بشكل فردي لاختيار الأب الرئيسي الخاص بها.
 

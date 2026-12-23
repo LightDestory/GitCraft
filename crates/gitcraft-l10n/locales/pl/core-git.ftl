@@ -411,7 +411,24 @@ core-git-undo-discard =
        *[hunk] Usuń hunk w { $file }
     }
 
-core-git-discarded = Odrzucone
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Linie dodane do indeksu
+               *[hunk] Hunk dodany do indeksu
+            }
+        [unstage]
+            { $what ->
+                [lines] Linie usunięte z indeksu
+               *[hunk] Hunk usunięty z indeksu
+            }
+       *[discard]
+            { $what ->
+                [lines] Linie odrzucone
+               *[hunk] Hunk odrzucony
+            }
+    }
 core-git-select-commits-to-cherry-pick = Wybierz zobowiązuje się do cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Wybór ten obejmuje commit merge. Cherry-pick go indywidualnie, aby wybrać jego głównego rodzica.
 

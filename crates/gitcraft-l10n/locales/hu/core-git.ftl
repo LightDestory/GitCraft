@@ -395,7 +395,6 @@ core-git-undo-discard =
        *[hunk] Hunkot töröltem { $file }-ben
     }
 
-core-git-discarded = Törölt
 core-git-select-commits-to-cherry-pick = Kiválaszd a cherry-pick-hez.
 core-git-this-selection-includes-a-merge-commit = Ez a kiválasztás egy merge commit-ot is tartalmaz. Cherry-pick-eld ki egyenként, hogy kiválaszd a fő szülőjét.
 

@@ -403,7 +403,24 @@ core-git-undo-discard =
        *[hunk] Odstranit hunk v { $file }
     }
 
-core-git-discarded = Vyřazeno
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Řádky připraveny
+               *[hunk] Hunk připraven
+            }
+        [unstage]
+            { $what ->
+                [lines] Řádky odebrány z přípravy
+               *[hunk] Hunk odebrán z přípravy
+            }
+       *[discard]
+            { $what ->
+                [lines] Řádky vyřazeny
+               *[hunk] Hunk vyřazen
+            }
+    }
 core-git-select-commits-to-cherry-pick = Vybrat se zavazuje k cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Tato volba zahrnuje commit sloučení. Cherry-pickněte jej individuálně, abyste vybrali jeho hlavní rodiče.
 

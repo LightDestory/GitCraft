@@ -411,7 +411,24 @@ core-git-undo-discard =
        *[hunk] відкинути шматок на { $file }
     }
 
-core-git-discarded = Відкинуто
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Рядки додано до індексу
+               *[hunk] Шматок додано до індексу
+            }
+        [unstage]
+            { $what ->
+                [lines] Рядки прибрано з індексу
+               *[hunk] Шматок прибрано з індексу
+            }
+       *[discard]
+            { $what ->
+                [lines] Рядки відкинуто
+               *[hunk] Шматок відкинуто
+            }
+    }
 core-git-select-commits-to-cherry-pick = Вибрати коміти для cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Цей вибір включає коміт злиття. Виконайте cherry-pick окремо, щоб вибрати його основний батьківський коміт.
 

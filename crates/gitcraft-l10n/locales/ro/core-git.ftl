@@ -403,7 +403,6 @@ core-git-undo-discard =
        *[hunk] Discardă hunk în { $file }
     }
 
-core-git-discarded = Discardat
 core-git-select-commits-to-cherry-pick = Selectează commituri pentru cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Această selecție include o commit de îmbinare. Cherry-pick-o individual pentru a alege părintele său principal.
 

@@ -363,7 +363,24 @@ core-git-undo-discard =
        *[hunk] { $file }에서 버리십시오
     }
 
-core-git-discarded = 폐기됨
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] 줄을 스테이징했습니다
+               *[hunk] 헝크를 스테이징했습니다
+            }
+        [unstage]
+            { $what ->
+                [lines] 줄의 스테이징을 취소했습니다
+               *[hunk] 헝크의 스테이징을 취소했습니다
+            }
+       *[discard]
+            { $what ->
+                [lines] 줄을 폐기했습니다
+               *[hunk] 헝크를 폐기했습니다
+            }
+    }
 core-git-select-commits-to-cherry-pick = 체리픽할 커밋 선택
 core-git-this-selection-includes-a-merge-commit = 이 선택에는 병합 커밋이 포함되어 있습니다. 메인라인 부모를 선택하려면 개별적으로 체리픽하세요.
 core-git-cherry-picked-commits = Cherry 님이 { $count }개의 커밋을 선택했습니다

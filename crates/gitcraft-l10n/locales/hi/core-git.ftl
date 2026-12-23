@@ -395,7 +395,6 @@ core-git-undo-discard =
        *[hunk] { $file } में टुकड़ा फेंक दें
     }
 
-core-git-discarded = त्याग दिया गया
 core-git-select-commits-to-cherry-pick = चेरी-पिक के लिए कमिट चुनें।
 core-git-this-selection-includes-a-merge-commit = इस चयन में एक मर्ज कमिट शामिल है। इसके मुख्य लाइन पैरेंट को चुनने के लिए इसे व्यक्तिगत रूप से चेरी-पिक करें।
 

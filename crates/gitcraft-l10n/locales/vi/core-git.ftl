@@ -363,7 +363,6 @@ core-git-undo-discard =
        *[hunk] Loại bỏ hunk trong { $file }
     }
 
-core-git-discarded = Đã loại bỏ
 core-git-select-commits-to-cherry-pick = Chọn các commit để cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Lựa chọn này bao gồm một commit merge. Cherry-pick nó riêng lẻ để chọn parent mainline của nó.
 core-git-cherry-picked-commits = Cherry đã chọn { $count } commits

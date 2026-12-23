@@ -363,7 +363,24 @@ core-git-undo-discard =
        *[hunk] { $file } のハングを破棄
     }
 
-core-git-discarded = 破棄しました
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] 行をステージしました
+               *[hunk] ハンクをステージしました
+            }
+        [unstage]
+            { $what ->
+                [lines] 行のステージを解除しました
+               *[hunk] ハンクのステージを解除しました
+            }
+       *[discard]
+            { $what ->
+                [lines] 行を破棄しました
+               *[hunk] ハンクを破棄しました
+            }
+    }
 core-git-select-commits-to-cherry-pick = チェリーピックするコミットを選択してください
 core-git-this-selection-includes-a-merge-commit = この選択にはマージコミットが含まれています。メインラインの親を選択するために個別にチェリーピックしてください。
 core-git-cherry-picked-commits = Cherry が { $count } 件のコミットを選択しました

@@ -411,7 +411,24 @@ core-git-undo-discard =
        *[hunk] сбросить кусок в { $file }
     }
 
-core-git-discarded = Отброшено
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Строки добавлены в индекс
+               *[hunk] Кусок добавлен в индекс
+            }
+        [unstage]
+            { $what ->
+                [lines] Строки убраны из индекса
+               *[hunk] Кусок убран из индекса
+            }
+       *[discard]
+            { $what ->
+                [lines] Строки отброшены
+               *[hunk] Кусок отброшен
+            }
+    }
 core-git-select-commits-to-cherry-pick = Выберите коммиты для cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Эта выборка включает коммит слияния. Выберите его по отдельности для выбора родительского ветки.
 

@@ -395,7 +395,24 @@ core-git-undo-discard =
        *[hunk] Kasta bort hunk i { $file }
     }
 
-core-git-discarded = Kasserad
+core-git-patch-result =
+    { $operation ->
+        [stage]
+            { $what ->
+                [lines] Rader förberedda
+               *[hunk] Hunk förberedd
+            }
+        [unstage]
+            { $what ->
+                [lines] Rader inte längre förberedda
+               *[hunk] Hunk inte längre förberedd
+            }
+       *[discard]
+            { $what ->
+                [lines] Rader kasserade
+               *[hunk] Hunk kasserad
+            }
+    }
 core-git-select-commits-to-cherry-pick = Välj incheckningar att cherry-picka.
 core-git-this-selection-includes-a-merge-commit = Denna val inkluderar en merge commit. Cherry-picka den individuellt för att välja dess huvudförälder.
 

@@ -395,7 +395,6 @@ core-git-undo-discard =
        *[hunk] Απώλεια hunk σε { $file }
     }
 
-core-git-discarded = Απώλεται
 core-git-select-commits-to-cherry-pick = Επιλέξτε commits για cherry-pick.
 core-git-this-selection-includes-a-merge-commit = Αυτή η επιλογή περιλαμβάνει ένα merge commit. Δημιουργήστε το cherry-pick ξεχωριστά για να επιλέξετε τον κύριο γονέα του.
 
