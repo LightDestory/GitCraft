@@ -1937,7 +1937,12 @@ impl Engine {
                 let name = name.trim().to_owned();
                 if let Err(error) = validate_ref_name(dir, "tag", &name) { return done(git::GitOut::failed(&error), ""); }
                 let at = at.unwrap_or_else(|| "HEAD".into());
-                let o = match message.as_deref().filter(|m| !m.trim().is_empty()) {
+                // With tag.gpgSign Git signs every new tag, and a signed tag needs a message.
+                // Without one Git stops with "no tag message?". Name the tag in its message,
+                // as Gitflow does for a release, so the tag is still signed as configured.
+                let signs_all = git::run(dir, &["config", "--bool", "--default", "false", "--get", "tag.gpgSign"]).stdout.trim() == "true";
+                let message = message.filter(|m| !m.trim().is_empty()).or_else(|| signs_all.then(|| name.clone()));
+                let o = match message.as_deref() {
                     // A message implies annotation. Explicit -a would override tag.forceSignAnnotated.
                     // Keep lines that start with the comment character, such as "#42 release".
                     Some(m) => self.git(dir, &["tag", "--cleanup=whitespace", "-m", m, "--", &name, &at]),
@@ -4550,6 +4555,37 @@ mod tests {
         fs::remove_file(d.join("new.txt")).unwrap();
         assert!(e.perform(&repo, Action::Redo).ok);
         assert_eq!(head(&d), first);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn tag_without_message_is_signed_when_git_signs_all_tags() {
+        let d = temp_repo("tag-sign-all");
+        let apply = |args: &[&str]| assert!(git::run(&d, args).ok, "{args:?}");
+        apply(&["commit", "--allow-empty", "-qm", "target"]);
+        // A real SSH key, when ssh-keygen is available, shows that the tag is signed.
+        let key = d.join("signing-key");
+        let signing = std::process::Command::new("ssh-keygen")
+            .args(["-q", "-t", "ed25519", "-N", "", "-f"]).arg(&key)
+            .status().is_ok_and(|status| status.success());
+        apply(&["config", "tag.gpgSign", "true"]);
+        apply(&["config", "gpg.format", "ssh"]);
+        apply(&["config", "user.signingkey", key.to_str().unwrap()]);
+        let e = Engine::default();
+        let created = e.perform(d.to_str().unwrap(), Action::CreateTag { name: "v1".into(), at: None, message: None });
+        if signing {
+            assert!(created.ok, "{}", created.message);
+            assert_eq!(git::run(&d, &["cat-file", "-t", "refs/tags/v1"]).stdout.trim(), "tag");
+            let body = git::run(&d, &["cat-file", "tag", "refs/tags/v1"]).stdout;
+            assert!(body.contains("\nv1\n") && body.contains("-----BEGIN SSH SIGNATURE-----"), "{body}");
+        } else {
+            // Without a key Git reports the signing failure, not a missing message.
+            assert!(!created.ok && !created.message.contains("no tag message"), "{}", created.message);
+        }
+        // Without tag.gpgSign the tag stays lightweight.
+        apply(&["config", "tag.gpgSign", "false"]);
+        assert!(e.perform(d.to_str().unwrap(), Action::CreateTag { name: "light".into(), at: None, message: None }).ok);
+        assert_eq!(git::run(&d, &["cat-file", "-t", "refs/tags/light"]).stdout.trim(), "commit");
         let _ = fs::remove_dir_all(&d);
     }
 
