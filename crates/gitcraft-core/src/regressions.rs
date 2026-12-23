@@ -5,6 +5,7 @@ use std::path::Path;
 
 mod branch_deletion;
 mod push_destinations;
+mod tag_messages;
 mod gitflow_guards;
 mod submodule_paths;
 mod sparse_paths;

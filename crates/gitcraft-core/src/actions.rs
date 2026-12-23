@@ -1939,7 +1939,8 @@ impl Engine {
                 let at = at.unwrap_or_else(|| "HEAD".into());
                 let o = match message.as_deref().filter(|m| !m.trim().is_empty()) {
                     // A message implies annotation. Explicit -a would override tag.forceSignAnnotated.
-                    Some(m) => self.git(dir, &["tag", "-m", m, "--", &name, &at]),
+                    // Keep lines that start with the comment character, such as "#42 release".
+                    Some(m) => self.git(dir, &["tag", "--cleanup=whitespace", "-m", m, "--", &name, &at]),
                     None => self.git(dir, &["tag", "--", &name, &at]),
                 };
                 if o.ok {

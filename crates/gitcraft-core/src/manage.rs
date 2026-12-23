@@ -391,7 +391,7 @@ pub(crate) fn gitflow_finish_reviewed(
             });
             if let Err(error) = std::fs::write(gitflow_checkpoint(dir), saved.to_string()) { return err(error.to_string()); }
             let message = if tag_message.trim().is_empty() { tag.as_str() } else { tag_message.trim() };
-            let tagged = run(&["tag", "-a", "-m", message, "--", tag, &commit]);
+            let tagged = run(&["tag", "-a", "--cleanup=whitespace", "-m", message, "--", tag, &commit]);
             if !tagged.ok { return tagged; }
         }
     }
