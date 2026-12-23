@@ -522,6 +522,8 @@ core-git-select-paths-first = Select at least one file.
 core-git-resolution-saved-not-staged = Saved { $file } to the working tree, but GitCraft could not stage the resolution. Review the working file and the index. { $message }
 
 core-git-push-reset-upstreams = This branch has several upstream branches. Remove the existing upstream configuration, then set one upstream and push again.
+core-git-push-remote-branch-missing = The remote branch { $upstream } doesn't exist yet. Push again to create it, or use Set Upstream to choose a different branch.
+core-git-the-upstream-changed-review-push-again = The branch's upstream changed. Push again to review it.
 core-git-pull-upstream-gone = The upstream branch { $upstream } is missing. Fetch to refresh the remote branches or use Set Upstream to choose a different branch.
 core-git-pull-missing-merge-ref = The pull could not fetch { $reference }. Check the remote’s fetch refspecs and the branch’s upstream settings.
 core-git-stage-all-unmerged = Resolve the conflicts before staging all files. You can still stage individual files.

@@ -331,6 +331,9 @@ repo-the-remote-branch-has-commits-you =
 
     Force Push sends { $branch } to { $remote }/{ $destination }, replacing the reviewed remote tip. Git refuses the update if the remote changes again.
 repo-push-rejected = Push rejected
+repo-create-remote-branch = Create remote branch
+repo-remote-branch-doesnt-exist-create-it = The remote branch { $upstream } doesn't exist yet. Create it from { $branch } and keep it as the upstream?
+repo-create-and-push = Create and Push
 repo-fetch-remote = Fetch Remote
 repo-force-push = Force Push
 repo-no-remote-to-push-to = No remote to push to

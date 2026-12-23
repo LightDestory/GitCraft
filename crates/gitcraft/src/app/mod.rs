@@ -1393,6 +1393,9 @@ impl App {
                         let menu = matches!(*action, Action::PushBranch { .. });
                         (result, false, !quiet && self.offer_rejected_push(tab, &path, review, menu))
                     }
+                    DesktopActionResult::UpstreamMissing { result, offer } => {
+                        (result, false, !quiet && self.offer_missing_upstream(tab, &path, offer))
+                    }
                     DesktopActionResult::OpenWorktree { path, action } => {
                         self.checkout_opened_worktree(tab, &path);
                         if let Some(action) = action {
