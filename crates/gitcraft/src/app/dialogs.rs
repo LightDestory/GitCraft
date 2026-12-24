@@ -347,6 +347,38 @@ pub enum Pick {
     Pref(super::prefs_ui::Target),
 }
 
+fn license_options() -> Vec<(String, String)> {
+    vec![
+        (String::new(), tr!("dialogs-select").into()),
+        ("copyright".into(), tr!("dialogs-license-copyright").into()),
+        ("Apache-2.0".into(), tr!("dialogs-license-apache-2-0").into()),
+        ("Artistic-2.0".into(), tr!("dialogs-license-artistic-2-0").into()),
+        ("BSD-2-Clause".into(), tr!("dialogs-license-bsd-2-clause").into()),
+        ("BSD-3-Clause".into(), tr!("dialogs-license-bsd-3-clause").into()),
+        ("CC0-1.0".into(), tr!("dialogs-license-cc0-1-0").into()),
+        ("EPL-1.0".into(), tr!("dialogs-license-epl-1-0").into()),
+        ("EPL-2.0".into(), tr!("dialogs-license-epl-2-0").into()),
+        ("AGPL-3.0".into(), tr!("dialogs-license-agpl-3-0").into()),
+        ("GPL-2.0".into(), tr!("dialogs-license-gpl-2-0").into()),
+        ("GPL-3.0".into(), tr!("dialogs-license-gpl-3-0").into()),
+        ("LGPL-2.1".into(), tr!("dialogs-license-lgpl-2-1").into()),
+        ("LGPL-3.0".into(), tr!("dialogs-license-lgpl-3-0").into()),
+        ("ISC".into(), tr!("dialogs-license-isc").into()),
+        ("MIT".into(), tr!("dialogs-license-mit").into()),
+        ("MPL-2.0".into(), tr!("dialogs-license-mpl-2-0").into()),
+        ("OSL-3.0".into(), tr!("dialogs-license-osl-3-0").into()),
+        ("OFL-1.1".into(), tr!("dialogs-license-ofl-1-1").into()),
+        ("Unlicense".into(), tr!("dialogs-license-unlicense").into()),
+    ]
+}
+
+#[test]
+fn license_choices_match_the_offline_catalog() {
+    let choices = license_options();
+    assert!(choices[0].0.is_empty());
+    assert!(choices.iter().skip(1).map(|(id, _)| id.as_str()).eq(gitcraft_core::licenses::TEMPLATES.iter().map(|(id, _)| *id)));
+}
+
 impl App {
     /// Run a continuation.
     pub(crate) fn then(&mut self, then: Then) {
@@ -551,7 +583,7 @@ impl App {
             Field::new("full", tr!("dialogs-full-path"), FieldKind::Destination { suggest_from_url: false }),
             Field::new("branch", tr!("dialogs-default-branch-name"), FieldKind::Text).placeholder("main"),
             Field::new("ignore", tr!("dialogs-gitignore-template-optional"), FieldKind::Select(templates)),
-            Field::new("license", tr!("dialogs-license-optional"), FieldKind::Select(vec![(String::new(), tr!("dialogs-select").into()), ("MIT".into(), "MIT".into())])),
+            Field::new("license", tr!("dialogs-license-optional"), FieldKind::Select(license_options())),
             Field::new("lfs", tr!("dialogs-initialize-with-lfs"), FieldKind::Check),
             Field::new("readme", tr!("dialogs-add-a-readme"), FieldKind::Check),
         ];

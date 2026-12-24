@@ -26,6 +26,7 @@ pub mod hosting_api;
 pub mod hosting;
 pub mod jobs;
 pub mod lfs_preview;
+pub mod licenses;
 pub mod manage;
 pub mod metrics;
 pub mod operation;

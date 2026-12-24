@@ -312,6 +312,9 @@ pub fn init_repo(engine: &Engine, parent: &str, name: &str, options: Option<mana
         return Err(tr!("core-system-choose-an-empty-folder-for-a").into());
     }
     let opts = options.unwrap_or_default();
+    if !opts.license.is_empty() && !crate::licenses::TEMPLATES.iter().any(|(id, _)| *id == opts.license) {
+        return Err(tr!("core-system-unknown-license-template").into());
+    }
     let branch = if opts.branch.trim().is_empty() { "main" } else { opts.branch.trim() };
     // Git init can leave a partial .git directory behind when -b is invalid.
     let existing = Path::new(parent).ancestors().find(|path| path.is_dir()).unwrap_or(Path::new("."));

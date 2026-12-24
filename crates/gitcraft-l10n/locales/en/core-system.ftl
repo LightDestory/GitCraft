@@ -444,3 +444,4 @@ core-system-duplicate-job = This Git operation is already running.
 core-system-gitflow-prefix-required = Enter a prefix for each Gitflow branch type so GitCraft can list the branches and offer Finish.
 core-system-gitflow-config-restore-failed = Gitflow settings could not be saved or fully restored. Check the repository configuration. { $detail }
 core-system-gitflow-source-in-use = { $branch } is checked out in { $path }. Clear Delete branch or switch branches in that worktree before finishing.
+core-system-unknown-license-template = Choose a valid license template.

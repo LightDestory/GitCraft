@@ -29,6 +29,7 @@ category = "DeveloperTool"
 license-file = "../../LICENSE"
 # The licences and source notices of the fonts, icons and dictionaries built into the binary.
 resources = [
+  { src = "../gitcraft-core/src/licenses/README.md", target = "licenses/Repository-templates.md" },
   { src = "assets/dictionaries/LICENSE-en_US.txt", target = "licenses/LICENSE-en_US.txt" },
   { src = "assets/dictionaries/LICENSE-es_ES.md", target = "licenses/LICENSE-es_ES.md" },
   { src = "assets/dictionaries/MPL-1.1-es_ES.txt", target = "licenses/MPL-1.1-es_ES.txt" },
@@ -51,6 +52,7 @@ summary = "A graphical Git client"
 license = "GPL-3.0-only"
 url = "https://github.com/MystifiedSky/GitCraft"
 assets = [
+  { source = "../gitcraft-core/src/licenses/README.md", dest = "/usr/share/licenses/git-craft/Repository-templates.md", mode = "644", doc = true },
   { source = "target/release/gitcraft", dest = "/usr/bin/gitcraft", mode = "755" },
   { source = "../../installer/gitcraft.desktop", dest = "/usr/share/applications/gitcraft.desktop", mode = "644" },
   { source = "../../icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/gitcraft.png", mode = "644" },

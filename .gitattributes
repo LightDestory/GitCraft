@@ -1,2 +1,3 @@
 # Exclude localization catalogs from GitHub language statistics.
 *.ftl -linguist-detectable
+crates/gitcraft-core/src/licenses/*.txt text eol=lf

@@ -1001,11 +1001,8 @@ pub const GITIGNORE_TEMPLATES: [(&str, &str); 8] = [
     ("macOS / Windows", ".DS_Store\nThumbs.db\nDesktop.ini\n"),
 ];
 
-/// The MIT licence, filled in with the year and name.
 pub fn mit_license(year: i32, name: &str) -> String {
-    format!(
-        "MIT License\n\nCopyright (c) {year} {name}\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
-    )
+    crate::licenses::render("MIT", year, name, "").expect("built-in MIT template")
 }
 
 #[derive(Deserialize, Default)]
@@ -1028,6 +1025,18 @@ pub fn init_files(dir: &Path, name: &str, opts: &InitOptions, run: &dyn Fn(&[&st
     if git::run(dir, &["rev-parse", "--verify", "HEAD"]).ok || std::fs::read_dir(dir).map(|items| items.filter_map(Result::ok).any(|e| e.file_name() != ".git")).unwrap_or(true) {
         return err(tr!("core-system-choose-an-empty-folder-for-a"));
     }
+    let license = if opts.license.is_empty() {
+        None
+    } else {
+        let who = git::run(dir, &["config", "user.name"]).stdout;
+        let email = if opts.license == "OFL-1.1" { git::run(dir, &["config", "user.email"]).stdout } else { String::new() };
+        let holder = if who.trim().is_empty() { "the authors" } else { who.trim() };
+        let year = chrono::Datelike::year(&chrono::Local::now());
+        let Some(text) = crate::licenses::render(&opts.license, year, holder, email.trim()) else {
+            return err(tr!("core-system-unknown-license-template"));
+        };
+        Some(text)
+    };
     let mut generated = Vec::new();
     let write_new = |name: &str, contents: String| -> Result<(), std::io::Error> {
         use std::io::Write;
@@ -1047,10 +1056,8 @@ pub fn init_files(dir: &Path, name: &str, opts: &InitOptions, run: &dyn Fn(&[&st
         generated.push(".gitignore");
         wrote = true;
     }
-    if opts.license == "MIT" {
-        let who = git::run(dir, &["config", "user.name"]).stdout.trim().to_string();
-        let year: i32 = chrono::Local::now().format("%Y").to_string().parse().unwrap_or(2026);
-        if let Err(e) = write_new("LICENSE", mit_license(year, if who.is_empty() { "the authors" } else { &who })) {
+    if let Some(text) = license {
+        if let Err(e) = write_new("LICENSE", text) {
             return err(e.to_string());
         }
         generated.push("LICENSE");

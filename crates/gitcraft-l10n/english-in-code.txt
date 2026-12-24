@@ -160,7 +160,6 @@ gitcraft-core/src/manage.rs: Listing excluded patterns
 gitcraft-core/src/manage.rs: Endpoint ({remote})=
 gitcraft-core/src/manage.rs: /[Ll]ibrary/\n/[Tt]emp/\n/[Oo]bj/\n/[Bb]uild/\n/[B
 gitcraft-core/src/manage.rs: .DS_Store\nThumbs.db\nDesktop.ini\n
-gitcraft-core/src/manage.rs: MIT License\n\nCopyright (c) {year} {name}\n\nPerm
 gitcraft-core/src/manage.rs: Initial commit
 
 # The SSH command and input to Git's credential protocol.
