@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Ehhez a járathoz nincs elérhe
 dialogs-connect-account = Fiók csatlakoztatása
 dialogs-manage-connection = Kapcsolat kezelése
 dialogs-retry = Újrapróbázás
-dialogs-browsing-this-services-repositories-isnt-availab = A szolgáltatás adattárainak böngészése még nem elérhető. Illessze be alább a tároló URL-jét.
 dialogs-no-matching-entries = Nincsenek egyező bejegyzések.
 dialogs-attach-an-existing-repository = Kapcsolja rá egy létező tárolót.
 dialogs-repository-name = Tároló neve

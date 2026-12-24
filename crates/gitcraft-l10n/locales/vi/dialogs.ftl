@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Không có đích đến nào k
 dialogs-connect-account = Kết nối tài khoản
 dialogs-manage-connection = Quản lý Kết nối
 dialogs-retry = Thử lại
-dialogs-browsing-this-services-repositories-isnt-availab = Chưa có sẵn để duyệt các kho mã của dịch vụ này. Dán URL kho mã bên dưới.
 dialogs-no-matching-entries = Không có mục trùng khớp.
 dialogs-attach-an-existing-repository = Gắn một kho có sẵn
 dialogs-repository-name = Tên kho

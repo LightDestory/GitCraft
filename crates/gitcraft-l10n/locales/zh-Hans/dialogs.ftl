@@ -104,7 +104,6 @@ dialogs-no-destinations-are-available-for-this = 此连接没有可用的目标�
 dialogs-connect-account = 连接账户
 dialogs-manage-connection = 管理连接
 dialogs-retry = 重试
-dialogs-browsing-this-services-repositories-isnt-availab = 暂时无法浏览此服务的仓库。请在下方粘贴仓库 URL。
 dialogs-no-matching-entries = 没有匹配的条目。
 dialogs-attach-an-existing-repository = 关联现有仓库
 dialogs-repository-name = 仓库名称

@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Pro toto spojení nejsou k disp
 dialogs-connect-account = Připojit účet
 dialogs-manage-connection = Správa připojení
 dialogs-retry = Zkusit znovu
-dialogs-browsing-this-services-repositories-isnt-availab = Procházení úložišť této služby zatím není k dispozici. Vložte adresu URL úložiště níže.
 dialogs-no-matching-entries = Nebyly nalezeny žádné odpovídající položky.
 dialogs-attach-an-existing-repository = Připojení existujícího repozitáře
 dialogs-repository-name = Název repozitáře

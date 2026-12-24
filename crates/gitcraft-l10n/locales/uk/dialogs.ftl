@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Для цього з' єдна�
 dialogs-connect-account = З' єднати обліковий запис
 dialogs-manage-connection = Керування з'єднанням
 dialogs-retry = Повторити спробу
-dialogs-browsing-this-services-repositories-isnt-availab = Навігація по сховищах цієї служби ще не доступна. Вставте адресу URL сховища нижче.
 dialogs-no-matching-entries = Не знайдено відповідних записів.
 dialogs-attach-an-existing-repository = Долучити існуюче сховище
 dialogs-repository-name = Назва сховища

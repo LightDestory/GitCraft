@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = هیچ مقصدی برای ای
 dialogs-connect-account = اتصال حساب
 dialogs-manage-connection = مدیریت اتصال
 dialogs-retry = تلاش مجدد
-dialogs-browsing-this-services-repositories-isnt-availab = مرور مخازن این سرویس هنوز در دسترس نیست. آدرس مخزن را در زیر پیست کنید.
 dialogs-no-matching-entries = ورودی مطابق یافت نشد.
 dialogs-attach-an-existing-repository = یک مخزن موجود متصل کنید
 dialogs-repository-name = نام مخزن

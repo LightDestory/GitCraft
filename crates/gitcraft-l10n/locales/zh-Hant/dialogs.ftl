@@ -104,7 +104,6 @@ dialogs-no-destinations-are-available-for-this = 此連線沒有可用的目標�
 dialogs-connect-account = 連線帳戶
 dialogs-manage-connection = 管理連線
 dialogs-retry = 重試
-dialogs-browsing-this-services-repositories-isnt-availab = 暫時無法瀏覽此服務的儲存庫。請在下方貼上儲存庫 URL。
 dialogs-no-matching-entries = 沒有符合的項目。
 dialogs-attach-an-existing-repository = 關聯現有儲存庫
 dialogs-repository-name = 儲存庫名稱

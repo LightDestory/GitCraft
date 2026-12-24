@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = لا توجد وجهات متا
 dialogs-connect-account = ربط الحساب
 dialogs-manage-connection = إدارة الاتصال
 dialogs-retry = إعادة المحاولة
-dialogs-browsing-this-services-repositories-isnt-availab = تصفح مستودعات هذه الخدمة غير متاح بعد. الصق رابط المستودع أدناه.
 dialogs-no-matching-entries = لا توجد مدخلات متطابقة.
 dialogs-attach-an-existing-repository = ربط مستودع موجود
 dialogs-repository-name = اسم المستودع

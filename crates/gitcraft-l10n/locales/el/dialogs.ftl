@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Δεν υπάρχουν δια�
 dialogs-connect-account = Συνδέστε το λογαριασμό σας
 dialogs-manage-connection = Διαχείριση Συνδέσεων
 dialogs-retry = Επαναλάβετε
-dialogs-browsing-this-services-repositories-isnt-availab = Δεν είναι ακόμα διαθέσιμο το περιήγηση στα αποθετήρια αυτού του servisu. Επικολλήστε την URL του αποθετηρίου παρακάτω.
 dialogs-no-matching-entries = Δεν βρέθηκαν καταχωρήσεις.
 dialogs-attach-an-existing-repository = Επισύναψη ενός υπάρχοντος αποθετηρίου
 dialogs-repository-name = Όνομα αποθετηρίου

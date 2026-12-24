@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Nu există destinații disponib
 dialogs-connect-account = Conectează contul
 dialogs-manage-connection = Administrează Conexiunea
 dialogs-retry = Reîncercare
-dialogs-browsing-this-services-repositories-isnt-availab = Răsfoirea depozitelor acestui serviciu nu este încă disponibilă. Inserați URL-ul depozitului de mai jos.
 dialogs-no-matching-entries = Nu există înregistrări corespunzătoare.
 dialogs-attach-an-existing-repository = Atașarea unui depozit existent
 dialogs-repository-name = Nume Depozit

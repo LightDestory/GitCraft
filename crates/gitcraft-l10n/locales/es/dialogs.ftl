@@ -102,7 +102,6 @@ dialogs-no-destinations-are-available-for-this = No hay destinos disponibles par
 dialogs-connect-account = Conectar cuenta
 dialogs-manage-connection = Gestionar conexión
 dialogs-retry = Reintentar
-dialogs-browsing-this-services-repositories-isnt-availab = Todavía no se pueden explorar los repositorios de este servicio. Pega la URL del repositorio abajo.
 dialogs-no-matching-entries = No hay entradas que coincidan.
 dialogs-attach-an-existing-repository = Conectar un repositorio existente
 dialogs-repository-name = Nombre del repositorio

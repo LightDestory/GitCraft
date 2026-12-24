@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = इस कनेक्शन �
 dialogs-connect-account = खाता कनेक्ट करें
 dialogs-manage-connection = कनेक्शन प्रबंधित करें
 dialogs-retry = पुनः प्रयास करें
-dialogs-browsing-this-services-repositories-isnt-availab = इस सेवा की रिपॉज़िटरीज़ ब्राउज़ करना अभी उपलब्ध नहीं है। नीचे रिपॉज़िटरी URL पेस्ट करें।
 dialogs-no-matching-entries = कोई मिलान करने वाला प्रविष्टि नहीं
 dialogs-attach-an-existing-repository = मौजूदा भंडार संलग्न करें
 dialogs-repository-name = भंडार का नाम

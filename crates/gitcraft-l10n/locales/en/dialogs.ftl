@@ -41,6 +41,11 @@ dialogs-sparse-paths-example =
     src/
     docs/
     README.md
+dialogs-loading-repositories = Loading repositories…
+dialogs-connect-to-browse = Connect your { $service } account to browse repositories, or choose Clone with URL.
+dialogs-no-clone-repositories = No repositories with a web clone URL are available. You can still use Clone with URL.
+dialogs-repository-to-clone = Repository to clone
+dialogs-private-repository-choice = { $name } (private)
 dialogs-clone-with-url = Clone with URL
 dialogs-clone-a-repo = Clone a Repo
 dialogs-clone-a-repository = Clone a Repository
@@ -110,7 +115,6 @@ dialogs-no-destinations-are-available-for-this = No destinations are available f
 dialogs-connect-account = Connect Account
 dialogs-manage-connection = Manage Connection
 dialogs-retry = Retry
-dialogs-browsing-this-services-repositories-isnt-availab = Browsing this service's repositories isn't available yet. Paste the repository URL below.
 dialogs-no-matching-entries = No matching entries.
 dialogs-attach-an-existing-repository = Attach an existing repository
 dialogs-repository-name = Repository name

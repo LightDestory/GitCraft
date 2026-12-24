@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = ไม่มีจุดหม�
 dialogs-connect-account = เชื่อมต่อบัญชีผู้ใช้
 dialogs-manage-connection = จัดการการเชื่อมต่อ
 dialogs-retry = ลองอีกครั้ง
-dialogs-browsing-this-services-repositories-isnt-availab = ยังไม่สามารถเรียกดู repository ของบริการนี้ได้ กรุณาวาง URL repository ด้านล่าง
 dialogs-no-matching-entries = ไม่มีรายการที่ตรงกับตัวเลือก
 dialogs-attach-an-existing-repository = เชื่อมต่อไปยังแหล่งจัดเก็บที่มีอยู่
 dialogs-repository-name = ชื่อของแหล่งจัดเก็บ

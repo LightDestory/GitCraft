@@ -2005,6 +2005,22 @@ fn clone_link(v: &Value, name: &str) -> String {
     list(v).iter().find(|l| l["name"] == name).map(|l| s(&l["href"])).unwrap_or_default()
 }
 
+// Each call uses get's pagination, including the workspace membership list.
+fn bitbucket_repositories(mut fetch: impl FnMut(&str) -> Result<Value, String>) -> Result<Vec<Value>, String> {
+    let memberships = fetch("/user/workspaces?pagelen=100")?;
+    let mut seen = std::collections::HashSet::new();
+    let mut repos = Vec::new();
+    for member in list(&memberships["values"]) {
+        let slug = s(&member["workspace"]["slug"]);
+        if matches!(slug.as_str(), "" | "." | "..") || !seen.insert(slug.clone()) {
+            continue;
+        }
+        let path = format!("/repositories/{}?pagelen=100&sort=-updated_on", q(&slug));
+        repos.extend(list(&fetch(&path)?["values"]));
+    }
+    Ok(repos)
+}
+
 /// Your repositories on a connected service, for finding a repository to clone.
 pub fn repositories(id: &str) -> Result<Vec<HostedRepo>, String> {
     let repo = |name: String, full_name: String, description: String, private: bool, https_url: String, ssh_url: String, updated: String| HostedRepo { name, full_name, description, private, https_url, ssh_url, updated };
@@ -2019,7 +2035,7 @@ pub fn repositories(id: &str) -> Result<Vec<HostedRepo>, String> {
             .iter()
             .map(|r| repo(s(&r["path"]), s(&r["path_with_namespace"]), s(&r["description"]), r["visibility"] != "public", s(&r["http_url_to_repo"]), s(&r["ssh_url_to_repo"]), s(&r["last_activity_at"])))
             .collect(),
-        "bitbucket" => list(&get(id, "/repositories?role=member&pagelen=100&sort=-updated_on")?["values"])
+        "bitbucket" => bitbucket_repositories(|path| get(id, path))?
             .iter()
             .map(|r| {
                 let l = &r["links"]["clone"];
@@ -2078,6 +2094,28 @@ fn _uses(_: Auth) {}
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bitbucket_repositories_follow_memberships_and_report_partial_failures() {
+        let mut paths = Vec::new();
+        let memberships = serde_json::json!({"values":[
+            {"workspace":{"slug":"one"}}, {"workspace":{"slug":"one"}}, {"workspace":{"slug":"two"}}
+        ]});
+        let repos = super::bitbucket_repositories(|path| {
+            paths.push(path.to_owned());
+            match path {
+                "/user/workspaces?pagelen=100" => Ok(memberships.clone()),
+                "/repositories/one?pagelen=100&sort=-updated_on" => Ok(serde_json::json!({"values":[{"slug":"a"}]})),
+                "/repositories/two?pagelen=100&sort=-updated_on" => Ok(serde_json::json!({"values":[{"slug":"b"}]})),
+                _ => panic!("{path}"),
+            }
+        }).unwrap();
+        assert_eq!(paths.len(), 3);
+        assert_eq!(repos[1]["slug"], "b");
+        assert!(super::bitbucket_repositories(|path| {
+            if path.starts_with("/user/") { Ok(memberships.clone()) } else { Err("offline".into()) }
+        }).is_err());
+    }
+
     use super::*;
 
     #[test]

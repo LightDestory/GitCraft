@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = この接続に対して目的�
 dialogs-connect-account = アカウントを接続
 dialogs-manage-connection = 接続を管理
 dialogs-retry = 再試行
-dialogs-browsing-this-services-repositories-isnt-availab = このサービスのリポジトリをブラウズすることはまだできません。リポジトリー URL を下に貼り付けてください。
 dialogs-no-matching-entries = 一致するエントリがありません。
 dialogs-attach-an-existing-repository = 既存のリポジトリを追加
 dialogs-repository-name = リポジトリ名

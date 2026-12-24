@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Brak dostępnych miejsc docelow
 dialogs-connect-account = Połącz konto
 dialogs-manage-connection = Zarządzaj Połączeniem
 dialogs-retry = Spróbuj ponownie
-dialogs-browsing-this-services-repositories-isnt-availab = Przeglądanie repozytoriów tej usługi nie jest jeszcze dostępne. Wklej adres URL repozytorium poniżej.
 dialogs-no-matching-entries = Brak pasujących wpisów.
 dialogs-attach-an-existing-repository = Dołącz istniejące repozytorium
 dialogs-repository-name = Nazwa repozytorium

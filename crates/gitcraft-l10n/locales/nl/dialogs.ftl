@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Voor deze verbinding zijn geen 
 dialogs-connect-account = Account verbinden met
 dialogs-manage-connection = Verbinding beheren
 dialogs-retry = Herproberen
-dialogs-browsing-this-services-repositories-isnt-availab = Bladeren door de opslagplaatsen van deze service is nog niet beschikbaar. Plak de URL van de opslagplaats hieronder.
 dialogs-no-matching-entries = Geen overeenkomende items.
 dialogs-attach-an-existing-repository = Een bestaande repository koppelen
 dialogs-repository-name = Naam van de opslagplaats

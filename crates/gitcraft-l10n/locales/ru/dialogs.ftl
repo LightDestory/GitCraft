@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Для этого соедин�
 dialogs-connect-account = Подключить аккаунт
 dialogs-manage-connection = Управление подключением
 dialogs-retry = Повторить
-dialogs-browsing-this-services-repositories-isnt-availab = Просмотр хранилищ этой службы пока недоступен. Вставьте URL хранилища ниже.
 dialogs-no-matching-entries = Нет соответствующих записей.
 dialogs-attach-an-existing-repository = Прикрепление существующего хранилища
 dialogs-repository-name = Имя хранилища

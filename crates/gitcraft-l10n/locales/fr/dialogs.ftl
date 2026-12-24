@@ -110,7 +110,6 @@ dialogs-no-destinations-are-available-for-this = Aucune destination n’est disp
 dialogs-connect-account = Connecter un compte
 dialogs-manage-connection = Gérer la connexion
 dialogs-retry = Réessayer
-dialogs-browsing-this-services-repositories-isnt-availab = La navigation dans les dépôts de ce service n’est pas encore disponible. Collez l’URL du dépôt ci-dessous.
 dialogs-no-matching-entries = Aucune entrée correspondante.
 dialogs-attach-an-existing-repository = Attacher un dépôt existant
 dialogs-repository-name = Nom du dépôt

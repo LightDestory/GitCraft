@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Bu bağlantı için hedef bulun
 dialogs-connect-account = Hesap Bağla
 dialogs-manage-connection = Bağlantı Yönet
 dialogs-retry = Tekrar Dene
-dialogs-browsing-this-services-repositories-isnt-availab = Bu hizmetin depolarını görmek henüz mümkün değil. Depo URL'sini aşağıya yapıştırın.
 dialogs-no-matching-entries = Uyumlu girdi yok.
 dialogs-attach-an-existing-repository = Mevcut bir depoya bağlan
 dialogs-repository-name = Depo adı

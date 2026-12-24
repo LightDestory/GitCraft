@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Tidak ada tujuan yang tersedia 
 dialogs-connect-account = Sambungkan Akun
 dialogs-manage-connection = Kelola Koneksi
 dialogs-retry = Coba Lagi
-dialogs-browsing-this-services-repositories-isnt-availab = Menjelma ke repositori layanan ini belum tersedia. Tepek URL repositori di bawah ini.
 dialogs-no-matching-entries = Tidak ada entri yang cocok.
 dialogs-attach-an-existing-repository = Lampirkan repositori yang ada
 dialogs-repository-name = Nama repository

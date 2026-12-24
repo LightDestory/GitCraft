@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = 이 연결에 대한 목적지�
 dialogs-connect-account = 계정 연결
 dialogs-manage-connection = 연결 관리
 dialogs-retry = 재시도
-dialogs-browsing-this-services-repositories-isnt-availab = 이 서비스의 저장소를 아직 찾아볼 수 없습니다. 아래 저장소 URL을 붙여넣으십시오.
 dialogs-no-matching-entries = 일치하는 항목이 없습니다.
 dialogs-attach-an-existing-repository = 기존 저장소 첨부
 dialogs-repository-name = 저장소 이름

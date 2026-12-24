@@ -109,7 +109,6 @@ dialogs-no-destinations-are-available-for-this = Det finns inga destinationer ti
 dialogs-connect-account = Anslut konto
 dialogs-manage-connection = Hantera anslutning
 dialogs-retry = Försök igen
-dialogs-browsing-this-services-repositories-isnt-availab = Bläddra i denna tjänsts arkiv är inte tillgängligt än. Klistra in arkivets URL nedan.
 dialogs-no-matching-entries = Inga matchande poster hittades.
 dialogs-attach-an-existing-repository = Bifoga ett befintligt förråd
 dialogs-repository-name = Arkivnamn
