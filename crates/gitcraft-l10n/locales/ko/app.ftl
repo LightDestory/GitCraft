@@ -159,7 +159,6 @@ app-edit = 편집
 app-view = 보기
 app-help = 도움말
 app-diagnostics-copied = 진단 정보 복사됨
-app-version-stage-6 = 버전 { $version } · 스테이지 6
 app-a-graphical-git-client-built-with = Rust로 구축된 그래픽 Git 클라이언트. 모든 작업은 실제 Git 명령줄을 실행합니다.
 app-could-not-save-preferences = 환경설정을 저장할 수 없음: { $error }
 app-rebased = { $branch } 리베이스

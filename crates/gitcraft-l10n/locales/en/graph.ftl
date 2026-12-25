@@ -47,7 +47,6 @@ graph-reset-column-widths = Reset column widths
 graph-reset-columns-to-default-layout = Reset columns to default layout
 graph-reset-columns-to-compact-layout = Reset columns to compact layout
 graph-customize-this-repository = Customize this repository
-graph-smart-branch-visibility = ✓ Smart Branch Visibility
 graph-smart-branch-visibility-2 = Smart Branch Visibility
 graph-save-current-layout = Save current layout…
 graph-use-profile-defaults = Use profile defaults
@@ -81,9 +80,17 @@ graph-stop-soloing = Stop soloing
 graph-first-bad-commit = First bad commit { $sha }
 graph-bisect-in-progress-marked-testing = Bisect in progress · { $count } marked · testing { $sha }
 graph-reset-bisect = Reset bisect
+graph-bisect-good = Good
+graph-bisect-bad = Bad
+graph-bisect-skip = Skip
+graph-bisect-mark-the-checked-out-commit-good = Mark the checked-out commit as good
+graph-bisect-mark-the-checked-out-commit-bad = Mark the checked-out commit as bad
+graph-bisect-skip-the-checked-out-commit = Skip the checked-out commit, which can't be tested
 graph-no-commits-yet-make-the-first = No commits yet — make the first one on the right.
 # Placeholder in the summary box of the uncommitted changes row. WIP means work in progress.
 graph-wip-hint = // WIP
+# The accessible name of the uncommitted changes row at the top of the graph.
+graph-working-changes-row = Working changes
 graph-could-not-load-history-retry = Could not load history. Retry
 graph-load-more-commits = Load more commits
 graph-loading-more-commits = Loading more commits…

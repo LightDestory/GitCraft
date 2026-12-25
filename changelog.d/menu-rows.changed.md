@@ -1,0 +1,1 @@
+Menus, right-click menus and drop-down lists sit on a raised surface with roomier rows, a rounded highlight under the pointer and a soft tint on the current choice instead of an outline. The profile menu shows each profile's figure, marks the profile in use with a blue "In Use" badge after its name, and gives its actions icons.

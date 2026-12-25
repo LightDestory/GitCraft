@@ -9,6 +9,7 @@ use super::{App, Tab, TabKind};
 use egui::{CornerRadius, FontId, Layout, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use gitcraft_core::workspace::{self, WorkspaceRepo};
 use std::collections::HashSet;
+use crate::app::theme::text;
 
 #[derive(Default)]
 pub(super) struct PageUi {
@@ -300,14 +301,14 @@ impl App {
         ui.add_space(2.0);
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new(tr!("workspaces-workspaces-heading")).size(10.0).color(c.fg3));
-                ui.label(RichText::new(tr!("workspaces-workspaces")).size(22.0).color(c.fg));
+                ui.label(RichText::new(tr!("workspaces-workspaces-heading")).size(text::MICRO).color(c.fg3));
+                ui.label(RichText::new(tr!("workspaces-workspaces")).font(crate::app::fonts::semibold(text::PAGE)).color(c.fg));
             });
             ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                if widgets::button(ui, Kind::Primary, Some(Icon::Plus), tr!("workspaces-new-workspace"), 28.0, true).clicked() {
+                if widgets::button(ui, Kind::Default, Some(Icon::Plus), tr!("workspaces-new-workspace"), crate::app::theme::size::CONTROL, true).clicked() {
                     actions.new = true;
                 }
-                let import = widgets::button(ui, Kind::Default, Some(Icon::FileDown), tr!("workspaces-import"), 28.0, true);
+                let import = widgets::button(ui, Kind::Default, Some(Icon::FileDown), tr!("workspaces-import"), crate::app::theme::size::CONTROL, true);
                 egui::Popup::menu(&import).id(egui::Id::unique("workspaces_import")).show(|ui| {
                     if ui.button(tr!("workspaces-editor-workspace-file")).clicked() {
                         ui.close();
@@ -320,18 +321,18 @@ impl App {
                 });
             });
         });
-        ui.add_space(10.0);
+        ui.add_space(crate::app::theme::space::SM);
 
         let narrow = ui.available_width() < 780.0;
         let has_detail = state.creating.is_some() || state.editing.is_some() || state.delete.is_some() || state.selected.is_some();
         if narrow && has_detail {
-            if widgets::link(ui, tr!("workspaces-all-workspaces"), 12.0).clicked() {
+            if widgets::link(ui, tr!("workspaces-all-workspaces"), crate::app::theme::text::SMALL).clicked() {
                 state.selected = None;
                 state.creating = None;
                 state.editing = None;
                 state.delete = None;
             }
-            ui.add_space(6.0);
+            ui.add_space(crate::app::theme::space::SM);
             let height = ui.available_height();
             ui.allocate_ui_with_layout(vec2(ui.available_width(), height), Layout::top_down(egui::Align::Min), |ui| {
                 self.workspaces_detail_pane(ui, state, &workspaces, &mut actions);
@@ -344,7 +345,7 @@ impl App {
                     self.workspaces_list_pane(ui, state, &workspaces, &mut actions);
                 });
                 if !narrow {
-                    ui.add_space(12.0);
+                    ui.add_space(crate::app::theme::space::MD);
                     let width = ui.available_width();
                     ui.allocate_ui_with_layout(vec2(width, height), Layout::top_down(egui::Align::Min), |ui| {
                         self.workspaces_detail_pane(ui, state, &workspaces, &mut actions);
@@ -445,27 +446,27 @@ impl App {
         let c = p();
         let width = (ui.available_width() - 40.0).max(80.0);
         ui.horizontal(|ui| {
-            widgets::field(ui, &mut state.query, tr!("workspaces-search-workspaces"), width, 28.0, 12.5);
-            if widgets::button_labeled(ui, Kind::Default, Some(Icon::RotateCcw), "", tr!("repo-refresh"), 28.0, true)
+            widgets::field(ui, &mut state.query, tr!("workspaces-search-workspaces"), width, crate::app::theme::size::CONTROL, crate::app::theme::text::BODY);
+            if widgets::button_labeled(ui, Kind::Default, Some(Icon::RotateCcw), "", tr!("repo-refresh"), crate::app::theme::size::CONTROL, true)
                 .tip(tr!("repo-read-branch-and-working-copy-status"))
                 .clicked()
             {
                 actions.refresh = true;
             }
         });
-        ui.add_space(6.0);
+        ui.add_space(crate::app::theme::space::SM);
         let needle = state.query.trim().to_lowercase();
         let shown: Vec<&serde_json::Value> = workspaces.iter()
             .filter(|record| needle.is_empty() || record["name"].as_str().unwrap_or("").to_lowercase().contains(&needle))
             .collect();
         if shown.is_empty() {
-            ui.add_space(6.0);
+            ui.add_space(crate::app::theme::space::SM);
             let message = if workspaces.is_empty() {
                 tr!("workspaces-no-workspaces-yet-create-one-to")
             } else {
                 tr!("workspaces-no-workspaces-match-this-search")
             };
-            ui.label(RichText::new(message).size(12.0).color(c.fg3));
+            ui.label(RichText::new(message).size(text::SMALL).color(c.fg3));
             return;
         }
         let height = (ui.available_height() - 4.0).max(100.0);
@@ -480,20 +481,23 @@ impl App {
                 response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, selected, name));
                 let hovered = response.hovered() || ui.rect_contains_pointer(rect);
                 if selected {
-                    ui.painter().rect_filled(rect, CornerRadius::same(5), c.selrow);
+                    ui.painter().rect_filled(rect, CornerRadius::same(crate::app::theme::radius::MD), c.selrow);
                     ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(3.0, rect.height())), CornerRadius::ZERO, ACCENT);
                 } else if hovered {
-                    ui.painter().rect_filled(rect, CornerRadius::same(5), c.hoverrow);
+                    ui.painter().rect_filled(rect, CornerRadius::same(crate::app::theme::radius::MD), c.hoverrow);
                 }
+                widgets::focus_ring(ui, &response, rect.shrink(2.0), CornerRadius::same(crate::app::theme::radius::SM));
                 let glyph = Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(14.0, 14.0));
                 icons::paint(ui, glyph, Icon::Layers, 14.0, color_of(record));
                 let room = (rect.width() - 96.0).max(60.0);
-                let name_galley = widgets::fit(ui, name, super::fonts::semibold(12.5), c.fg, room);
+                let name_galley = widgets::fit(ui, name, super::fonts::semibold(text::ROW), c.fg, room);
                 ui.painter().galley(pos2(rect.left() + 34.0, rect.center().y - 8.0 - name_galley.size().y / 2.0), name_galley, c.fg);
                 let detail = if missing > 0 { tr!("workspaces-repository-count-missing", count = repos.len(), missing = missing) } else { tr!("workspaces-repository-count", count = repos.len()) };
-                let detail_galley = widgets::fit(ui, &detail, FontId::proportional(11.0), if missing > 0 { WARN } else { c.fg3 }, room);
+                let detail_galley = widgets::fit(ui, &detail, FontId::proportional(text::CAPTION), if missing > 0 { WARN } else { c.fg3 }, room);
                 ui.painter().galley(pos2(rect.left() + 34.0, rect.center().y + 8.0 - detail_galley.size().y / 2.0), detail_galley, if missing > 0 { WARN } else { c.fg3 });
-                if hovered || selected {
+                // Always there for the keyboard; drawn while the row is hovered or selected.
+                {
+                    let shown = hovered || selected;
                     let mut right = rect.right() - 8.0;
                     for (icon, tip, what) in [
                         (Icon::Trash2, tr!("workspaces-delete-workspace"), 2_u8),
@@ -501,8 +505,7 @@ impl App {
                         (Icon::Pencil, tr!("workspaces-edit-workspace"), 0),
                     ] {
                         let area = Rect::from_center_size(pos2(right - 11.0, rect.center().y), vec2(24.0, 24.0));
-                        let hit = ui.interact(area, ui.scope_id().with(("workspace_list_action", id, what)), Sense::click()).tip(tip);
-                        icons::paint(ui, area, icon, 13.0, if hit.hovered() { c.white(1.0) } else { c.fg2 });
+                        let hit = super::widgets::icon_button_at(ui, area, ui.scope_id().with(("workspace_list_action", id, what)), icon, tip, shown);
                         if hit.clicked() {
                             match what {
                                 0 => actions.edit = Some(id.to_owned()),
@@ -534,18 +537,18 @@ impl App {
         if let Some(id) = state.delete.clone() {
             let name = workspaces.iter().find(|record| record["id"].as_str() == Some(id.as_str()))
                 .and_then(|record| record["name"].as_str()).unwrap_or(tr!("workspaces-this-workspace")).to_owned();
-            egui::Frame::new().fill(BAD.gamma_multiply(0.12)).stroke(Stroke::new(1.0, BAD.gamma_multiply(0.5)))
-                .corner_radius(CornerRadius::same(6)).inner_margin(14).show(ui, |ui| {
+            widgets::callout(Some(BAD)).inner_margin(crate::app::theme::space::LG as i8).show(ui, |ui| {
                     ui.set_width(ui.available_width().min(560.0));
-                    ui.label(RichText::new(tr!("workspaces-delete-the-workspace", name = name)).size(14.0).color(c.fg));
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(tr!("workspaces-its-repositories-stay-on-disk-only")).size(12.0).color(c.fg3));
-                    ui.add_space(10.0);
-                    ui.horizontal(|ui| {
-                        if widgets::button(ui, Kind::Danger, None, tr!("workspaces-delete-workspace"), 28.0, true).clicked() {
+                    ui.label(RichText::new(tr!("workspaces-delete-the-workspace", name = name)).font(crate::app::fonts::semibold(text::TITLE)).color(c.fg));
+                    ui.add_space(crate::app::theme::space::XS);
+                    ui.label(RichText::new(tr!("workspaces-its-repositories-stay-on-disk-only")).size(text::SMALL).color(c.fg3));
+                    ui.add_space(crate::app::theme::space::SM);
+                    // Actions on the right, Cancel first and the delete last, as in a dialog footer.
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if widgets::button(ui, Kind::Danger, None, tr!("workspaces-delete-workspace"), crate::app::theme::size::CONTROL, true).clicked() {
                             actions.confirm_delete = true;
                         }
-                        if widgets::button(ui, Kind::Default, None, tr!("workspaces-cancel"), 28.0, true).clicked() {
+                        if widgets::button(ui, Kind::Default, None, tr!("workspaces-cancel"), crate::app::theme::size::CONTROL, true).clicked() {
                             actions.cancel_delete = true;
                         }
                     });
@@ -553,8 +556,8 @@ impl App {
             return;
         }
         let Some(id) = state.selected.clone() else {
-            ui.add_space(24.0);
-            ui.label(RichText::new(tr!("workspaces-select-a-workspace-to-see-its")).size(12.5).color(c.fg3));
+            ui.add_space(crate::app::theme::space::XL);
+            ui.label(RichText::new(tr!("workspaces-select-a-workspace-to-see-its")).size(text::ROW).color(c.fg3));
             return;
         };
         if self.workspace_detail(ui, &id)
@@ -569,14 +572,14 @@ impl App {
     fn workspace_edit_form(&mut self, ui: &mut Ui, form: &mut Editing, actions: &mut Actions) {
         let c = p();
         egui::Frame::new().fill(c.white(0.03)).stroke(Stroke::new(1.0, c.white(0.08)))
-            .corner_radius(CornerRadius::same(6)).inner_margin(14).show(ui, |ui| {
+            .corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(crate::app::theme::space::LG as i8).show(ui, |ui| {
                 ui.set_width(ui.available_width().min(620.0));
-                ui.label(RichText::new(tr!("workspaces-edit-workspace")).size(14.0).color(c.fg));
-                ui.add_space(6.0);
-                widgets::field(ui, &mut form.name, tr!("workspaces-workspace-name"), ui.available_width().min(380.0), 28.0, 12.5);
-                ui.add_space(8.0);
-                ui.label(RichText::new(tr!("repo-workspace-colour")).size(11.5).color(c.fg2));
-                ui.add_space(4.0);
+                ui.label(RichText::new(tr!("workspaces-edit-workspace")).font(crate::app::fonts::semibold(text::TITLE)).color(c.fg));
+                ui.add_space(crate::app::theme::space::SM);
+                widgets::field(ui, &mut form.name, tr!("workspaces-workspace-name"), ui.available_width().min(380.0), crate::app::theme::size::CONTROL, crate::app::theme::text::BODY);
+                ui.add_space(crate::app::theme::space::SM);
+                ui.label(RichText::new(tr!("repo-workspace-colour")).size(text::CAPTION).color(c.fg2));
+                ui.add_space(crate::app::theme::space::XS);
                 ui.horizontal(|ui| {
                     let (preview, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
                     icons::paint(ui, preview, Icon::Layers, 16.0, super::widgets::lane_color(form.color));
@@ -584,7 +587,10 @@ impl App {
                     for index in 0..super::widgets::LANE_COLORS.len() {
                         let color = super::widgets::lane_color(index);
                         let (rect, hit) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
-                        let hit = hit.tip(tr!("repo-colour", number = index + 1));
+                        let label = tr!("repo-colour", number = index + 1);
+                        hit.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, form.color == index, &label));
+                        widgets::focus_ring(ui, &hit, rect, CornerRadius::same(crate::app::theme::radius::LG));
+                        let hit = hit.tip(label);
                         ui.painter().circle_filled(rect.center(), 7.0, color);
                         if form.color == index {
                             ui.painter().circle_stroke(rect.center(), 9.5, Stroke::new(1.5, c.white(0.9)));
@@ -594,12 +600,12 @@ impl App {
                         }
                     }
                 });
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    if widgets::button(ui, Kind::Primary, None, tr!("workspaces-save-changes"), 28.0, !form.name.trim().is_empty()).clicked() {
+                ui.add_space(crate::app::theme::space::SM);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if widgets::button(ui, Kind::Primary, None, tr!("workspaces-save-changes"), crate::app::theme::size::CONTROL, !form.name.trim().is_empty()).clicked() {
                         actions.save_edit = true;
                     }
-                    if widgets::button(ui, Kind::Default, None, tr!("workspaces-cancel"), 28.0, true).clicked() {
+                    if widgets::button(ui, Kind::Default, None, tr!("workspaces-cancel"), crate::app::theme::size::CONTROL, true).clicked() {
                         actions.cancel_edit = true;
                     }
                 });
@@ -609,22 +615,22 @@ impl App {
     fn workspace_create_form(&mut self, ui: &mut Ui, form: &mut Creating, actions: &mut Actions) {
         let c = p();
         egui::Frame::new().fill(c.white(0.03)).stroke(Stroke::new(1.0, c.white(0.08)))
-            .corner_radius(CornerRadius::same(6)).inner_margin(14).show(ui, |ui| {
+            .corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(crate::app::theme::space::LG as i8).show(ui, |ui| {
                 ui.set_width(ui.available_width().min(620.0));
-                ui.label(RichText::new(tr!("workspaces-new-workspace")).size(14.0).color(c.fg));
-                ui.add_space(6.0);
-                widgets::field(ui, &mut form.name, tr!("workspaces-workspace-name"), ui.available_width().min(380.0), 28.0, 12.5);
-                ui.add_space(8.0);
+                ui.label(RichText::new(tr!("workspaces-new-workspace")).font(crate::app::fonts::semibold(text::TITLE)).color(c.fg));
+                ui.add_space(crate::app::theme::space::SM);
+                widgets::field(ui, &mut form.name, tr!("workspaces-workspace-name"), ui.available_width().min(380.0), crate::app::theme::size::CONTROL, crate::app::theme::text::BODY);
+                ui.add_space(crate::app::theme::space::SM);
                 if form.candidates.is_empty() {
-                    ui.label(RichText::new(tr!("workspaces-open-or-clone-some-repositories-first")).size(12.0).color(c.fg3));
+                    ui.label(RichText::new(tr!("workspaces-open-or-clone-some-repositories-first")).size(text::SMALL).color(c.fg3));
                 } else {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(tr!("workspaces-repositories")).size(11.5).color(c.fg2));
+                        ui.label(RichText::new(tr!("workspaces-repositories")).size(text::CAPTION).color(c.fg2));
                         ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                            if widgets::link(ui, tr!("workspaces-clear"), 11.0).clicked() {
+                            if widgets::button(ui, widgets::Kind::Default, None, tr!("workspaces-clear"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                                 form.selected.clear();
                             }
-                            if widgets::link(ui, tr!("workspaces-select-all"), 11.0).clicked() {
+                            if widgets::button(ui, widgets::Kind::Default, None, tr!("workspaces-select-all"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                                 form.selected.extend(form.candidates.iter().cloned());
                             }
                         });
@@ -634,24 +640,24 @@ impl App {
                         for path in &form.candidates {
                             ui.horizontal(|ui| {
                                 let mut on = form.selected.contains(path);
-                                if widgets::checkbox(ui, &mut on, &super::folder_name(path), 12.0).clicked() {
+                                if widgets::checkbox(ui, &mut on, &super::folder_name(path), crate::app::theme::text::SMALL).clicked() {
                                     if on {
                                         form.selected.insert(path.clone());
                                     } else {
                                         form.selected.remove(path);
                                     }
                                 }
-                                ui.add(egui::Label::new(RichText::new(path).size(10.5).color(c.fg3)).truncate());
+                                ui.add(egui::Label::new(RichText::new(path).size(text::MICRO).color(c.fg3)).truncate());
                             });
                         }
                     });
                 }
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    if widgets::button(ui, Kind::Primary, None, tr!("workspaces-create-workspace"), 28.0, !form.name.trim().is_empty()).clicked() {
+                ui.add_space(crate::app::theme::space::SM);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if widgets::button(ui, Kind::Primary, None, tr!("workspaces-create-workspace"), crate::app::theme::size::CONTROL, !form.name.trim().is_empty()).clicked() {
                         actions.create = true;
                     }
-                    if widgets::button(ui, Kind::Default, None, tr!("workspaces-cancel"), 28.0, true).clicked() {
+                    if widgets::button(ui, Kind::Default, None, tr!("workspaces-cancel"), crate::app::theme::size::CONTROL, true).clicked() {
                         actions.cancel_create = true;
                     }
                 });

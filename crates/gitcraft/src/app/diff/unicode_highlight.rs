@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::sync::LazyLock;
 use unicode_segmentation::UnicodeSegmentation;
+use crate::app::widgets::Tip as _;
 
 const MAX_MARKS: usize = 1000;
 
@@ -309,7 +310,7 @@ pub(super) fn paint(
                 }
             };
             ui.interact(rect, id.with(at), Sense::hover())
-                .on_hover_text(label);
+                .tip(label);
         }
     }
 }

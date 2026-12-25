@@ -628,7 +628,7 @@ pub fn save_queued_within(path: &Path, changes: &Changes, wait: Option<Duration>
         Some(warning) => format!("{error} ({warning})"),
         None => error,
     };
-    let clean = changes.apply_for_save(&mut doc).map_err(&with_recovery)?;
+    let clean = changes.apply_for_save(&mut doc).map_err(with_recovery)?;
     let bytes = serde_json::to_vec_pretty(&doc).map_err(|error| with_recovery(error.to_string()))?;
     write_atomic(path, &bytes).map_err(|error| with_recovery(error.to_string()))?;
     let conflict = (!clean).then(|| with_recovery(tr!("prefs-profile-changed-retry").into()));

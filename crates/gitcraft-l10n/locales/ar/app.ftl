@@ -159,7 +159,6 @@ app-edit = تحرير
 app-view = عرض
 app-help = مساعدة
 app-diagnostics-copied = بيانات تشخيصية مستنسخة
-app-version-stage-6 = الإصدار { $version } · Stage 6
 app-a-graphical-git-client-built-with = عميل Git الرسوميّ مُبنيّ على Rust. كلّ عمل يقوم بتشغيل سطر الأوامر الحقيقيّ لـ Git.
 app-could-not-save-preferences = تعذر حفظ التفضيلات: { $error }
 app-rebased = إعادة أساس { $branch }

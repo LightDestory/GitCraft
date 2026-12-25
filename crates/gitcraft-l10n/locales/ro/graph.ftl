@@ -38,7 +38,6 @@ graph-reset-column-widths = Resetarea lățimii coloanelor
 graph-reset-columns-to-default-layout = Reinițializați coloanele la aspectul implicit
 graph-reset-columns-to-compact-layout = Reinițializați coloanele la aspect compact
 graph-customize-this-repository = Personalizați acest depozit
-graph-smart-branch-visibility = ✓ Vizibilitate inteligentă a sucursalelor
 graph-smart-branch-visibility-2 = Vizibilitate inteligentă a sucursalelor
 graph-save-current-layout = Salvați aspectul curent…
 graph-use-profile-defaults = Utilizarea valorilor implicite ale profilului

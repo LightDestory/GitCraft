@@ -401,7 +401,6 @@ prefs-default-profile = โปรไฟล์เริ่มต้น
 prefs-author-email = อีเมลของผู้เขียน
 prefs-author-name = ชื่อผู้เขียน
 prefs-profile-name = ชื่อโพรไฟล์ ▴
-prefs-current-profile-marker = ปัจจุบัน
 prefs-edit-profile = แก้ไขโพรไฟล์
 prefs-switch-to-this-profile = สลับไปยังโพรไฟล์นี้
 prefs-delete-profile = ลบโพรไฟล์

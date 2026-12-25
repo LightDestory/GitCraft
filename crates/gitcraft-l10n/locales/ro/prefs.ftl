@@ -422,7 +422,6 @@ prefs-default-profile = Profil implicit
 prefs-author-email = Email Autor
 prefs-author-name = Numele autorului
 prefs-profile-name = Numele profilului ▴
-prefs-current-profile-marker = curent
 prefs-edit-profile = Editează profilul
 prefs-switch-to-this-profile = Comutați la acest profil
 prefs-delete-profile = Șterge profilul tău

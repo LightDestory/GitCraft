@@ -38,7 +38,6 @@ graph-reset-column-widths = Resetovat šířky sloupců
 graph-reset-columns-to-default-layout = Resetovat sloupce na výchozí rozložení
 graph-reset-columns-to-compact-layout = Resetovat sloupce na kompaktní rozložení
 graph-customize-this-repository = Přizpůsobit tento repozitář
-graph-smart-branch-visibility = ✓ Smart Branch viditelnost
 graph-smart-branch-visibility-2 = Inteligentní viditelnost pobočky
 graph-save-current-layout = Uložit aktuální rozvržení…
 graph-use-profile-defaults = Použít výchozí profily

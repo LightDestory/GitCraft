@@ -165,7 +165,6 @@ app-edit = 编辑
 app-view = 视图
 app-help = 帮助
 app-diagnostics-copied = 已复制诊断信息
-app-version-stage-6 = 版本 { $version } · 第 6 阶段
 app-a-graphical-git-client-built-with = 一个用 Rust 构建的图形化 Git 客户端。每个操作都运行真正的 Git 命令行。
 app-could-not-save-preferences = 无法保存偏好设置：{ $error }
 app-rebased = 已变基 { $branch }

@@ -419,7 +419,6 @@ prefs-default-profile = डिफ़ॉल्ट प्रोफ़ाइल
 prefs-author-email = लेखक ईमेल
 prefs-author-name = लेखक का नाम
 prefs-profile-name = प्रोफ़ाइल नाम ▴
-prefs-current-profile-marker = वर्तमान
 prefs-edit-profile = प्रोफ़ाइल संपादित करें
 prefs-switch-to-this-profile = इस प्रोफ़ाइल पर स्विच करें
 prefs-delete-profile = प्रोफ़ाइल मिटाएँ

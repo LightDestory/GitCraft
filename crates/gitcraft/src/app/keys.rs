@@ -12,6 +12,7 @@ use super::widgets::{self, Kind};
 use craft_keymap::Chord;
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, Sense, Stroke, StrokeKind, Vec2, pos2, vec2};
 use gitcraft_core::actions::Action;
+use crate::app::theme::text;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Group {
@@ -755,13 +756,13 @@ impl App {
             }
         });
         egui::Area::new(egui::Id::NULL.with("palette")).order(egui::Order::Tooltip).fixed_pos(pos2(screen.center().x - width / 2.0, screen.top() + 64.0)).show(ctx, |ui| {
-            egui::Frame::new().fill(c.menu_bg).stroke(Stroke::new(1.0, c.white(0.15))).corner_radius(CornerRadius::same(6)).shadow(egui::Shadow { offset: [0, 8], blur: 32, spread: 0, color: Color32::from_black_alpha(110) }).show(ui, |ui| {
+            egui::Frame::new().fill(c.menu_bg).stroke(Stroke::new(1.0, c.white(0.15))).corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).shadow(egui::Shadow { offset: [0, 8], blur: 32, spread: 0, color: Color32::from_black_alpha(110) }).show(ui, |ui| {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
                 let (field, _) = ui.allocate_exact_size(vec2(width, 38.0), Sense::hover());
-                ui.painter().rect_filled(field, CornerRadius { nw: 6, ne: 6, sw: 0, se: 0 }, c.field);
+                ui.painter().rect_filled(field, CornerRadius { nw: crate::app::theme::radius::LG, ne: crate::app::theme::radius::LG, sw: 0, se: 0 }, c.field);
                 ui.painter().line_segment([field.left_bottom(), field.right_bottom()], Stroke::new(1.0, c.white(0.1)));
-                let resp = ui.put(field.shrink2(vec2(12.0, 0.0)), egui::TextEdit::singleline(&mut pal.query).frame(egui::Frame::NONE).font(FontId::proportional(13.5)).hint_text(egui::RichText::new(placeholder).color(c.fg3)).align(Align2::LEFT_CENTER).desired_width(width - 24.0));
+                let resp = ui.put(field.shrink2(vec2(12.0, 0.0)), egui::TextEdit::singleline(&mut pal.query).frame(egui::Frame::NONE).font(FontId::proportional(text::BODY)).hint_text(egui::RichText::new(placeholder).color(c.fg3)).align(Align2::LEFT_CENTER).desired_width(width - 24.0));
                 if pal.focus {
                     resp.request_focus();
                     pal.focus = false;
@@ -800,16 +801,16 @@ impl App {
                     results = results.vertical_scroll_offset(0.0);
                 }
                 results.show(ui, |ui| {
-                    ui.add_space(4.0);
+                    ui.add_space(crate::app::theme::space::XS);
                     if (matches!(pal.mode, Picker::History | Picker::Blame) || fallback && shown.is_empty()) && self.palette_files.is_none() {
                         ui.horizontal(|ui| {
-                            ui.add_space(12.0);
-                            ui.label(egui::RichText::new(tr!("commands-loading-files")).size(12.0).color(c.fg3));
+                            ui.add_space(crate::app::theme::space::MD);
+                            ui.label(egui::RichText::new(tr!("commands-loading-files")).size(text::SMALL).color(c.fg3));
                         });
                     } else if shown.is_empty() {
                         ui.horizontal(|ui| {
-                            ui.add_space(12.0);
-                            ui.label(egui::RichText::new(tr!("commands-no-matches")).size(12.5).color(c.fg3));
+                            ui.add_space(crate::app::theme::space::MD);
+                            ui.label(egui::RichText::new(tr!("commands-no-matches")).size(text::SMALL).color(c.fg3));
                         });
                     }
                     for (row, &i) in shown.iter().enumerate() {
@@ -817,7 +818,7 @@ impl App {
                         if fallback && (row == 0 || group(i) != group(shown[row - 1])) {
                             let (heading, _) = ui.allocate_exact_size(vec2(width, 22.0), Sense::hover());
                             ui.painter().text(pos2(heading.left() + 12.0, heading.center().y), Align2::LEFT_CENTER,
-                                group(i), FontId::proportional(11.5), c.fg3);
+                                group(i), FontId::proportional(text::CAPTION), c.fg3);
                         }
                         let (rect, r) = ui.allocate_exact_size(vec2(width, 30.0), Sense::click());
                         // Only a moving pointer picks a row, so the arrow keys work under a still one.
@@ -825,30 +826,33 @@ impl App {
                             pal.selected = row;
                         }
                         let on = row == pal.selected;
+                        r.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListItem, true, on, &it.1));
                         if on {
-                            ui.painter().rect_filled(rect, CornerRadius::ZERO, ACCENT);
+                            ui.painter().rect_filled(rect.shrink2(vec2(6.0, 1.0)), CornerRadius::same(crate::app::theme::radius::MD), crate::app::theme::ACCENT_FILL);
                             if down || up {
                                 r.scroll_to_me(None);
                             }
                         }
-                        let ink = if on { c.white(1.0) } else { c.fg };
-                        let sub = if on { c.white(0.8) } else { c.fg3 };
-                        let sc_w = if it.3.is_empty() { 0.0 } else { ui.painter().layout_no_wrap(it.3.clone(), FontId::monospace(11.0), sub).size().x + 12.0 };
-                        let g = widgets::fit(ui, &it.1, FontId::proportional(13.0), ink, width - 24.0 - sc_w);
+                        widgets::focus_ring(ui, &r, rect.shrink2(vec2(8.0, 3.0)), CornerRadius::same(crate::app::theme::radius::SM));
+                        // White on the accent fill in every theme: the theme's "white" is dark in light themes.
+                        let ink = if on { Color32::WHITE } else { c.fg };
+                        let sub = if on { Color32::from_white_alpha(204) } else { c.fg3 };
+                        let sc_w = if it.3.is_empty() { 0.0 } else { ui.painter().layout_no_wrap(it.3.clone(), FontId::monospace(text::CODE_SM), sub).size().x + 12.0 };
+                        let g = widgets::fit(ui, &it.1, FontId::proportional(text::BODY), ink, width - 24.0 - sc_w);
                         let gw = g.size().x;
                         ui.painter().galley(pos2(rect.left() + 12.0, rect.center().y - g.size().y / 2.0), g, ink);
                         if (pal.mode != Picker::Root || fallback) && !it.2.is_empty() {
-                            let h = widgets::fit(ui, &it.2, FontId::proportional(11.5), sub, width - 36.0 - gw - sc_w);
+                            let h = widgets::fit(ui, &it.2, FontId::proportional(text::CAPTION), sub, width - 36.0 - gw - sc_w);
                             ui.painter().galley(pos2(rect.left() + 20.0 + gw, rect.center().y - h.size().y / 2.0), h, sub);
                         }
                         if !it.3.is_empty() {
-                            ui.painter().text(pos2(rect.right() - 12.0, rect.center().y), Align2::RIGHT_CENTER, &it.3, FontId::monospace(11.0), sub);
+                            ui.painter().text(pos2(rect.right() - 12.0, rect.center().y), Align2::RIGHT_CENTER, &it.3, FontId::monospace(text::CODE_SM), sub);
                         }
                         if r.clicked() {
                             run = Some(i);
                         }
                     }
-                    ui.add_space(4.0);
+                    ui.add_space(crate::app::theme::space::XS);
                 });
             });
         });
@@ -950,7 +954,7 @@ impl App {
         let mut close = false;
         egui::Area::new(egui::Id::NULL.with("shortcuts_shade")).order(egui::Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
             let (rect, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
-            ui.painter().rect_filled(rect, CornerRadius::ZERO, Color32::from_black_alpha(128));
+            ui.painter().rect_filled(rect, CornerRadius::ZERO, crate::app::theme::SCRIM);
             if resp.clicked() {
                 close = true;
             }
@@ -959,26 +963,26 @@ impl App {
         let mut reset: Option<&'static str> = None;
         let mut record: Option<&'static str> = None;
         egui::Area::new(egui::Id::NULL.with("shortcuts")).order(egui::Order::Tooltip).fixed_pos(pos2(screen.center().x - width / 2.0, screen.top() + screen.height() * 0.18)).show(ctx, |ui| {
-            egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.12))).corner_radius(CornerRadius::same(6)).show(ui, |ui| {
+            egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.12))).corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).show(ui, |ui| {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
                 let (head, _) = ui.allocate_exact_size(vec2(width, 40.0), Sense::hover());
-                ui.painter().text(pos2(head.left() + 16.0, head.center().y), Align2::LEFT_CENTER, tr!("commands-keyboard-shortcuts"), super::fonts::semibold(14.0), c.white(1.0));
+                ui.painter().text(pos2(head.left() + 16.0, head.center().y), Align2::LEFT_CENTER, tr!("commands-keyboard-shortcuts"), super::fonts::semibold(text::TITLE), c.white(1.0));
                 ui.painter().line_segment([head.left_bottom(), head.right_bottom()], Stroke::new(1.0, c.line));
                 let x = Rect::from_center_size(pos2(head.right() - 24.0, head.center().y), Vec2::splat(22.0));
-                let xr = ui.interact(x, ui.scope_id().with("close"), Sense::click());
+                let xr = widgets::clickable(ui, x, ui.scope_id().with("close"), egui::Role::Button, tr!("commands-close"), CornerRadius::same(crate::app::theme::radius::SM));
                 icons::paint(ui, x, Icon::X, 16.0, if xr.hovered() { c.white(1.0) } else { c.fg2 });
                 if xr.clicked() {
                     close = true;
                 }
-                egui::Frame::new().inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+                egui::Frame::new().inner_margin(egui::Margin::same(crate::app::theme::space::LG as i8)).show(ui, |ui| {
                     let w = ui.available_width();
-                    let r = widgets::field(ui, &mut s.filter, &tr!("commands-filter-shortcuts-f", menu = super::menu::MOD), w, 32.0, 13.0);
+                    let r = widgets::field(ui, &mut s.filter, &tr!("commands-filter-shortcuts-f", menu = super::menu::MOD), w, crate::app::theme::size::CONTROL_LG, crate::app::theme::text::BODY);
                     if s.first {
                         r.request_focus();
                         s.first = false;
                     }
-                    ui.add_space(12.0);
+                    ui.add_space(crate::app::theme::space::MD);
                     let f = s.filter.to_lowercase();
                     // Every command's keys once, and the commands each key combination is on.
                     let bound: HashMap<&str, Vec<String>> = COMMANDS.iter().map(|cmd| (cmd.id, self.bindings(cmd).iter().map(|b| b.to_uppercase()).collect())).collect();
@@ -994,8 +998,8 @@ impl App {
                             if list.is_empty() {
                                 continue;
                             }
-                            ui.label(egui::RichText::new(g.title().to_uppercase()).font(super::fonts::semibold(12.0)).color(c.fg2));
-                            ui.add_space(4.0);
+                            ui.label(egui::RichText::new(g.title()).font(super::fonts::semibold(text::CAPTION)).color(c.fg2));
+                            ui.add_space(crate::app::theme::space::XS);
                             for cmd in list {
                                 let keys = self.keys_of(cmd.id).unwrap_or_default();
                                 let is_custom = custom.contains_key(cmd.id);
@@ -1010,7 +1014,8 @@ impl App {
                                 if is_custom {
                                     let rr = ui.interact(reset_r, ui.scope_id().with(("reset", cmd.id)), Sense::click());
                                     rr.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("commands-preview-default-for", command = self.command_label(cmd))));
-                                    ui.painter().text(reset_r.center(), Align2::CENTER_CENTER, tr!("commands-reset"), FontId::proportional(11.0), c.link);
+                                    widgets::focus_ring(ui, &rr, reset_r.shrink(4.0), CornerRadius::same(crate::app::theme::radius::SM));
+                                    ui.painter().text(reset_r.center(), Align2::CENTER_CENTER, tr!("commands-reset"), FontId::proportional(text::CAPTION), c.link);
                                     if rr.clicked() {
                                         s.resetting = Some(cmd.id);
                                         s.recording = None;
@@ -1018,12 +1023,13 @@ impl App {
                                 }
                                 let rec = s.recording.as_deref() == Some(cmd.id);
                                 let text = if rec { tr!("commands-press-keys").to_owned() } else if keys.is_empty() { "—".into() } else { label(&keys) };
-                                let tw = ui.painter().layout_no_wrap(text.clone(), FontId::monospace(11.5), c.fg).size().x.max(78.0) + 12.0;
+                                let tw = ui.painter().layout_no_wrap(text.clone(), FontId::monospace(text::CODE_SM), c.fg).size().x.max(78.0) + 12.0;
                                 let kr = Rect::from_min_size(pos2(reset_r.left() - 8.0 - tw, row.center().y - 10.0), vec2(tw, 20.0));
                                 let kresp = ui.interact(kr, ui.scope_id().with(("keys", cmd.id)), Sense::click()).tip(tr!("commands-click-then-press-the-new-keys"));
                                 kresp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{} · {text}", self.command_label(cmd))));
-                                ui.painter().rect(kr, CornerRadius::same(3), if rec { ACCENT.gamma_multiply(0.2) } else { c.white(0.08) }, Stroke::new(1.0, if rec { ACCENT } else if kresp.hovered() { c.white(0.3) } else { c.white(0.1) }), StrokeKind::Inside);
-                                ui.painter().text(kr.center(), Align2::CENTER_CENTER, text, FontId::monospace(11.5), if rec { c.white(1.0) } else { c.fg });
+                                widgets::focus_ring(ui, &kresp, kr, CornerRadius::same(crate::app::theme::radius::MD));
+                                ui.painter().rect(kr, CornerRadius::same(crate::app::theme::radius::MD), if rec { ACCENT.gamma_multiply(0.2) } else { c.white(0.08) }, Stroke::new(1.0, if rec { ACCENT } else if kresp.hovered() { c.white(0.3) } else { c.white(0.1) }), StrokeKind::Inside);
+                                ui.painter().text(kr.center(), Align2::CENTER_CENTER, text, FontId::monospace(text::CODE_SM), if rec { c.white(1.0) } else { c.fg });
                                 if kresp.clicked() {
                                     record = Some(cmd.id);
                                 }
@@ -1045,11 +1051,11 @@ impl App {
                                 let scope_caption = if kr.left() - row.left() < 205.0 {
                                     if clashes.is_empty() { "" } else { "!" }
                                 } else { scope_caption };
-                                let tag = ui.painter().text(pos2(kr.left() - 8.0, row.center().y), Align2::RIGHT_CENTER, scope_caption, FontId::proportional(11.0),
+                                let tag = ui.painter().text(pos2(kr.left() - 8.0, row.center().y), Align2::RIGHT_CENTER, scope_caption, FontId::proportional(text::CAPTION),
                                     if clashes.is_empty() { c.fg3 } else { WARN });
                                 ui.interact(tag, ui.scope_id().with(("scope", cmd.id)), Sense::hover()).tip(tip);
                                 let command = self.command_label(cmd);
-                                let command_text = widgets::fit(ui, &command, FontId::proportional(13.0), c.fg,
+                                let command_text = widgets::fit(ui, &command, FontId::proportional(text::BODY), c.fg,
                                     (tag.left() - row.left() - 10.0).max(0.0));
                                 let name_rect = Rect::from_min_max(row.left_top(), pos2(tag.left() - 4.0, row.bottom()));
                                 ui.interact(name_rect, ui.scope_id().with(("command", cmd.id)), Sense::hover()).tip(&command);
@@ -1061,7 +1067,7 @@ impl App {
                                     let overlaps: Vec<_> = COMMANDS.iter().filter(|other| other.id != cmd.id && defaults.iter().any(|key| {
                                         bound[other.id].iter().any(|assigned| key.eq_ignore_ascii_case(assigned))
                                     })).map(|other| format!("{} · {}", self.command_label(other), shortcut_scope(other).label())).collect();
-                                    ui.add_space(4.0);
+                                    ui.add_space(crate::app::theme::space::XS);
                                     ui.horizontal_wrapped(|ui| {
                                         ui.label(tr!("commands-default", shortcut = default_label));
                                         if widgets::small(ui, Kind::Primary, tr!("commands-restore-default")).clicked() {
@@ -1073,14 +1079,14 @@ impl App {
                                         }
                                     });
                                     if !overlaps.is_empty() {
-                                        ui.add(egui::Label::new(egui::RichText::new(tr!("commands-default-also-assigned-to", overlaps = overlaps.join(", "))).size(11.5).color(WARN)).wrap());
+                                        ui.add(egui::Label::new(egui::RichText::new(tr!("commands-default-also-assigned-to", overlaps = overlaps.join(", "))).size(text::CAPTION).color(WARN)).wrap());
                                     }
-                                    ui.add_space(5.0);
+                                    ui.add_space(crate::app::theme::space::XS);
                                 }
                             }
-                            ui.add_space(12.0);
+                            ui.add_space(crate::app::theme::space::MD);
                         }
-                        ui.label(egui::RichText::new(tr!("commands-built-in")).strong());
+                        ui.label(egui::RichText::new(tr!("commands-built-in")).font(crate::app::fonts::semibold(text::BODY)));
                         for (keys, action) in [
                             (tr!("commands-arrow-keys-or-j-k"), tr!("commands-select-a-graph-row")),
                             (tr!("commands-home-end-keys"), tr!("commands-select-the-first-or-last-graph-row")),
@@ -1095,7 +1101,7 @@ impl App {
                         ] {
                             ui.label(format!("{keys}   {action}"));
                         }
-                        ui.add(egui::Label::new(egui::RichText::new(tr!("commands-custom-shortcuts-need-ctrl-alt-or")).size(12.0).color(c.fg3)).wrap());
+                        ui.add(egui::Label::new(egui::RichText::new(tr!("commands-custom-shortcuts-need-ctrl-alt-or")).size(text::SMALL).color(c.fg3)).wrap());
                     });
                 });
             });

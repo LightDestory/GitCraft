@@ -3,6 +3,8 @@
 use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
+use super::theme::{size, space, text};
+use super::widgets;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Kind {
@@ -156,50 +158,70 @@ impl Window {
             Kind::HttpsSecret => tr!("dialogs-git-password"),
             Kind::SshSecret => tr!("dialogs-ssh-server-response"),
         };
-        ui.heading(label);
-        ui.add_space(8.0);
+        let c = super::theme::p();
+        ui.label(egui::RichText::new(label).font(super::fonts::semibold(text::TITLE)).color(c.fg));
+        ui.add_space(space::SM);
         egui::ScrollArea::vertical()
             .max_height(142.0)
             .show(ui, |ui| {
                 ui.add(
-                    egui::Label::new(egui::RichText::new(&self.prompt.detail).monospace()).wrap(),
+                    egui::Label::new(
+                        egui::RichText::new(&self.prompt.detail)
+                            .font(egui::FontId::monospace(text::CODE))
+                            .color(c.fg2),
+                    )
+                    .wrap(),
                 );
             });
-        ui.add_space(8.0);
-        ui.label(if trust {
-            tr!("dialogs-ssh-check-fingerprint")
-        } else if self.prompt.kind == Kind::SshSecret {
-            tr!("dialogs-ssh-remote-answer")
-        } else {
-            tr!("dialogs-check-request")
-        });
+        ui.add_space(space::MD);
+        ui.label(
+            egui::RichText::new(if trust {
+                tr!("dialogs-ssh-check-fingerprint")
+            } else if self.prompt.kind == Kind::SshSecret {
+                tr!("dialogs-ssh-remote-answer")
+            } else {
+                tr!("dialogs-check-request")
+            })
+            .size(text::BODY)
+            .color(c.fg),
+        );
         let mut submit = false;
         if !trust {
-            let response = ui.add(
-                egui::TextEdit::singleline(&mut self.value)
-                    .password(self.prompt.kind != Kind::Username)
-                    .char_limit(4096)
-                    .desired_width(f32::INFINITY),
+            ui.add_space(space::SM);
+            let id = ui.scope_id().with("askpass_value");
+            let width = ui.available_width();
+            let response = widgets::masked_field(
+                ui,
+                id,
+                &mut self.value,
+                "",
+                width,
+                size::CONTROL,
+                text::BODY,
+                self.prompt.kind != Kind::Username,
             );
+            if let Some((at, _)) = self.value.char_indices().nth(4096) {
+                self.value.truncate(at);
+            }
             if std::mem::take(&mut self.focus) {
                 response.request_focus();
             }
             submit = response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
         }
-        ui.add_space(10.0);
+        ui.add_space(space::LG);
         let valid = trust
             || ((self.prompt.kind == Kind::SshSecret || !self.value.is_empty())
                 && !self.value.contains(['\r', '\n', '\0']));
         let mut cancel =
             ui.input(|i| i.key_pressed(egui::Key::Escape) || i.viewport().close_requested());
-        ui.horizontal(|ui| {
-            cancel |= ui.button(tr!("dialogs-cancel")).clicked();
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let accept = if trust {
                 tr!("dialogs-ssh-trust")
             } else {
                 tr!("dialogs-send-response")
             };
-            submit |= ui.add_enabled(valid, egui::Button::new(accept)).clicked();
+            submit |= widgets::button(ui, widgets::Kind::Primary, None, accept, size::CONTROL, valid).clicked();
+            cancel |= widgets::button(ui, widgets::Kind::Default, None, tr!("dialogs-cancel"), size::CONTROL, true).clicked();
         });
         if cancel || submit && valid {
             if !cancel {
@@ -216,8 +238,10 @@ impl Window {
 
 impl eframe::App for Window {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        super::theme::follow_system(ui.ctx());
         egui::Frame::central_panel(ui.style())
-            .inner_margin(16)
+            .fill(super::theme::p().panel)
+            .inner_margin(space::LG as i8)
             .show(ui, |ui| self.draw(ui));
     }
 }
@@ -252,6 +276,8 @@ pub(crate) fn run() -> Option<i32> {
         options,
         Box::new(move |cc| {
             super::fonts::install(&cc.egui_ctx, language.code());
+            // A separate process, so it follows the system appearance rather than the app's setting.
+            super::theme::choose(super::theme::Theme::System, &cc.egui_ctx);
             Ok(Box::new(Window {
                 prompt,
                 value: String::new(),

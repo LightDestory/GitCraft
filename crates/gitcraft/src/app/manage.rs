@@ -7,13 +7,14 @@ use super::dialogs::{Body, Dialog, Field, FieldKind, Pick};
 use super::icons::{self, Icon};
 use super::theme::{GOOD, WARN, p};
 use super::widgets::{self, Kind, REMOVED};
-use egui::{CornerRadius, FontId, Rect, Sense, Ui, Vec2, pos2, vec2};
+use egui::{Color32, CornerRadius, FontId, Rect, Sense, Ui, Vec2, pos2, vec2};
 use gitcraft_core::actions::Action;
 use gitcraft_core::manage::{CleanupBranch, CleanupExclusion, CleanupReview};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use crate::app::theme::text;
 
 /// The latest branch review's number and, once it is done, its branches.
 type Review = Arc<Mutex<(u64, Option<Result<CleanupReview, String>>)>>;
@@ -180,7 +181,6 @@ impl App {
         let label = root.clone();
         let dialog = Dialog::new(tr!("workspaces-scan-for-repositories"), Body::Custom(Box::new(move |_, ui| {
             ui.add(egui::Label::new(&label).wrap().selectable(true));
-            ui.spinner();
             ui.label(tr!("workspaces-checked-folders", count = guard.visited()));
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
             false
@@ -230,22 +230,22 @@ impl App {
                     ui.colored_label(WARN, tr!("workspaces-folders-could-not-be-read", count = scan.unreadable));
                 }
             });
-            widgets::field(ui, &mut query, tr!("workspaces-filter-discovered-repositories"), ui.available_width().min(380.0), 24.0, 12.0);
+            widgets::field(ui, &mut query, tr!("workspaces-filter-discovered-repositories"), ui.available_width().min(380.0), crate::app::theme::size::CONTROL_SM, crate::app::theme::text::SMALL);
             let needle = query.trim().to_lowercase();
             let visible: Vec<_> = draw_paths.iter().enumerate().filter(|(_, path)| needle.is_empty() || path.to_lowercase().contains(&needle)).map(|(index, _)| index).collect();
             let mut selection = draw_selection.borrow_mut();
             ui.horizontal_wrapped(|ui| {
-                if widgets::link(ui, tr!("workspaces-select-visible"), 12.0).clicked() {
+                if widgets::button(ui, widgets::Kind::Default, None, tr!("workspaces-select-visible"), crate::app::theme::size::CONTROL_SM, true).clicked() {
                     for &i in &visible {
                         selection[i] = available[i];
                     }
                 }
-                if widgets::link(ui, tr!("workspaces-clear-visible"), 12.0).clicked() {
+                if widgets::button(ui, widgets::Kind::Default, None, tr!("workspaces-clear-visible"), crate::app::theme::size::CONTROL_SM, true).clicked() {
                     for &i in &visible {
                         selection[i] = false;
                     }
                 }
-                ui.label(egui::RichText::new(tr!("workspaces-selected-count", count = selection.iter().filter(|chosen| **chosen).count())).size(12.0).color(colors.fg3));
+                ui.label(egui::RichText::new(tr!("workspaces-selected-count", count = selection.iter().filter(|chosen| **chosen).count())).size(text::SMALL).color(colors.fg3));
             });
             ui.separator();
             if visible.is_empty() {
@@ -259,13 +259,13 @@ impl App {
                             ui.horizontal(|ui| {
                                 let name = Path::new(path).file_name().and_then(|name| name.to_str()).unwrap_or(path);
                                 ui.add_enabled_ui(available[i], |ui| {
-                                    widgets::checkbox(ui, &mut selection[i], name, 12.5);
+                                    widgets::checkbox(ui, &mut selection[i], name, crate::app::theme::text::SMALL);
                                 });
                                 if !available[i] {
-                                    ui.label(egui::RichText::new(tr!("workspaces-already-in-favorites")).size(11.0).color(colors.fg3));
+                                    ui.label(egui::RichText::new(tr!("workspaces-already-in-favorites")).size(text::CAPTION).color(colors.fg3));
                                 }
                             });
-                            ui.add(egui::Label::new(egui::RichText::new(path).size(11.5).color(colors.fg3)).truncate()).tip(path);
+                            ui.add(egui::Label::new(egui::RichText::new(path).size(text::CAPTION).color(colors.fg3)).truncate()).tip(path);
                         });
                     }
                 });
@@ -337,7 +337,7 @@ impl App {
             let warning = (remote_count > 0).then(|| {
                 ui.painter().layout(
                     tr!("workspaces-remote-branches-will-be-deleted", count = remote_count),
-                    FontId::proportional(12.0), REMOVED, ui.available_width(),
+                    FontId::proportional(text::SMALL), REMOVED, ui.available_width(),
                 )
             });
             let footer_height = 44.0 + warning.as_ref().map_or(0.0, |g| g.size().y + 6.0);
@@ -346,11 +346,11 @@ impl App {
                 .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
-                    ui.label(egui::RichText::new(tr!("workspaces-older-than-days")).size(12.5).color(c.fg2));
-                    widgets::field(ui, &mut days, "", 56.0, 28.0, 12.5);
+                    ui.label(egui::RichText::new(tr!("workspaces-older-than-days")).size(text::ROW).color(c.fg2));
+                    widgets::field(ui, &mut days, "", 56.0, crate::app::theme::size::CONTROL, crate::app::theme::text::BODY);
                     days.retain(|ch| ch.is_ascii_digit());
-                    ui.label(egui::RichText::new(tr!("workspaces-merge-status")).size(12.5).color(c.fg2));
-                    egui::ComboBox::from_id_salt("cleanup_merge").selected_text(match merge {
+                    ui.label(egui::RichText::new(tr!("workspaces-merge-status")).size(text::ROW).color(c.fg2));
+                    crate::app::widgets::combo("cleanup_merge").selected_text(match merge {
                         "any" => tr!("workspaces-any"),
                         "merged" => tr!("workspaces-merged"),
                         _ => tr!("workspaces-not-merged"),
@@ -359,8 +359,8 @@ impl App {
                             ui.selectable_value(&mut merge, v, l);
                         }
                     });
-                    ui.label(egui::RichText::new(tr!("workspaces-remote-status")).size(12.5).color(c.fg2));
-                    egui::ComboBox::from_id_salt("cleanup_up").selected_text(match up {
+                    ui.label(egui::RichText::new(tr!("workspaces-remote-status")).size(text::ROW).color(c.fg2));
+                    crate::app::widgets::combo("cleanup_up").selected_text(match up {
                         "any" => tr!("workspaces-any"),
                         "has" => tr!("workspaces-has-upstream"),
                         "none" => tr!("workspaces-doesnt-have-upstream"),
@@ -371,19 +371,19 @@ impl App {
                         }
                     });
                 });
-                ui.add_space(8.0);
-                if widgets::checkbox(ui, &mut patches, tr!("workspaces-include-squash-and-rebase-merged-changes"), 12.0).tip(tr!("workspaces-compare-patches-against-the-default-branch")).clicked() {
+                ui.add_space(crate::app::theme::space::SM);
+                if widgets::checkbox(ui, &mut patches, tr!("workspaces-include-squash-and-rebase-merged-changes"), crate::app::theme::text::SMALL).tip(tr!("workspaces-compare-patches-against-the-default-branch")).clicked() {
                     picked.clear();
                     remotes.clear();
                     app.load_cleanup(&list, &path, patches);
                     review = None;
                 }
-                ui.add_space(8.0);
+                ui.add_space(crate::app::theme::space::SM);
                 let now = chrono::Local::now().timestamp();
                 // An age that isn't a number of days, or that overflows, deletes nothing until it is fixed.
                 let min_age = days.trim().parse::<i64>().ok().and_then(|d| d.checked_mul(86400)).filter(|d| *d >= 0);
                 if min_age.is_none() {
-                    ui.label(egui::RichText::new(tr!("workspaces-enter-the-age-in-whole-days")).size(12.0).color(REMOVED));
+                    ui.label(egui::RichText::new(tr!("workspaces-enter-the-age-in-whole-days")).size(text::SMALL).color(REMOVED));
                 }
                 let age_valid = min_age.is_some();
                 let min_age = min_age.unwrap_or(i64::MAX);
@@ -402,13 +402,13 @@ impl App {
                 remotes.retain(|branch| visible.contains(branch.as_str()));
                 if let Some(Ok(review)) = &review {
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(egui::RichText::new(tr!("workspaces-eligible-branches-shown", shown = shown.len(), total = review.candidates.len())).size(12.0).color(c.fg3));
-                        if widgets::link(ui, tr!("workspaces-select-all-branches"), 12.0).clicked() {
+                        ui.label(egui::RichText::new(tr!("workspaces-eligible-branches-shown", shown = shown.len(), total = review.candidates.len())).size(text::SMALL).color(c.fg3));
+                        if widgets::button(ui, widgets::Kind::Default, None, tr!("workspaces-select-all-branches"), crate::app::theme::size::CONTROL_SM, true).clicked() {
                             picked = shown.iter().map(|b| b.name.clone()).collect();
                         }
                         if !review.excluded.is_empty() {
                             let action = if show_excluded { "hide" } else { "show" };
-                            if widgets::link(ui, &tr!("workspaces-show-excluded", action = action, count = review.excluded.len()), 12.0).clicked() {
+                            if widgets::button(ui, widgets::Kind::Default, None, &tr!("workspaces-show-excluded", action = action, count = review.excluded.len()), crate::app::theme::size::CONTROL_SM, true).clicked() {
                                 show_excluded = !show_excluded;
                             }
                         }
@@ -419,42 +419,42 @@ impl App {
                                 CleanupExclusion::DefaultBranch(branch) => (branch, tr!("workspaces-default-branch").into()),
                                 CleanupExclusion::CheckedOut { branch, worktree } => (branch, tr!("workspaces-checked-out-at", worktree = worktree)),
                             };
-                            ui.add(egui::Label::new(egui::RichText::new(format!("{branch} · {reason}")).size(12.0).color(c.fg2)).wrap());
+                            ui.add(egui::Label::new(egui::RichText::new(format!("{branch} · {reason}")).size(text::SMALL).color(c.fg2)).wrap());
                         }
                     }
                 }
-                ui.add_space(8.0);
-                egui::Frame::new().stroke(egui::Stroke::new(1.0, c.white(0.05))).corner_radius(CornerRadius::same(4)).show(ui, |ui| {
+                ui.add_space(crate::app::theme::space::SM);
+                egui::Frame::new().stroke(egui::Stroke::new(1.0, c.white(0.05))).corner_radius(CornerRadius::same(crate::app::theme::radius::SM)).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
                     ui.spacing_mut().item_spacing = Vec2::ZERO;
                     if let Some(Err(error)) = &review {
-                        ui.add(egui::Label::new(egui::RichText::new(error).size(12.0).color(REMOVED)).wrap());
+                        ui.add(egui::Label::new(egui::RichText::new(error).size(text::SMALL).color(REMOVED)).wrap());
                     } else if review.is_none() {
-                        ui.label(egui::RichText::new(tr!("workspaces-loading")).size(12.0).color(c.fg3));
+                        ui.label(egui::RichText::new(tr!("workspaces-loading")).size(text::SMALL).color(c.fg3));
                     } else if shown.is_empty() {
-                        ui.label(egui::RichText::new(tr!("workspaces-no-branches-match-the-current-filters")).size(12.5).color(c.fg3));
+                        ui.label(egui::RichText::new(tr!("workspaces-no-branches-match-the-current-filters")).size(text::ROW).color(c.fg3));
                     }
                     let fmt = app.settings.string("dateFormat", "MM/DD/YYYY");
                     for b in &shown {
                         ui.horizontal(|ui| {
                             ui.set_height(30.0);
-                            ui.add_space(8.0);
+                            ui.add_space(crate::app::theme::space::SM);
                             let mut on = picked.contains(&b.name);
-                            if widgets::checkbox(ui, &mut on, "", 12.0).clicked() {
+                            if widgets::checkbox(ui, &mut on, "", crate::app::theme::text::SMALL).clicked() {
                                 if on { picked.insert(b.name.clone()) } else { picked.remove(&b.name) };
                             }
                             let w = ui.available_width() - 340.0;
-                            let g = widgets::fit(ui, &b.name, FontId::proportional(12.5), c.white(0.9), w.max(60.0));
+                            let g = widgets::fit(ui, &b.name, FontId::proportional(text::ROW), c.white(0.9), w.max(60.0));
                             let (r, _) = ui.allocate_exact_size(vec2(w.max(60.0), 20.0), Sense::hover());
                             ui.painter().galley(pos2(r.left(), r.center().y - g.size().y / 2.0), g, c.white(0.9));
-                            let state = if b.merged { ("merged", GOOD) } else if b.patch_equivalent { (tr!("workspaces-equivalent-patch"), c.fg3) } else { (tr!("workspaces-not-merged-2"), c.fg3) };
-                            ui.label(egui::RichText::new(state.0).size(11.0).color(state.1));
-                            ui.add_sized([80.0, 20.0], egui::Label::new(egui::RichText::new(widgets::format_date(b.time, &fmt)).size(11.0).color(c.fg3)));
+                            let state = if b.merged { (tr!("workspaces-merged-state"), GOOD) } else if b.patch_equivalent { (tr!("workspaces-equivalent-patch"), c.fg3) } else { (tr!("workspaces-not-merged-2"), c.fg3) };
+                            ui.label(egui::RichText::new(state.0).size(text::CAPTION).color(state.1));
+                            ui.add_sized([80.0, 20.0], egui::Label::new(egui::RichText::new(widgets::format_date(b.time, &fmt)).size(text::CAPTION).color(c.fg3)));
                             let upstream = if b.upstream_gone { tr!("workspaces-upstream-branch-gone", upstream = if b.upstream.is_empty() { tr!("workspaces-upstream") } else { &b.upstream }) } else if b.upstream.is_empty() { tr!("workspaces-none").into() } else { b.upstream.clone() };
-                            ui.add_sized([110.0, 20.0], egui::Label::new(egui::RichText::new(upstream).size(11.0).color(c.fg2)).truncate());
+                            ui.add_sized([110.0, 20.0], egui::Label::new(egui::RichText::new(upstream).size(text::CAPTION).color(c.fg2)).truncate());
                             if !b.upstream.is_empty() && !b.upstream_gone && b.remote_branch.is_some() {
                                 let mut r = remotes.contains(&b.name);
-                                if widgets::checkbox(ui, &mut r, tr!("workspaces-delete-remote-option"), 11.0).tip(tr!("workspaces-also-delete-remote-branch", upstream = b.upstream)).clicked() {
+                                if widgets::checkbox(ui, &mut r, tr!("workspaces-delete-remote-option"), crate::app::theme::text::CAPTION).tip(tr!("workspaces-also-delete-remote-branch", upstream = b.upstream)).clicked() {
                                     if r { remotes.insert(b.name.clone()) } else { remotes.remove(&b.name) };
                                 }
                             }
@@ -463,22 +463,22 @@ impl App {
                 });
                 age_valid
             }).inner;
-            ui.add_space(6.0);
+            ui.add_space(crate::app::theme::space::SM);
             if let Some(warning) = warning {
                 ui.add(egui::Label::new(warning));
-                ui.add_space(6.0);
+                ui.add_space(crate::app::theme::space::SM);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add_space(ui.visuals().resize_corner_size + 4.0);
                 let n = picked.len();
-                if widgets::button(ui, Kind::Danger, None, &tr!("workspaces-delete-branches", count = n), 28.0, n > 0 && age_valid).clicked() {
+                if widgets::button(ui, Kind::Danger, None, &tr!("workspaces-delete-branches", count = n), crate::app::theme::size::CONTROL, n > 0 && age_valid).clicked() {
                     let branches: Vec<_> = cleanup_candidates(&review).iter().filter(|b| picked.contains(&b.name)).cloned().collect();
                     let selected = branches.iter().filter(|b| remotes.contains(&b.name) && b.remote_branch.is_some()
                         && !b.upstream.is_empty() && !b.upstream_gone).map(|b| b.name.clone()).collect();
                     app.act(tab, Action::DeleteBranches { branches, remotes: selected });
                     close = true;
                 }
-                if widgets::button(ui, Kind::Default, None, tr!("workspaces-cancel"), 28.0, true).clicked() {
+                if widgets::button(ui, Kind::Default, None, tr!("workspaces-cancel"), crate::app::theme::size::CONTROL, true).clicked() {
                     close = true;
                 }
             });
@@ -556,21 +556,21 @@ impl App {
             let mut run: Option<(Vec<String>, bool)> = None;
             ui.horizontal_wrapped(|ui| {
                 let w = (ui.available_width() - 432.0).clamp(140.0, 370.0);
-                widgets::field(ui, &mut query, tr!("workspaces-search-repositories"), w, 26.0, 12.5);
-                if widgets::button(ui, Kind::Default, Some(Icon::Folder), tr!("workspaces-scan-folder"), 26.0, true).clicked() {
+                widgets::field(ui, &mut query, tr!("workspaces-search-repositories"), w, crate::app::theme::size::CONTROL_SM, crate::app::theme::text::SMALL);
+                if widgets::button(ui, Kind::Default, Some(Icon::Folder), tr!("workspaces-scan-folder"), crate::app::theme::size::CONTROL_SM, true).clicked() {
                     app.pick_folder(tr!("workspaces-choose-a-folder-to-scan-for"), Pick::ScanRepositoryFolder);
                 }
-                if widgets::button(ui, Kind::Default, None, tr!("workspaces-refresh-status"), 26.0, true).tip(tr!("workspaces-read-the-working-copy-and-branch")).clicked() {
+                if widgets::button(ui, Kind::Default, None, tr!("workspaces-refresh-status"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("workspaces-read-the-working-copy-and-branch")).clicked() {
                     reads.lock().unwrap_or_else(|e| e.into_inner()).refresh();
                 }
-                if widgets::button(ui, Kind::Default, Some(Icon::CloudDownload), tr!("workspaces-fetch-all"), 26.0, true).tip(tr!("workspaces-fetch-all-repositories")).clicked() {
+                if widgets::button(ui, Kind::Default, Some(Icon::CloudDownload), tr!("workspaces-fetch-all"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("workspaces-fetch-all-repositories")).clicked() {
                     run = Some((all.clone(), false));
                 }
-                if widgets::button(ui, Kind::Default, Some(Icon::Download), tr!("workspaces-pull-all"), 26.0, true).tip(tr!("workspaces-pull-all-repositories")).clicked() {
+                if widgets::button(ui, Kind::Default, Some(Icon::Download), tr!("workspaces-pull-all"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("workspaces-pull-all-repositories")).clicked() {
                     run = Some((all.clone(), true));
                 }
             });
-            ui.add_space(12.0);
+            ui.add_space(crate::app::theme::space::MD);
             let q = query.to_lowercase();
             let mut close = false;
             let mut toggle_fav: Option<String> = None;
@@ -595,7 +595,7 @@ impl App {
                 let mut x = head.left() + 42.0;
                 let mut changed = false;
                 for (i, title) in [tr!("workspaces-repository"), tr!("workspaces-location"), tr!("workspaces-upstream")].into_iter().enumerate() {
-                    ui.painter().text(pos2(x, head.center().y), egui::Align2::LEFT_CENTER, title, super::fonts::semibold(11.5), c.fg3);
+                    ui.painter().text(pos2(x, head.center().y), egui::Align2::LEFT_CENTER, title, super::fonts::semibold(text::CAPTION), c.fg3);
                     x += cols[i];
                     let grip = Rect::from_center_size(pos2(x - 4.0, head.center().y), vec2(8.0, 22.0));
                     let g = ui.interact(grip, ui.scope_id().with(("repo_col", i)), Sense::drag());
@@ -618,7 +618,7 @@ impl App {
                         cols[i] = width;
                     }
                 }
-                ui.painter().text(pos2(head.right() - 8.0, head.center().y), egui::Align2::RIGHT_CENTER, tr!("workspaces-branch"), super::fonts::semibold(11.5), c.fg3);
+                ui.painter().text(pos2(head.right() - 8.0, head.center().y), egui::Align2::RIGHT_CENTER, tr!("workspaces-branch"), super::fonts::semibold(text::CAPTION), c.fg3);
                 if changed {
                     app.settings.set("repoManagementColumns", cols);
                 }
@@ -630,22 +630,24 @@ impl App {
                     let is_collapsed = collapsed.contains(title);
                     ui.horizontal(|ui| {
                         ui.set_height(28.0);
-                        let (r, resp) = ui.allocate_exact_size(vec2(14.0, 28.0), Sense::click());
+                        let heading = format!("{} ({})", group_title(title), list.len());
+                        let (r, _) = ui.allocate_exact_size(vec2(14.0, 28.0), Sense::hover());
+                        let resp = widgets::clickable(ui, r, ui.auto_id_with(("group_chevron", title)), egui::Role::DisclosureTriangle, &heading, CornerRadius::same(crate::app::theme::radius::SM));
                         widgets::chevron(ui, r, !is_collapsed, 14.0, c.fg2);
-                        let head = ui.add(egui::Label::new(egui::RichText::new(format!("{} ({})", group_title(title).to_uppercase(), list.len())).font(super::fonts::semibold(12.0)).color(c.fg2)).sense(Sense::click()));
+                        let head = ui.add(egui::Label::new(egui::RichText::new(heading).font(super::fonts::semibold(text::CAPTION)).color(c.fg2)).sense(Sense::click()));
                         if resp.clicked() || head.clicked() {
                             if is_collapsed { collapsed.remove(title) } else { collapsed.insert(title) };
                         }
                         if list.len() > 1 {
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 ui.spacing_mut().item_spacing.x = 12.0;
-                                if *title == "Recent" && widgets::link(ui, tr!("workspaces-remove-all"), 12.0).clicked() {
+                                if *title == "Recent" && widgets::button(ui, widgets::Kind::Default, None, tr!("workspaces-remove-all"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                                     remove.extend(list.iter().map(|s| s.to_string()));
                                 }
-                                if widgets::link(ui, &tr!("workspaces-fetch", count = list.len()), 12.0).clicked() {
+                                if widgets::button(ui, widgets::Kind::Default, None, &tr!("workspaces-fetch", count = list.len()), crate::app::theme::size::CONTROL_XS, true).clicked() {
                                     run = Some((list.iter().map(|s| s.to_string()).collect(), false));
                                 }
-                                if *title != "Open" && widgets::link(ui, &tr!("workspaces-open-repositories", count = list.len()), 12.0).clicked() {
+                                if *title != "Open" && widgets::button(ui, widgets::Kind::Default, None, &tr!("workspaces-open-repositories", count = list.len()), crate::app::theme::size::CONTROL_XS, true).clicked() {
                                     open_paths.extend(list.iter().map(|s| s.to_string()));
                                 }
                             });
@@ -656,8 +658,8 @@ impl App {
                     }
                     if list.is_empty() {
                         ui.horizontal(|ui| {
-                            ui.add_space(24.0);
-                            ui.label(egui::RichText::new(if q.is_empty() { tr!("workspaces-none-yet") } else { tr!("workspaces-no-results-found") }).size(12.0).color(c.fg3));
+                            ui.add_space(crate::app::theme::space::XL);
+                            ui.label(egui::RichText::new(if q.is_empty() { tr!("workspaces-none-yet") } else { tr!("workspaces-no-results-found") }).size(text::SMALL).color(c.fg3));
                         });
                     }
                     for path in list {
@@ -672,49 +674,51 @@ impl App {
                         let (row, resp) = ui.allocate_exact_size(vec2(w, 46.0), Sense::hover());
                         let hovered = resp.hovered() || ui.rect_contains_pointer(row);
                         if hovered {
-                            ui.painter().rect_filled(row, CornerRadius::same(4), c.hoverrow);
+                            ui.painter().rect_filled(row, CornerRadius::same(crate::app::theme::radius::SM), c.hoverrow);
                         }
                         let fav = favorites.iter().any(|f| super::same_folder(f, path));
                         let star = Rect::from_min_size(pos2(row.left() + 20.0, row.center().y - 7.0), Vec2::splat(14.0));
-                        let sresp = ui.interact(star, ui.scope_id().with(("fav", title, path)), Sense::click()).tip(if fav { tr!("workspaces-remove-repository-from-favorites") } else { tr!("workspaces-add-repository-to-favorites") });
-                        icons::paint(ui, star, Icon::Star, 14.0, if fav { egui::Color32::from_rgb(0xe5, 0xc0, 0x7b) } else if sresp.hovered() { c.white(1.0) } else { c.fg3 });
+                        let fav_label = if fav { tr!("workspaces-remove-repository-from-favorites") } else { tr!("workspaces-add-repository-to-favorites") };
+                        let sresp = widgets::clickable(ui, star, ui.scope_id().with(("fav", title, path)), egui::Role::Button, fav_label, CornerRadius::same(crate::app::theme::radius::SM)).tip(fav_label);
+                        icons::paint(ui, star, Icon::Star, 14.0, if fav { crate::app::theme::WARN } else if sresp.hovered() { c.white(1.0) } else { c.fg3 });
                         if sresp.clicked() {
                             toggle_fav = Some(path.clone());
                         }
                         let name = super::folder_name(path);
                         let main = sum.and_then(|s| s.main_worktree.as_deref());
-                        let ng = widgets::fit(ui, &name, super::fonts::semibold(12.5), c.link, cols[0] - 12.0);
+                        let ng = widgets::fit(ui, &name, super::fonts::semibold(text::ROW), c.link, cols[0] - 12.0);
                         let label_y = if main.is_some() { row.center().y - 7.0 } else { row.center().y };
                         let nr = Rect::from_min_size(pos2(star.right() + 8.0, label_y - ng.size().y / 2.0), ng.size());
                         if let Some(main) = main {
                             let label = tr!("workspaces-worktree-of", repository = super::folder_name(main));
-                            let note = widgets::fit(ui, &label, FontId::proportional(10.5), c.fg3, cols[0] - 12.0);
+                            let note = widgets::fit(ui, &label, FontId::proportional(text::MICRO), c.fg3, cols[0] - 12.0);
                             ui.painter().galley(pos2(nr.left(), row.center().y + 1.0), note, c.fg3);
                         }
                         ui.painter().galley(nr.min, ng, c.link);
-                        if ui.interact(nr, ui.scope_id().with(("open", title, path)), Sense::click()).tip(tr!("workspaces-open")).clicked() {
+                        if widgets::clickable(ui, nr, ui.scope_id().with(("open", title, path)), egui::Role::Link, &name, CornerRadius::same(crate::app::theme::radius::SM)).tip(tr!("workspaces-open")).clicked() {
                             open_paths.push(path.clone());
                             close = true;
                         }
                         let location_x = star.right() + 8.0 + cols[0];
-                        let pg = widgets::fit_path(ui, path, FontId::proportional(12.5), c.fg3, cols[1] - 12.0);
+                        let pg = widgets::fit_path(ui, path, FontId::proportional(text::ROW), c.fg3, cols[1] - 12.0);
                         let path_rect = Rect::from_min_size(pos2(location_x, row.center().y - pg.size().y / 2.0), pg.size());
                         ui.painter().galley(path_rect.min, pg, c.fg3);
                         ui.interact(path_rect, ui.scope_id().with(("location", title, path)), Sense::hover()).tip(path);
                         if let Some(up) = sum.and_then(|s| s.upstream.as_deref()) {
-                            let ug = widgets::fit(ui, up, FontId::proportional(12.0), c.fg2, cols[2] - 12.0);
+                            let ug = widgets::fit(ui, up, FontId::proportional(text::SMALL), c.fg2, cols[2] - 12.0);
                             ui.painter().galley(pos2(location_x + cols[1], row.center().y - ug.size().y / 2.0), ug, c.fg2);
                         }
                         let mut x = row.right() - 8.0;
-                        if hovered {
+                        // Always there for the keyboard; drawn while the row is hovered.
+                        {
+                            let shown = hovered;
                             let mut buttons: Vec<(Icon, &str, u8)> = vec![(Icon::FolderOpen, tr!("workspaces-open-in-file-manager"), 2), (Icon::Download, tr!("workspaces-pull-repository"), 1), (Icon::CloudDownload, tr!("workspaces-fetch-repository"), 0)];
                             if *title == "Recent" {
                                 buttons.insert(0, (Icon::Trash2, tr!("workspaces-remove-repository"), 3));
                             }
                             for (icon, tip, what) in buttons {
                                 let br = Rect::from_min_size(pos2(x - 22.0, row.top() + 2.0), Vec2::splat(22.0));
-                                let b = ui.interact(br, ui.scope_id().with(("btn", title, path, what)), Sense::click()).tip(tip);
-                                icons::paint(ui, br, icon, 13.0, if b.hovered() { c.white(1.0) } else { c.fg2 });
+                                let b = super::widgets::icon_button_at(ui, br, ui.scope_id().with(("btn", title, path, what)), icon, tip, shown);
                                 if b.clicked() {
                                     match what {
                                         0 => run = Some((vec![path.clone()], false)),
@@ -742,7 +746,7 @@ impl App {
                             _ => tr!("workspaces-checking").into(),
                         };
                         let detail_width = (branch_area.width() - 8.0).max(0.0);
-                        let line = widgets::fit(ui, &detail, FontId::proportional(10.5), c.fg3, detail_width);
+                        let line = widgets::fit(ui, &detail, FontId::proportional(text::MICRO), c.fg3, detail_width);
                         let line_rect = Rect::from_min_size(pos2(row.right() - 8.0 - line.size().x, row.bottom() - 14.0), line.size());
                         branch_painter.galley(line_rect.min, line, if job.is_some() { c.link } else { c.fg3 });
                         let tip = read.as_ref().and_then(|entry| entry.summary.unavailable.as_deref())
@@ -751,7 +755,7 @@ impl App {
                         match sum {
                             Some(s) if !s.exists => {
                                 let error = s.unavailable.as_deref().unwrap_or(tr!("workspaces-the-repository-is-unavailable"));
-                                let message = widgets::fit(ui, error, FontId::proportional(11.5), REMOVED, (x - branch_left).max(0.0));
+                                let message = widgets::fit(ui, error, FontId::proportional(text::CAPTION), REMOVED, (x - branch_left).max(0.0));
                                 let problem = Rect::from_min_size(pos2(x - message.size().x, status_y - message.size().y / 2.0), message.size());
                                 branch_painter.galley(problem.min, message, REMOVED);
                                 ui.interact(problem, ui.scope_id().with(("open_problem", title, path)), Sense::hover()).tip(error);
@@ -760,18 +764,18 @@ impl App {
                                 let changes = if s.conflicted { tr!("workspaces-conflicts").into() } else if s.changes > 0 {
                                     tr!("workspaces-change-count", count = s.changes)
                                 } else { tr!("workspaces-clean").into() };
-                                let r = branch_painter.text(pos2(x, status_y), egui::Align2::RIGHT_CENTER, changes, FontId::proportional(11.5), if s.changes > 0 { WARN } else { c.fg3 });
+                                let r = branch_painter.text(pos2(x, status_y), egui::Align2::RIGHT_CENTER, changes, FontId::proportional(text::CAPTION), if s.changes > 0 { WARN } else { c.fg3 });
                                 x = r.left() - 8.0;
                                 if s.ahead > 0 || s.behind > 0 {
-                                    let r = branch_painter.text(pos2(x, status_y), egui::Align2::RIGHT_CENTER, format!("↑{} ↓{}", s.ahead, s.behind), FontId::proportional(11.5), c.fg2);
+                                    let r = branch_painter.text(pos2(x, status_y), egui::Align2::RIGHT_CENTER, format!("↑{} ↓{}", s.ahead, s.behind), FontId::proportional(text::CAPTION), c.fg2);
                                     x = r.left() - 8.0;
                                 }
                                 if let Some(b) = &s.branch
                                     && x - branch_left > 24.0
                                 {
-                                    let g = widgets::fit(ui, b, FontId::proportional(11.5), c.white(0.85), x - branch_left - 12.0);
+                                    let g = widgets::fit(ui, b, FontId::proportional(text::CAPTION), c.white(0.85), x - branch_left - 12.0);
                                     let br = Rect::from_min_size(pos2(x - g.size().x - 12.0, status_y - 9.0), vec2(g.size().x + 12.0, 18.0));
-                                    branch_painter.rect_filled(br, CornerRadius::same(3), c.white(0.08));
+                                    branch_painter.rect_filled(br, CornerRadius::same(crate::app::theme::radius::SM), c.white(0.08));
                                     branch_painter.galley(pos2(br.left() + 6.0, br.center().y - g.size().y / 2.0), g, c.white(0.85));
                                     ui.interact(br, ui.scope_id().with(("branch", title, path)), Sense::hover()).tip(b);
                                 }
@@ -779,7 +783,7 @@ impl App {
                             None => {}
                         }
                     }
-                    ui.add_space(8.0);
+                    ui.add_space(crate::app::theme::space::SM);
                 }
             });
             let visible = groups.iter().filter(|(title, _)| !collapsed.contains(title)).flat_map(|(_, paths)| paths)
@@ -939,16 +943,16 @@ impl App {
         let draw = move |app: &mut App, ui: &mut Ui| {
             let c = p();
             ui.horizontal_wrapped(|ui| {
-                egui::ComboBox::from_id_salt("activity_repo_filter")
+                crate::app::widgets::combo("activity_repo_filter")
                     .selected_text(repository.as_deref().map_or(tr!("workspaces-all-repositories"), activity_repo_label))
                     .width(150.0)
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut repository, None, tr!("workspaces-all-repositories"));
                         for path in &repositories {
-                            ui.selectable_value(&mut repository, Some(path.clone()), activity_repo_label(path)).on_hover_text(path);
+                            ui.selectable_value(&mut repository, Some(path.clone()), activity_repo_label(path)).tip(path);
                         }
                     });
-                egui::ComboBox::from_id_salt("activity_operation_filter")
+                crate::app::widgets::combo("activity_operation_filter")
                     .selected_text(operation.map_or(tr!("workspaces-all-operations"), gitcraft_l10n::text))
                     .width(122.0)
                     .show_ui(ui, |ui| {
@@ -957,7 +961,7 @@ impl App {
                             ui.selectable_value(&mut operation, Some(*category), gitcraft_l10n::text(category));
                         }
                     });
-                egui::ComboBox::from_id_salt("activity_result_filter")
+                crate::app::widgets::combo("activity_result_filter")
                     .selected_text(match result { None => tr!("workspaces-any-result"), Some(true) => tr!("workspaces-succeeded"), Some(false) => tr!("workspaces-failed") })
                     .width(92.0)
                     .show_ui(ui, |ui| {
@@ -972,8 +976,8 @@ impl App {
                     && result.is_none_or(|ok| ok == entry.ok)
             }).collect();
             ui.horizontal_wrapped(|ui| {
-                ui.label(egui::RichText::new(tr!("workspaces-entries-shown", shown = visible.len(), count = rows.len())).size(12.0).color(c.fg2));
-                if widgets::button(ui, Kind::Default, Some(Icon::Copy), tr!("workspaces-copy-summary"), 23.0, !visible.is_empty())
+                ui.label(egui::RichText::new(tr!("workspaces-entries-shown", shown = visible.len(), count = rows.len())).size(text::SMALL).color(c.fg2));
+                if widgets::button(ui, Kind::Default, Some(Icon::Copy), tr!("workspaces-copy-summary"), crate::app::theme::size::CONTROL_SM, !visible.is_empty())
                     .tip(tr!("workspaces-copy-the-time-operation-and-result"))
                     .clicked()
                 {
@@ -982,7 +986,7 @@ impl App {
             });
             ui.separator();
             if visible.is_empty() {
-                ui.label(egui::RichText::new(if rows.is_empty() { tr!("workspaces-no-git-activity-yet") } else { tr!("workspaces-no-activity-matches-these-filters") }).size(12.5).color(c.fg2));
+                ui.label(egui::RichText::new(if rows.is_empty() { tr!("workspaces-no-git-activity-yet") } else { tr!("workspaces-no-activity-matches-these-filters") }).size(text::ROW).color(c.fg2));
                 return false;
             }
             egui::ScrollArea::vertical().id_salt(("activity_rows", repository.as_deref(), operation, result))
@@ -995,17 +999,17 @@ impl App {
                             if let Some(ms) = entry.duration_ms {
                                 let duration = if ms < 1_000 { format!("{ms} ms") } else { format!("{:.1} s", ms as f64 / 1_000.0) };
                                 let slow = ms >= 2_000;
-                                ui.label(egui::RichText::new(duration).monospace().size(12.0)
-                                    .color(if slow { WARN } else { c.fg2 }).strong())
+                                ui.label(egui::RichText::new(duration).monospace().size(text::CODE)
+                                    .color(if slow { WARN } else { c.fg2 }))
                                     .tip(if slow { tr!("workspaces-command-took-at-least-2-seconds") } else { tr!("workspaces-command-duration") });
                             }
-                            ui.add(egui::Label::new(egui::RichText::new(title).strong().size(12.5).color(color)).wrap());
+                            ui.add(egui::Label::new(egui::RichText::new(title).font(crate::app::fonts::semibold(text::ROW)).color(color)).wrap());
                         });
                         if let Some(repo) = &entry.repository {
-                            ui.add(egui::Label::new(egui::RichText::new(activity_repo_label(repo)).size(11.5).color(c.fg3)).truncate()).tip(repo);
+                            ui.add(egui::Label::new(egui::RichText::new(activity_repo_label(repo)).size(text::CAPTION).color(c.fg3)).truncate()).tip(repo);
                         }
                         if !entry.output.is_empty() {
-                            ui.add(egui::Label::new(egui::RichText::new(&entry.output).size(12.5).color(c.fg2)).wrap());
+                            ui.add(egui::Label::new(egui::RichText::new(&entry.output).size(text::ROW).color(c.fg2)).wrap());
                         }
                         let Some(link) = &entry.pull else { return false };
                         let Some((tab, view)) = app.repos.iter().find_map(|(tab, repo)| {
@@ -1017,7 +1021,7 @@ impl App {
                         let mut target = None;
                         ui.horizontal_wrapped(|ui| {
                             if let Some(file) = conflict
-                                && widgets::small(ui, Kind::Primary, tr!("workspaces-open-conflict")).clicked()
+                                && widgets::small(ui, Kind::Default, tr!("workspaces-open-conflict")).clicked()
                             {
                                 target = Some((super::repo::Selection::Wip, Some(file.path.clone())));
                             }
@@ -1041,7 +1045,7 @@ impl App {
                     }).inner {
                         return true;
                     }
-                    ui.separator();
+                    ui.add_space(crate::app::theme::space::SM);
                 }
                 false
             }).inner
@@ -1050,16 +1054,52 @@ impl App {
     }
 
     pub(crate) fn plan_dialog(&mut self) {
-        let stages: [(&str, &str, &str); 6] = [
-            (tr!("workspaces-stage-1"), tr!("workspaces-main-window-and-everyday-git-done"), tr!("workspaces-tabs-toolbar-panels-commit-graph-stage")),
-            (tr!("workspaces-stage-2"), tr!("workspaces-deeper-graph-and-diffs-done"), tr!("workspaces-hunk-inline-split-diffs-line-staging")),
-            (tr!("workspaces-stage-3"), tr!("workspaces-rewriting-history-and-conflicts"), tr!("workspaces-interactive-rebase-merge-conflict-tool-reword")),
-            (tr!("workspaces-stage-4"), tr!("workspaces-repository-management-and-accounts"), tr!("workspaces-remotes-worktrees-submodules-gitflow-lfs-credent")),
-            (tr!("workspaces-stage-5"), tr!("workspaces-productivity"), tr!("workspaces-command-palette-built-in-terminal-workspaces")),
-            (tr!("workspaces-stage-6"), tr!("workspaces-online-services-ai-and-shipping"), tr!("workspaces-pull-requests-issues-launchpad-cloud-patches")),
-        ];
-        let rows = stages.iter().map(|(n, t, items)| (format!("{n} · {t}"), items.to_string())).collect();
-        self.dialog = Some(Dialog::new(tr!("workspaces-gitcraft-feature-plan"), Body::List(rows)).width(560.0).cancel_label(tr!("workspaces-close")));
+        /// How far along a stage is.
+        #[derive(Clone, Copy)]
+        enum Progress {
+            Done,
+            Underway,
+            /// No stage is planned yet; keep the badge for the stages to come.
+            #[allow(dead_code)]
+            Planned,
+        }
+        impl Progress {
+            fn done(self) -> bool {
+                matches!(self, Progress::Done)
+            }
+            /// The badge's ink, or `None` for a neutral badge.
+            fn ink(self) -> Option<Color32> {
+                match self {
+                    Progress::Done => Some(GOOD),
+                    Progress::Underway => Some(WARN),
+                    Progress::Planned => None,
+                }
+            }
+            fn badge(self) -> &'static str {
+                match self {
+                    Progress::Done => tr!("workspaces-plan-done"),
+                    Progress::Underway => tr!("workspaces-plan-in-progress"),
+                    Progress::Planned => tr!("workspaces-plan-planned"),
+                }
+            }
+        }
+        let draw = move |_app: &mut App, ui: &mut Ui| {
+            // (number, the mark's name, title, how far along, its features)
+            let stages: [(u32, &str, &str, Progress, &str); 6] = [
+                (1, tr!("workspaces-stage-1"), tr!("workspaces-plan-main-window"), Progress::Done, tr!("workspaces-tabs-toolbar-panels-commit-graph-stage")),
+                (2, tr!("workspaces-stage-2"), tr!("workspaces-plan-deeper-graph-and-diffs"), Progress::Done, tr!("workspaces-hunk-inline-split-diffs-line-staging")),
+                (3, tr!("workspaces-stage-3"), tr!("workspaces-rewriting-history-and-conflicts"), Progress::Done, tr!("workspaces-interactive-rebase-merge-conflict-tool-reword")),
+                (4, tr!("workspaces-stage-4"), tr!("workspaces-repository-management-and-accounts"), Progress::Done, tr!("workspaces-remotes-worktrees-submodules-gitflow-lfs-credent")),
+                (5, tr!("workspaces-stage-5"), tr!("workspaces-productivity"), Progress::Done, tr!("workspaces-command-palette-built-in-terminal-workspaces")),
+                (6, tr!("workspaces-stage-6"), tr!("workspaces-online-services-ai-and-shipping"), Progress::Underway, tr!("workspaces-pull-requests-issues-launchpad-cloud-patches")),
+            ];
+            for (number, mark, title, progress, items) in stages {
+                widgets::stage_card(ui, number, progress.done(), mark, title, (progress.badge(), progress.ink()), items);
+                ui.add_space(crate::app::theme::space::SM);
+            }
+            false
+        };
+        self.dialog = Some(Dialog::new(tr!("workspaces-gitcraft-feature-plan"), Body::Custom(Box::new(draw))).width(600.0).cancel_label(tr!("workspaces-close")));
     }
 }
 

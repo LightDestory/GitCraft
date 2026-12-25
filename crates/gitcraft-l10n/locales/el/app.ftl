@@ -159,7 +159,6 @@ app-edit = Επεξεργασία
 app-view = Προβολή
 app-help = Βοήθεια
 app-diagnostics-copied = Τα διαγνωστικά αντιγράφηκαν
-app-version-stage-6 = Έκδοση { $version } · Stage 6
 app-a-graphical-git-client-built-with = Γραφικό Git client κατασκευασμένο με Rust. Κάθε ενέργεια εκτελεί την πραγματική γραμμή εντολών Git.
 app-could-not-save-preferences = Δεν ήταν δυνατή η αποθήκευση των προτιμήσεων: { $error }
 app-rebased = Αναδιάρθρωση { $branch }

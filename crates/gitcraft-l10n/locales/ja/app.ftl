@@ -159,7 +159,6 @@ app-edit = 編集
 app-view = 表示
 app-help = ヘルプ
 app-diagnostics-copied = 診断情報をコピーしました
-app-version-stage-6 = バージョン { $version } · ステージ 6
 app-a-graphical-git-client-built-with = Rustで構築されたグラフィカルGitクライアント。すべての操作は実際のGitコマンドラインを実行します。
 app-could-not-save-preferences = 設定を保存できませんでした: { $error }
 app-rebased = { $branch } をリベース

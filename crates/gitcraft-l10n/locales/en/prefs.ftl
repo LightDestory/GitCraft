@@ -60,6 +60,8 @@ prefs-could-not-remove-credentials-for-integration =
 prefs-signed-out-of-every-integration = Signed out of every integration
 prefs-filter-notifications = Filter notifications
 prefs-notification-options = Notification options
+# The tooltip and accessible name of the ⋮ button on a row of the profiles list.
+prefs-profile-options = Profile options
 prefs-mark-all-as-read = Mark all as read
 prefs-mark-all-as-unread = Mark all as unread
 prefs-notification-settings = Notification Settings
@@ -85,6 +87,10 @@ prefs-connect-a-hosting-account-github-gitlab = Connect a hosting account, GitHu
 prefs-integrations = Integrations
 prefs-commit-signing = Commit Signing
 prefs-sign-commits-gpg-keys-ssh-signing = Sign commits, GPG keys, SSH signing key, verified signatures
+prefs-ui-scale = UI Scale
+prefs-ui-scale-help = Makes everything in the window larger or smaller, including editor text. Increase Zoom, Decrease Zoom and the zoom level in the status bar change the same setting.
+# A saved UI scale that isn't one of the listed sizes, such as 120%.
+prefs-ui-scale-custom = { $percent }% (custom)
 prefs-theme-zoom-title-bar-menus-graph = Theme, zoom, title bar menus, graph columns, toolbar labels, avatars, worktree tabs
 prefs-ui-customization = UI Customization
 prefs-desktop-notifications-success-toasts-notificatio = Desktop notifications, success toasts, notification location
@@ -428,7 +434,6 @@ prefs-author-email = Author Email
 prefs-author-name = Author Name
 prefs-profile-name = Profile Name ▴
 # Beside the profile in use, in the list of profiles.
-prefs-current-profile-marker = current
 prefs-edit-profile = Edit profile
 prefs-switch-to-this-profile = Switch to this profile
 prefs-delete-profile = Delete profile

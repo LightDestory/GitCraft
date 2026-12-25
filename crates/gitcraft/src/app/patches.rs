@@ -6,6 +6,8 @@ use super::widgets::Kind;
 use gitcraft_core::actions::Action;
 use gitcraft_core::extras::{PatchPreview, preview_patch_file};
 use std::path::Path;
+use crate::app::theme::text;
+use crate::app::widgets::Tip as _;
 
 /// A file name for a patch from a commit summary.
 pub fn patch_name(summary: &str) -> String {
@@ -190,7 +192,7 @@ impl App {
         let label = if preview.mailbox { tr!("dialogs-import-commits") } else { tr!("dialogs-apply-patch") };
         let body = Body::Custom(Box::new(move |_, ui| {
             let c = super::theme::p();
-            ui.add(egui::Label::new(egui::RichText::new(&shown_name).strong()).truncate()).on_hover_text(&full_path);
+            ui.add(egui::Label::new(egui::RichText::new(&shown_name).font(crate::app::fonts::semibold(text::BODY))).truncate()).tip(&full_path);
             if preview.mailbox {
                 ui.label(tr!("dialogs-mailbox-patch-git-checks-each-commit"));
                 ui.label(tr!("dialogs-mailbox-empty-commits"));
@@ -203,17 +205,17 @@ impl App {
             } else if let Some(error) = &preview.direct_error {
                 ui.colored_label(super::theme::WARN, tr!("dialogs-some-changes-do-not-apply-directly"));
                 ui.label(tr!("dialogs-git-can-try-a-three-way"));
-                ui.add(egui::Label::new(egui::RichText::new(error).size(12.0).color(c.fg2)).wrap().selectable(true));
+                ui.add(egui::Label::new(egui::RichText::new(error).size(text::SMALL).color(c.fg2)).wrap().selectable(true));
             } else {
                 ui.colored_label(super::theme::GOOD, tr!("dialogs-the-direct-apply-check-passed"));
                 ui.label(tr!("dialogs-git-checks-again-when-you-apply"));
             }
-            ui.separator();
-            ui.label(egui::RichText::new(tr!("dialogs-affected-files")).strong());
-            ui.add(egui::Label::new(egui::RichText::new(preview.summary.trim_end()).monospace().size(12.0)).wrap().selectable(true));
-            ui.separator();
-            ui.label(egui::RichText::new(if preview.excerpt_truncated { tr!("dialogs-patch-excerpt-first-24-kib") } else { tr!("dialogs-patch-contents") }).strong());
-            ui.add(egui::Label::new(egui::RichText::new(&preview.excerpt).monospace().size(12.0)).wrap().selectable(true));
+            ui.add_space(crate::app::theme::space::LG);
+            ui.label(egui::RichText::new(tr!("dialogs-affected-files")).font(crate::app::fonts::semibold(text::BODY)));
+            ui.add(egui::Label::new(egui::RichText::new(preview.summary.trim_end()).monospace().size(text::CODE)).wrap().selectable(true));
+            ui.add_space(crate::app::theme::space::LG);
+            ui.label(egui::RichText::new(if preview.excerpt_truncated { tr!("dialogs-patch-excerpt-first-24-kib") } else { tr!("dialogs-patch-contents") }).font(crate::app::fonts::semibold(text::BODY)));
+            ui.add(egui::Label::new(egui::RichText::new(&preview.excerpt).monospace().size(text::CODE)).wrap().selectable(true));
             false
         }));
         self.show_dialog(Dialog::new(tr!("dialogs-preview-patch"), body).width(780.0)

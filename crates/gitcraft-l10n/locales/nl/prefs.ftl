@@ -419,7 +419,6 @@ prefs-default-profile = Standaardprofiel
 prefs-author-email = Auteur E-mail
 prefs-author-name = Naam van auteur
 prefs-profile-name = Profielnaam ▴
-prefs-current-profile-marker = huidige
 prefs-edit-profile = Profiel bewerken »
 prefs-switch-to-this-profile = Schakel over naar dit profiel
 prefs-delete-profile = Profiel verwijderen »

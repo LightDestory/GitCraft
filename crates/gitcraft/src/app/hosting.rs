@@ -20,6 +20,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use crate::app::theme::text;
 
 /// A list read page by page.
 #[derive(Default, Clone)]
@@ -427,8 +428,8 @@ fn inline_comments<'a>(lines: &[ReviewLine], comments: &'a [Value], file: &str) 
 fn review_comment(ui: &mut Ui, cm: &Value, url: &str, later: &mut Vec<Later>) {
     let path = cm["path"].as_str().unwrap_or("");
     let at = cm["line"].as_u64().map(|l| format!(" {}", tr!("hosting-comment-line-number", line = l))).unwrap_or_default();
-    ui.add_space(4.0);
-    ui.label(egui::RichText::new(format!("{} · {path}{at}", cm["author"].as_str().unwrap_or(""))).size(12.5).color(p().fg2));
+    ui.add_space(crate::app::theme::space::XS);
+    ui.label(egui::RichText::new(format!("{} · {path}{at}", cm["author"].as_str().unwrap_or(""))).size(text::SMALL).color(p().fg2));
     if let Some(link) = super::markdown::show(ui, cm["body"].as_str().unwrap_or(""), url) {
         later.push(Box::new(move |app| app.open_url(&link)));
     }
@@ -865,24 +866,24 @@ impl App {
         let title = tr!("hosting-pull-request-stack", number = current.number);
         self.dialog = Some(Dialog::new(&title, Body::Custom(Box::new(move |app, ui| {
             let c = p();
-            ui.label(egui::RichText::new(&current.title).strong().size(15.0));
-            ui.add(egui::Label::new(egui::RichText::new(format!("{} → {}", current.source, current.target)).monospace().size(12.0).color(c.fg2)).wrap());
+            ui.label(egui::RichText::new(&current.title).font(crate::app::fonts::semibold(text::TITLE)));
+            ui.add(egui::Label::new(egui::RichText::new(format!("{} → {}", current.source, current.target)).monospace().size(text::CODE).color(c.fg2)).wrap());
             for (label, entries) in [(tr!("hosting-parent"), parent.as_slice()), (tr!("hosting-dependents"), dependents.as_slice())] {
                 if entries.is_empty() {
                     continue;
                 }
-                ui.add_space(11.0);
-                ui.label(egui::RichText::new(label).strong().size(12.0));
+                ui.add_space(crate::app::theme::space::MD);
+                ui.label(egui::RichText::new(label).font(crate::app::fonts::semibold(text::SMALL)));
                 for entry in entries {
-                    if widgets::link(ui, &format!("#{}  {}", entry.number, entry.title), 13.0).clicked() {
+                    if widgets::link(ui, &format!("#{}  {}", entry.number, entry.title), crate::app::theme::text::BODY).clicked() {
                         app.open_launchpad_pr(entry.url.clone(), entry.number, false);
                         return true;
                     }
-                    ui.add(egui::Label::new(egui::RichText::new(format!("{} → {}", entry.source, entry.target)).monospace().size(11.5).color(c.fg2)).wrap());
+                    ui.add(egui::Label::new(egui::RichText::new(format!("{} → {}", entry.source, entry.target)).monospace().size(text::CODE).color(c.fg2)).wrap());
                 }
             }
             if let Some(target) = &candidate {
-                ui.add_space(12.0);
+                ui.add_space(crate::app::theme::space::MD);
                 if widgets::small(ui, Kind::Default, tr!("hosting-review-base-change")).clicked() {
                     app.review_pull_request_base(current.clone(), target.clone());
                     return true;
@@ -934,13 +935,14 @@ impl App {
 
     fn launchpad_view_menu(&mut self, ui: &mut Ui) -> Option<LaunchpadViewAction> {
         let mut action = None;
-        ui.menu_button(tr!("hosting-saved-views"), |ui| {
+        let views = widgets::small(ui, widgets::Kind::Default, tr!("hosting-saved-views"));
+        egui::Popup::menu(&views).show(|ui| {
             let saved = self.named_launchpad_views();
             let selected = saved.iter().find(|view| self.launchpad.selected_view.as_ref() == Some(&view.name));
             let current = self.launchpad.view();
             for view in &saved {
                 let on = selected.is_some_and(|selected| selected.name == view.name) && view.view == current;
-                if ui.selectable_label(on, &view.name).clicked() {
+                if crate::app::ctxmenu::check_row(ui, &view.name, Some(on), true).clicked() {
                     self.launchpad.apply_view(view.view.clone());
                     self.launchpad.selected_view = Some(view.name.clone());
                     ui.close();
@@ -949,16 +951,16 @@ impl App {
             if !saved.is_empty() {
                 ui.separator();
             }
-            if ui.button(tr!("hosting-save-current-view")).clicked() {
+            if crate::app::ctxmenu::check_row(ui, tr!("hosting-save-current-view"), None, false).clicked() {
                 action = Some(LaunchpadViewAction::Save);
                 ui.close();
             }
             if let Some(selected) = selected {
-                if ui.button(tr!("hosting-rename", name = selected.name)).clicked() {
+                if crate::app::ctxmenu::check_row(ui, &tr!("hosting-rename", name = selected.name), None, false).clicked() {
                     action = Some(LaunchpadViewAction::Rename(selected.name.clone()));
                     ui.close();
                 }
-                if ui.button(tr!("hosting-delete", name = selected.name)).clicked() {
+                if crate::app::ctxmenu::check_row(ui, &tr!("hosting-delete", name = selected.name), None, false).clicked() {
                     action = Some(LaunchpadViewAction::Delete(selected.name.clone()));
                     ui.close();
                 }
@@ -1187,10 +1189,14 @@ impl App {
     /// A "Merged #N" pill for `branch` (or commit `sha`) when its pull request was merged; it opens the pull request.
     pub(crate) fn merged_pill(&self, ui: &mut Ui, tab: u64, branch: Option<&str>, sha: Option<&str>, later: &mut Vec<Later>) {
         let Some((number, url)) = self.merged_pr(tab, branch, sha, later) else { return };
-        let purple = egui::Color32::from_rgb(0x8f, 0x6f, 0xe0);
-        let resp = egui::Frame::new().fill(purple.gamma_multiply(0.25)).stroke(Stroke::new(1.0, purple)).corner_radius(CornerRadius::same(8)).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
-            ui.label(egui::RichText::new(tr!("hosting-merged", number = number)).size(11.0).color(egui::Color32::WHITE));
-        }).response.interact(Sense::click());
+        let label = tr!("hosting-merged", number = number);
+        let galley = widgets::badge_galley(ui, &label, widgets::Tone::Merged);
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(widgets::badge_width(&galley), 16.0), Sense::hover());
+        let resp = widgets::clickable(ui, rect, ui.scope_id().with(("merged_pill", number)), egui::Role::Link, &label, CornerRadius::same(crate::app::theme::radius::pill(rect.height())));
+        widgets::paint_badge(ui.painter(), rect.left_center(), galley, widgets::Tone::Merged);
+        if resp.hovered() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
         if resp.tip(tr!("hosting-its-pull-request-was-merged-click")).clicked() {
             later.push(Box::new(move |app| app.open_url(&url)));
         }
@@ -1395,11 +1401,8 @@ impl App {
         // Both workers resolve the remote themselves, so an explicit open
         // can start immediately even while sidebar discovery is in flight.
         let discovering = matches!(h.and_then(|h| h.remote.as_ref()), None | Some(Loaded::Loading));
-        let requested = |ui: &mut Ui, clicked: bool, list: &List| {
-            !list.loading && ((!list.started && !open && clicked && (on || discovering))
-                || (open && on && widgets::link(ui, tr!("hosting-refresh"), 12.0).clicked()))
-        };
-        let clicked;
+        let requested = |clicked: bool, refresh: bool, list: &List| !list.loading && ((!list.started && !open && clicked && (on || discovering)) || refresh);
+        let (clicked, refresh);
         if !show_issues {
             let title = if provider == "gitlab" { tr!("hosting-merge-requests-heading") } else { tr!("hosting-pull-requests-heading") };
             let mut action = |ui: &mut Ui| {
@@ -1409,8 +1412,9 @@ impl App {
                 let _ = ui;
             };
             let pr_action = (on && head.is_some()).then_some((Icon::Plus, tr!("hosting-start-a-pull-request")));
-            clicked = super::left::section_head(ui, title, Icon::GitPullRequest, Some(prs.items.len()), open, pr_action, &mut action).0;
-            if requested(ui, clicked, prs) {
+            let refresh_tip = if provider == "gitlab" { tr!("hosting-refresh-merge-requests") } else { tr!("hosting-refresh-pull-requests") };
+            (clicked, _, refresh) = super::left::section_head(ui, title, Icon::GitPullRequest, Some(prs.items.len()), open, (open && on).then_some((refresh_tip, prs.loading)), pr_action, &mut action);
+            if requested(clicked, refresh, prs) {
                 later.push(Box::new(move |app| {
                     app.hosted_mut(tab).prs = List::default();
                     app.want_prs(tab, false);
@@ -1418,19 +1422,22 @@ impl App {
             }
             if open {
                 if on {
+                    // A child of the section: a gap under the header, the rows' indent and height.
+                    ui.add_space(crate::app::theme::space::XS);
                     ui.horizontal(|ui| {
-                        ui.add_space(12.0);
+                        ui.spacing_mut().interact_size.y = crate::app::theme::size::CONTROL_SM;
+                        ui.add_space(super::left::child_indent(1));
                         let current = h.map(|h| h.filter.clone()).filter(|f| !f.is_empty()).unwrap_or_else(|| "open".into());
                         let options = [("open", tr!("hosting-open")), ("closed", tr!("hosting-closed")), ("merged", tr!("hosting-merged-2")), ("mine", tr!("hosting-created-by-me")), ("reviewRequested", tr!("hosting-review-requested"))];
                         let shown = options.iter().find(|(v, _)| *v == current).map_or(tr!("hosting-open"), |(_, l)| *l);
-                        let mut chosen = None;
-                        egui::ComboBox::from_id_salt(("pr_filter", tab)).selected_text(shown).width(ui.available_width() - 24.0).show_ui(ui, |ui| {
+                        let mut selected = current.clone();
+                        let width = (ui.available_width() - super::left::ROW_PAD).max(80.0);
+                        crate::app::widgets::combo(("pr_filter", tab)).selected_text(shown).width(width).show_ui(ui, |ui| {
                             for (v, l) in options {
-                                if ui.selectable_label(v == current, l).clicked() {
-                                    chosen = Some(v.to_owned());
-                                }
+                                ui.selectable_value(&mut selected, v.to_owned(), l);
                             }
                         });
+                        let chosen = (selected != current).then_some(selected);
                         if let Some(f) = chosen {
                             later.push(Box::new(move |app| {
                                 let h = app.hosted_mut(tab);
@@ -1440,7 +1447,7 @@ impl App {
                             }));
                         }
                     });
-                    ui.add_space(4.0);
+                    ui.add_space(crate::app::theme::space::XS);
                 }
                 note(ui, prs);
                 for pr in prs.items.iter().filter(|pr| matches(format!("{} #{} {} {} {}", s(pr, "title"), pr["number"].as_u64().unwrap_or(0), s(pr, "author"), s(pr, "source"), s(pr, "target")))) {
@@ -1456,22 +1463,20 @@ impl App {
                     ctxmenu::attach_row(ui, &resp, false, later, || vec![item(tr!("hosting-view-pull-request"), move |app| app.open_pr(tab, number)), item(tr!("hosting-view-on", service = sl), move |app| app.open_url(&url))]);
                 }
                 if prs.cursor.is_some() {
-                    ui.horizontal(|ui| {
-                        ui.add_space(30.0);
-                        if widgets::link(ui, if prs.loading { tr!("hosting-loading-more") } else { tr!("hosting-load-more-pull-requests") }, 12.0).clicked() {
-                            later.push(Box::new(move |app| app.want_prs(tab, true)));
-                        }
-                    });
+                    let label = if prs.loading { tr!("hosting-loading-more") } else { tr!("hosting-load-more-pull-requests") };
+                    if ui.add_enabled_ui(!prs.loading, |ui| super::left::section_action_row(ui, 1, Icon::ArrowDown, label)).inner.clicked() {
+                        later.push(Box::new(move |app| app.want_prs(tab, true)));
+                    }
                 }
                 if on && prs.started && !prs.loading && prs.error.is_none() && prs.items.is_empty() {
                     super::left::section_note(ui, if prs.cursor.is_some() { tr!("hosting-no-matching-pull-requests-on-the") } else { tr!("hosting-no-matching-pull-requests") });
                 }
             }
         } else {
-            clicked = super::left::section_head(ui, tr!("hosting-issues-heading"), Icon::CircleDot, Some(issues.items.len()), open, None, &mut |_| {}).0;
+            (clicked, _, refresh) = super::left::section_head(ui, tr!("hosting-issues-heading"), Icon::CircleDot, Some(issues.items.len()), open, (open && on).then_some((tr!("hosting-refresh-issues"), issues.loading)), None, &mut |_| {});
             // A restored expansion is layout state, not a request to contact
             // the tracker. An explicit open or Refresh starts the first read.
-            if requested(ui, clicked, issues) {
+            if requested(clicked, refresh, issues) {
                 later.push(Box::new(move |app| {
                     app.hosted_mut(tab).issues = List::default();
                     app.want_issues(tab, false);
@@ -1502,12 +1507,10 @@ impl App {
                     });
                 }
                 if issues.cursor.is_some() {
-                    ui.horizontal(|ui| {
-                        ui.add_space(30.0);
-                        if widgets::link(ui, if issues.loading { tr!("hosting-loading-more") } else { tr!("hosting-load-more-issues") }, 12.0).clicked() {
-                            later.push(Box::new(move |app| app.want_issues(tab, true)));
-                        }
-                    });
+                    let label = if issues.loading { tr!("hosting-loading-more") } else { tr!("hosting-load-more-issues") };
+                    if ui.add_enabled_ui(!issues.loading, |ui| super::left::section_action_row(ui, 1, Icon::ArrowDown, label)).inner.clicked() {
+                        later.push(Box::new(move |app| app.want_issues(tab, true)));
+                    }
                 }
                 if on && issues.started && !issues.loading && issues.error.is_none() && issues.items.is_empty() {
                     super::left::section_note(ui, tr!("hosting-no-open-issues"));
@@ -1613,11 +1616,11 @@ impl App {
             Some(Loaded::Ready(l)) if !l.is_empty() => format!(" ({})", l.len()),
             _ => String::new(),
         };
-        ui.add_space(4.0);
+        ui.add_space(crate::app::theme::space::XS);
         ui.horizontal(|ui| {
             let (r, resp) = ui.allocate_exact_size(vec2(12.0, 16.0), Sense::click());
             widgets::chevron(ui, r, open, 12.0, c.fg2);
-            let l = ui.add(egui::Label::new(egui::RichText::new(format!("{}{count}", tr!("hosting-checks"))).size(12.0).color(c.fg2)).sense(Sense::click()));
+            let l = ui.add(egui::Label::new(egui::RichText::new(format!("{}{count}", tr!("hosting-checks"))).size(text::SMALL).color(c.fg2)).sense(Sense::click()));
             if resp.clicked() || l.clicked() {
                 open = !open;
             }
@@ -1630,17 +1633,17 @@ impl App {
             None => {
                 let (k, sha, remote) = (key.clone(), sha.to_owned(), remote.clone());
                 later.push(Box::new(move |app| app.want_checks(tab, k, sha, number, remote)));
-                ui.label(egui::RichText::new(tr!("hosting-loading-checks")).size(12.0).color(c.fg2));
+                ui.label(egui::RichText::new(tr!("hosting-loading-checks")).size(text::SMALL).color(c.fg2));
             }
             Some(Loaded::Loading) => {
-                ui.label(egui::RichText::new(tr!("hosting-loading-checks")).size(12.0).color(c.fg2));
+                ui.label(egui::RichText::new(tr!("hosting-loading-checks")).size(text::SMALL).color(c.fg2));
             }
             Some(Loaded::Failed(e)) => {
-                ui.add(egui::Label::new(egui::RichText::new(e).size(12.0).color(c.fg2)).wrap());
+                ui.add(egui::Label::new(egui::RichText::new(e).size(text::SMALL).color(c.fg2)).wrap());
             }
             Some(Loaded::Ready(list)) => {
                 if list.is_empty() {
-                    ui.label(egui::RichText::new(tr!("hosting-no-checks-were-reported")).size(12.0).color(c.fg2));
+                    ui.label(egui::RichText::new(tr!("hosting-no-checks-were-reported")).size(text::SMALL).color(c.fg2));
                 }
                 for check in list {
                     ui.horizontal(|ui| {
@@ -1650,23 +1653,23 @@ impl App {
                             "failed" => BAD,
                             _ => c.fg3,
                         };
-                        ui.label(egui::RichText::new(&state).size(12.0).color(color));
+                        ui.label(egui::RichText::new(&state).size(text::SMALL).color(color));
                         let url = s(check, "url");
                         let name = s(check, "name");
                         let ok_url = url::Url::parse(&url).ok().filter(|u| u.scheme() == "https" && u.username().is_empty() && u.password().is_none());
                         if let Some(u) = ok_url {
-                            if widgets::link(ui, &name, 12.0).clicked() {
+                            if widgets::link(ui, &name, crate::app::theme::text::SMALL).clicked() {
                                 let u = u.to_string();
                                 later.push(Box::new(move |app| app.open_url(&u)));
                             }
                         } else {
-                            ui.label(egui::RichText::new(&name).size(12.0).color(c.fg2));
+                            ui.label(egui::RichText::new(&name).size(text::SMALL).color(c.fg2));
                         }
                     });
                 }
             }
         }
-        if !matches!(state, None | Some(Loaded::Loading)) && widgets::link(ui, tr!("hosting-refresh-checks"), 12.0).clicked() {
+        if !matches!(state, None | Some(Loaded::Loading)) && widgets::button(ui, widgets::Kind::Default, None, tr!("hosting-refresh-checks"), crate::app::theme::size::CONTROL_SM, true).clicked() {
             let k = key.clone();
             later.push(Box::new(move |app| {
                 app.hosted_mut(tab).checks.remove(&k);
@@ -1728,12 +1731,12 @@ impl App {
             _ => None,
         }).unwrap_or_default();
         let w = ui.available_width();
-        let (bar, _) = ui.allocate_exact_size(vec2(w, 32.0), Sense::hover());
+        let (bar, _) = ui.allocate_exact_size(vec2(w, crate::app::theme::size::BAR), Sense::hover());
         ui.painter().rect_filled(bar, CornerRadius::ZERO, c.toolbar.gamma_multiply(0.6));
         ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0, c.black(0.3)));
         icons::paint(ui, Rect::from_min_size(pos2(bar.left() + 12.0, bar.center().y - 7.0), Vec2::splat(14.0)), Icon::GitPullRequest, 14.0, GOOD);
         let title = format!("#{number} {}", pr.as_ref().map(|p| s(p, "title")).unwrap_or_default());
-        let g = widgets::fit(ui, &title, super::fonts::semibold(13.0), c.white(1.0), w - 110.0);
+        let g = widgets::fit(ui, &title, super::fonts::semibold(text::BODY), c.white(1.0), w - 110.0);
         ui.painter().galley(pos2(bar.left() + 34.0, bar.center().y - g.size().y / 2.0), g, c.white(1.0));
         let mut close = false;
         let mut right = ui.new_child(egui::UiBuilder::new().max_rect(bar.shrink2(vec2(8.0, 0.0))).layout(egui::Layout::right_to_left(egui::Align::Center)));
@@ -1758,10 +1761,10 @@ impl App {
                 Some(Loaded::Failed(e)) => e.clone(),
                 _ => tr!("hosting-loading").into(),
             };
-            ui.add_space(16.0);
+            ui.add_space(crate::app::theme::space::LG);
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
-                ui.label(egui::RichText::new(text).size(13.0).color(c.fg3));
+                ui.add_space(crate::app::theme::space::LG);
+                ui.label(egui::RichText::new(text).size(text::BODY).color(c.fg3));
             });
             return;
         };
@@ -1792,35 +1795,35 @@ impl App {
         let local_source = merged_source.as_ref().is_some_and(|(src, sha)| v.data.head_branch.as_ref() != Some(src) && v.data.refs.iter().any(|x| x.kind == gitcraft_core::git::RefKind::Local && &x.name == src && &x.sha == sha));
         let url = s(&pr, "url");
         egui::ScrollArea::vertical().id_salt(("pr", tab, number)).auto_shrink([false, false]).show(ui, |ui| {
-            egui::Frame::new().inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+            egui::Frame::new().inner_margin(egui::Margin::same(crate::app::theme::space::LG as i8)).show(ui, |ui| {
                 ui.set_width(w - 32.0);
-                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                ui.spacing_mut().item_spacing = vec2(crate::app::theme::space::SM, crate::app::theme::space::SM);
                 ui.horizontal_wrapped(|ui| {
                     widgets::avatar_url(ui, 20.0, &s(&pr, "author"), &s(&pr, "avatar"), &service);
-                    ui.label(egui::RichText::new(s(&pr, "author")).size(12.5).color(c.white(1.0)));
-                    ui.label(egui::RichText::new(tr!("hosting-wants-to-merge")).size(12.5).color(c.fg2));
+                    ui.label(egui::RichText::new(s(&pr, "author")).size(text::SMALL).color(c.white(1.0)));
+                    ui.label(egui::RichText::new(tr!("hosting-wants-to-merge")).size(text::SMALL).color(c.fg2));
                     let pill = |ui: &mut Ui, t: &str| {
-                        egui::Frame::new().fill(c.white(0.1)).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
-                            ui.label(egui::RichText::new(t).monospace().size(12.0).color(c.white(1.0)));
+                        egui::Frame::new().fill(c.white(0.1)).corner_radius(CornerRadius::same(crate::app::theme::radius::SM)).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
+                            ui.label(egui::RichText::new(t).monospace().size(text::CODE).color(c.white(1.0)));
                         });
                     };
                     pill(ui, &source);
-                    ui.label(egui::RichText::new(tr!("hosting-into-target-branch")).size(12.5).color(c.fg2));
+                    ui.label(egui::RichText::new(tr!("hosting-into-target-branch")).size(text::SMALL).color(c.fg2));
                     pill(ui, &target);
                     if draft {
-                        pill(ui, tr!("hosting-draft"));
+                        widgets::badge(ui, tr!("hosting-draft"), widgets::Tone::Neutral);
                     }
                     let (age, color) = iso_age(&s(&pr, "updated"));
-                    ui.label(egui::RichText::new(tr!("hosting-updated")).size(12.5).color(c.fg2));
-                    ui.label(egui::RichText::new(age).size(12.5).color(color));
+                    ui.label(egui::RichText::new(tr!("hosting-updated")).size(text::SMALL).color(c.fg2));
+                    ui.label(egui::RichText::new(age).size(text::SMALL).color(color));
                 });
-                ui.add_space(8.0);
+                ui.add_space(crate::app::theme::space::SM);
                 ui.horizontal_wrapped(|ui| {
                     if widgets::small(ui, Kind::Default, &tr!("hosting-checkout", source = source)).tip(tr!("hosting-check-out-this-pull-request-s")).clicked() && !pu.busy {
                         later.push(Box::new(move |app| app.checkout_pr(tab, number)));
                     }
                     if merged_source.is_none() && !methods.is_empty() {
-                        egui::ComboBox::from_id_salt(("merge_method", number)).selected_text(method_label(&selected)).show_ui(ui, |ui| {
+                        crate::app::widgets::combo(("merge_method", number)).selected_text(method_label(&selected)).show_ui(ui, |ui| {
                             for m in &methods {
                                 if ui.selectable_label(*m == selected, method_label(m)).clicked() {
                                     pu.method = m.clone();
@@ -1830,7 +1833,7 @@ impl App {
                     }
                     if merged_source.is_none() {
                         let enabled = !pu.busy && merge_status.is_none() && !selected.is_empty();
-                        if widgets::button(ui, Kind::Success, None, tr!("hosting-merge-pull-request"), 24.0, enabled).tip(merge_status.clone().unwrap_or_default()).clicked() {
+                        if widgets::button(ui, Kind::Success, None, tr!("hosting-merge-pull-request"), crate::app::theme::size::CONTROL_SM, enabled).tip(merge_status.clone().unwrap_or_default()).clicked() {
                             let (m, sha, squash, src, tgt) = (selected.clone(), source_sha.clone(), pu.squash.trim().to_owned(), source.clone(), target.clone());
                             let label = if m == "default" { tr!("hosting-server-default-strategy").to_owned() } else { method_label(&m).to_owned() };
                             later.push(Box::new(move |app| {
@@ -1838,37 +1841,35 @@ impl App {
                             }));
                         }
                     }
-                    if widgets::button(ui, Kind::Default, None, tr!("hosting-refresh-merge-status"), 24.0, !pu.busy).clicked() {
+                    if widgets::button(ui, Kind::Default, None, tr!("hosting-refresh-merge-status"), crate::app::theme::size::CONTROL_SM, !pu.busy).clicked() {
                         later.push(Box::new(move |app| app.want_pr(tab, number, true)));
                     }
                     if let Some((src, sha)) = &merged_source {
-                        if !pu.remote_deleted && widgets::button(ui, Kind::Default, None, tr!("hosting-delete-remote-source-branch"), 24.0, !pu.busy).clicked() {
+                        if !pu.remote_deleted && widgets::button(ui, Kind::Default, None, tr!("hosting-delete-remote-source-branch"), crate::app::theme::size::CONTROL_SM, !pu.busy).clicked() {
                             let (src, sha) = (src.clone(), sha.clone());
                             later.push(Box::new(move |app| app.delete_merged_source(tab, number, src, sha, true)));
                         }
-                        if local_source && widgets::button(ui, Kind::Default, None, tr!("hosting-delete-local-source-branch"), 24.0, !pu.busy).clicked() {
+                        if local_source && widgets::button(ui, Kind::Default, None, tr!("hosting-delete-local-source-branch"), crate::app::theme::size::CONTROL_SM, !pu.busy).clicked() {
                             let (src, sha) = (src.clone(), sha.clone());
                             later.push(Box::new(move |app| app.delete_merged_source(tab, number, src, sha, false)));
                         }
                     }
                 });
                 if merged_source.is_none() && selected == "squash" && merge_status.is_none() {
-                    ui.label(egui::RichText::new(tr!("hosting-squash-commit-message")).size(12.5).color(c.fg2));
-                    egui::Frame::new().fill(c.field).stroke(Stroke::new(1.0, c.line)).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                        ui.add(egui::TextEdit::multiline(&mut pu.squash).frame(egui::Frame::NONE).hint_text(tr!("hosting-leave-blank-to-use-the-server")).desired_rows(2).desired_width(f32::INFINITY));
-                    });
+                    ui.label(egui::RichText::new(tr!("hosting-squash-commit-message")).size(text::SMALL).color(c.fg2));
+                    widgets::text_area(ui, &mut pu.squash, tr!("hosting-leave-blank-to-use-the-server"), ui.available_width(), 2, false);
                 }
                 if merged_source.is_some() {
-                    ui.label(egui::RichText::new(tr!("hosting-merged-2")).size(12.5).color(GOOD));
+                    ui.label(egui::RichText::new(tr!("hosting-merged-2")).size(text::SMALL).color(GOOD));
                 } else if merge_status.is_some() || selected.is_empty() {
-                    ui.label(egui::RichText::new(merge_status.clone().unwrap_or_else(|| tr!("hosting-the-hosting-service-did-not-provide").into())).size(12.5).color(c.fg2));
+                    ui.label(egui::RichText::new(merge_status.clone().unwrap_or_else(|| tr!("hosting-the-hosting-service-did-not-provide").into())).size(text::SMALL).color(c.fg2));
                 }
-                ui.add_space(8.0);
-                egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+                ui.add_space(crate::app::theme::space::SM);
+                egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(egui::Margin::same(crate::app::theme::space::MD as i8)).show(ui, |ui| {
                     ui.set_width(w - 56.0);
                     let body = s(&pr, "body");
                     if body.trim().is_empty() {
-                        ui.label(egui::RichText::new(tr!("hosting-no-description")).size(13.0).color(c.fg3));
+                        ui.label(egui::RichText::new(tr!("hosting-no-description")).size(text::BODY).color(c.fg3));
                     } else if let Some(link) = super::markdown::show(ui, &body, &url) {
                         later.push(Box::new(move |app| app.open_url(&link)));
                     }
@@ -1879,13 +1880,11 @@ impl App {
                         self.review_ui(ui, tab, number, &pr, pu, later);
                     }
                 }
-                ui.add_space(12.0);
-                ui.label(egui::RichText::new(tr!("hosting-comments-heading")).font(super::fonts::semibold(12.0)).color(c.fg2));
+                ui.add_space(crate::app::theme::space::MD);
+                ui.label(egui::RichText::new(tr!("hosting-comments-heading")).font(super::fonts::semibold(text::SMALL)).color(c.fg2));
                 self.comments_ui(ui, tab, number, false, &url, &service, later);
-                egui::Frame::new().fill(c.field).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                    ui.add(egui::TextEdit::multiline(&mut pu.comment).frame(egui::Frame::NONE).hint_text(tr!("hosting-leave-a-comment")).desired_rows(4).desired_width(f32::INFINITY));
-                });
-                if widgets::button(ui, Kind::Primary, None, tr!("hosting-comment"), 24.0, !pu.busy && !pu.comment.trim().is_empty()).clicked() {
+                widgets::text_area(ui, &mut pu.comment, tr!("hosting-leave-a-comment"), ui.available_width(), 4, false);
+                if widgets::button(ui, Kind::Primary, None, tr!("hosting-comment"), crate::app::theme::size::CONTROL_SM, !pu.busy && !pu.comment.trim().is_empty()).clicked() {
                     let draft = pu.comment.clone();
                     pu.busy = true;
                     later.push(Box::new(move |app| app.send_pr_comment(tab, number, draft)));
@@ -1901,13 +1900,13 @@ impl App {
         let list = self.hosted.get(&tab).and_then(|h| h.comments.get(&key));
         let Some(list) = list else {
             later.push(Box::new(move |app| app.want_comments(tab, key, false, issue, number)));
-            ui.label(egui::RichText::new(tr!("hosting-loading-comments")).size(12.5).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("hosting-loading-comments")).size(text::SMALL).color(c.fg3));
             return;
         };
         if list.loading && list.items.is_empty() {
-            ui.label(egui::RichText::new(tr!("hosting-loading-comments")).size(12.5).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("hosting-loading-comments")).size(text::SMALL).color(c.fg3));
         } else if list.items.is_empty() && list.error.is_none() {
-            ui.label(egui::RichText::new(tr!("hosting-no-comments-yet")).size(12.5).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("hosting-no-comments-yet")).size(text::SMALL).color(c.fg3));
         }
         for cm in &list.items {
             ui.horizontal_top(|ui| {
@@ -1915,23 +1914,23 @@ impl App {
                 ui.vertical(|ui| {
                     let (age, color) = iso_age(&s(cm, "created"));
                     ui.horizontal(|ui| {
-                        ui.label(egui::RichText::new(s(cm, "author")).size(12.0).color(c.white(1.0)));
-                        ui.label(egui::RichText::new("·").size(12.0).color(c.fg2));
-                        ui.label(egui::RichText::new(age).size(12.0).color(color));
+                        ui.label(egui::RichText::new(s(cm, "author")).size(text::SMALL).color(c.white(1.0)));
+                        ui.label(egui::RichText::new("·").size(text::SMALL).color(c.fg2));
+                        ui.label(egui::RichText::new(age).size(text::SMALL).color(color));
                     });
                     if let Some(link) = super::markdown::show(ui, &s(cm, "body"), url) {
                         later.push(Box::new(move |app| app.open_url(&link)));
                     }
                 });
             });
-            ui.add_space(6.0);
+            ui.add_space(crate::app::theme::space::SM);
         }
         if let Some(e) = &list.error {
-            ui.label(egui::RichText::new(e).size(12.5).color(REMOVED));
+            ui.label(egui::RichText::new(e).size(text::SMALL).color(REMOVED));
         }
-        if list.cursor.is_some() && widgets::link(ui, tr!("hosting-load-more-comments"), 12.5).clicked() {
+        if list.cursor.is_some() && widgets::button(ui, widgets::Kind::Default, None, tr!("hosting-load-more-comments"), crate::app::theme::size::CONTROL_SM, true).clicked() {
             later.push(Box::new(move |app| app.want_comments(tab, key, true, issue, number)));
-        } else if list.cursor.is_none() && list.started && !list.loading && list.error.is_some() && widgets::link(ui, tr!("hosting-retry"), 12.5).clicked() {
+        } else if list.cursor.is_none() && list.started && !list.loading && list.error.is_some() && widgets::button(ui, widgets::Kind::Default, None, tr!("hosting-retry"), crate::app::theme::size::CONTROL_SM, true).clicked() {
             // The first page failed: start the list over (a later page's failure keeps its cursor instead).
             later.push(Box::new(move |app| {
                 app.hosted_mut(tab).comments.remove(&key);
@@ -1945,7 +1944,7 @@ impl App {
         ui.horizontal(|ui| {
             let (r, resp) = ui.allocate_exact_size(vec2(12.0, 16.0), Sense::click());
             widgets::chevron(ui, r, pu.review_open, 12.0, c.fg2);
-            if resp.clicked() || ui.add(egui::Label::new(egui::RichText::new(tr!("hosting-review")).size(12.5).color(c.fg2)).sense(Sense::click())).clicked() {
+            if resp.clicked() || ui.add(egui::Label::new(egui::RichText::new(tr!("hosting-review")).size(text::SMALL).color(c.fg2)).sense(Sense::click())).clicked() {
                 pu.review_open = !pu.review_open;
             }
         });
@@ -1958,26 +1957,26 @@ impl App {
         let sha = s(pr, "source_sha");
         let Some(data) = data else {
             later.push(Box::new(move |app| app.want_review(tab, number, key)));
-            ui.label(egui::RichText::new(tr!("hosting-loading-review")).size(12.5).color(c.fg2));
+            ui.label(egui::RichText::new(tr!("hosting-loading-review")).size(text::SMALL).color(c.fg2));
             return;
         };
         match data {
             Loaded::Loading => {
-                ui.label(egui::RichText::new(tr!("hosting-loading-review")).size(12.5).color(c.fg2));
+                ui.label(egui::RichText::new(tr!("hosting-loading-review")).size(text::SMALL).color(c.fg2));
             }
             Loaded::Failed(e) => {
-                ui.label(egui::RichText::new(e).size(12.5).color(REMOVED));
+                ui.label(egui::RichText::new(e).size(text::SMALL).color(REMOVED));
             }
             Loaded::Ready(d) => {
                 if let Some((ok, text)) = &pu.review_note {
-                    ui.label(egui::RichText::new(text).size(12.5).color(if *ok { GOOD } else { REMOVED }));
+                    ui.label(egui::RichText::new(text).size(text::SMALL).color(if *ok { GOOD } else { REMOVED }));
                 }
                 let reviewers: Vec<String> = d["reviewers"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect()).unwrap_or_default();
-                ui.label(egui::RichText::new(if reviewers.is_empty() { tr!("hosting-no-reviewers-requested-2").to_owned() } else { tr!("hosting-requested-reviewers", reviewers = reviewers.join(", ")) }).size(12.5).color(c.fg2));
+                ui.label(egui::RichText::new(if reviewers.is_empty() { tr!("hosting-no-reviewers-requested-2").to_owned() } else { tr!("hosting-requested-reviewers", reviewers = reviewers.join(", ")) }).size(text::SMALL).color(c.fg2));
                 for rv in d["reviews"].as_array().cloned().unwrap_or_default() {
                     let a = rv.as_array().cloned().unwrap_or_default();
                     let (author, state, body) = (a.first().and_then(Value::as_str).unwrap_or(""), a.get(1).and_then(Value::as_str).unwrap_or(""), a.get(2).and_then(Value::as_str).unwrap_or(""));
-                    ui.label(egui::RichText::new(format!("{author} · {}", state.replace('_', " ").to_lowercase())).size(12.5).color(c.fg2));
+                    ui.label(egui::RichText::new(format!("{author} · {}", state.replace('_', " ").to_lowercase())).size(text::SMALL).color(c.fg2));
                     if !body.is_empty()
                         && let Some(link) = super::markdown::show(ui, body, &s(pr, "url"))
                     {
@@ -1988,23 +1987,21 @@ impl App {
                 if open {
                     ui.horizontal(|ui| {
                         let w = ui.available_width() - 130.0;
-                        widgets::field(ui, &mut pu.reviewers, tr!("hosting-comma-separated-usernames"), w, 26.0, 12.5);
-                        if widgets::button(ui, Kind::Default, None, tr!("hosting-request-review"), 24.0, !pu.busy && !pu.reviewers.trim().is_empty()).clicked() {
+                        widgets::field(ui, &mut pu.reviewers, tr!("hosting-comma-separated-usernames"), w, crate::app::theme::size::CONTROL_SM, crate::app::theme::text::SMALL);
+                        if widgets::button(ui, Kind::Default, None, tr!("hosting-request-review"), crate::app::theme::size::CONTROL_SM, !pu.busy && !pu.reviewers.trim().is_empty()).clicked() {
                             let names: Vec<String> = pu.reviewers.split(',').map(|n| n.trim().to_owned()).filter(|n| !n.is_empty()).collect();
                             let (sha2, sent) = (sha.clone(), Sent::Reviewers(pu.reviewers.clone()));
                             later.push(Box::new(move |app| app.submit_review(tab, number, sha2, serde_json::json!({"kind": "requestReviewers", "reviewers": names}), sent)));
                         }
                     });
-                    egui::Frame::new().fill(c.field).stroke(Stroke::new(1.0, c.line)).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                        ui.add(egui::TextEdit::multiline(&mut pu.review_text).frame(egui::Frame::NONE).hint_text(tr!("hosting-review-message")).desired_rows(3).desired_width(f32::INFINITY));
-                    });
+                    widgets::text_area(ui, &mut pu.review_text, tr!("hosting-review-message"), ui.available_width(), 3, false);
                     ui.horizontal(|ui| {
-                        if widgets::button(ui, Kind::Default, None, tr!("hosting-approve"), 24.0, !pu.busy).clicked() {
+                        if widgets::button(ui, Kind::Default, None, tr!("hosting-approve"), crate::app::theme::size::CONTROL_SM, !pu.busy).clicked() {
                             let body = pu.review_text.clone();
                             let (sha2, sent) = (sha.clone(), Sent::Message(body.clone()));
                             later.push(Box::new(move |app| app.submit_review(tab, number, sha2, serde_json::json!({"kind": "approve", "body": body}), sent)));
                         }
-                        if widgets::button(ui, Kind::Default, None, tr!("hosting-request-changes"), 24.0, !pu.busy && !pu.review_text.trim().is_empty()).clicked() {
+                        if widgets::button(ui, Kind::Default, None, tr!("hosting-request-changes"), crate::app::theme::size::CONTROL_SM, !pu.busy && !pu.review_text.trim().is_empty()).clicked() {
                             let body = pu.review_text.clone();
                             let (sha2, sent) = (sha.clone(), Sent::Message(body.clone()));
                             later.push(Box::new(move |app| app.submit_review(tab, number, sha2, serde_json::json!({"kind": "requestChanges", "body": body}), sent)));
@@ -2028,15 +2025,25 @@ impl App {
             pu.inline_drafts.clear();
         }
         if !files.is_empty() {
-            ui.add_space(6.0);
+            ui.add_space(crate::app::theme::space::SM);
             let shown = if pu.review_file.is_empty() { tr!("hosting-choose-a-file").to_owned() } else { pu.review_file.clone() };
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(tr!("hosting-changed-file")).size(12.5).color(c.fg2));
-                egui::ComboBox::from_id_salt(("review_file", tab, number)).selected_text(shown).width(ui.available_width().min(420.0)).show_ui(ui, |ui| {
+                ui.label(egui::RichText::new(tr!("hosting-changed-file")).size(text::SMALL).color(c.fg2));
+                crate::app::widgets::combo(("review_file", tab, number)).selected_text(shown).width(ui.available_width().min(420.0)).show_ui(ui, |ui| {
                     for f in files {
                         let path = f["path"].as_str().unwrap_or("");
-                        let label = if pu.progress.reviewed.contains(path) { format!("✓ {path}") } else { path.to_owned() };
-                        if ui.selectable_label(pu.review_file == path, label).clicked() && pu.review_file != path {
+                        // A reviewed file is marked with a green check, as the review list marks it.
+                        let reviewed = pu.progress.reviewed.contains(path);
+                        let mark = egui::Atom::paint(Vec2::splat(crate::app::theme::size::CHECK), move |ui, args| {
+                            if reviewed {
+                                crate::app::icons::paint(ui, args.rect, Icon::CheckCircle2, crate::app::theme::size::ICON, crate::app::theme::GOOD);
+                            }
+                        });
+                        let row = ui.add(egui::Button::selectable(pu.review_file == path, (mark, path)));
+                        if reviewed {
+                            row.ctx.accesskit_node_builder(row.id, |node| node.set_description(tr!("hosting-file-reviewed")));
+                        }
+                        if row.clicked() && pu.review_file != path {
                             pu.pick_review_line(None);
                             pu.review_file = path.to_owned();
                         }
@@ -2056,7 +2063,7 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 if patch.is_some() {
                     let mut checked = reviewed.contains(&pu.review_file);
-                    if widgets::checkbox(ui, &mut checked, tr!("hosting-reviewed-file"), 12.5).changed() {
+                    if widgets::checkbox(ui, &mut checked, tr!("hosting-reviewed-file"), crate::app::theme::text::SMALL).changed() {
                         if checked { reviewed.insert(pu.review_file.clone()); } else { reviewed.remove(&pu.review_file); }
                         if !comparison.is_empty() && let Some(digest) = selected.and_then(|file| file["patch_digest"].as_str()) {
                             let key = hosting::review_progress_id(comparison, &pu.review_file, digest);
@@ -2079,9 +2086,9 @@ impl App {
                             Some('-') => REMOVED,
                             _ => c.fg,
                         };
-                        let text = egui::RichText::new(format!("{:>5} {}", line.number, line.text)).font(FontId::monospace(11.5)).color(color);
+                        let text = egui::RichText::new(format!("{:>5} {}", line.number, line.text)).font(FontId::monospace(text::CODE)).color(color);
                         let resp = ui.add_enabled(open, egui::Button::selectable(picked, text).frame_when_inactive(false));
-                        let resp = if open { resp.on_hover_text(tr!("hosting-select-this-line-for-an-inline")) } else { resp };
+                        let resp = if open { resp.tip(tr!("hosting-select-this-line-for-an-inline")) } else { resp };
                         if resp.clicked() {
                             pu.pick_review_line(Some(line.clone()));
                         }
@@ -2089,23 +2096,21 @@ impl App {
                             ui.push_id(("inline", i), |ui| {
                                 ui.set_max_width(ui.clip_rect().width().max(80.0));
                                 for cm in thread { review_comment(ui, cm, url, later); }
-                                ui.add_space(5.0);
+                                ui.add_space(crate::app::theme::space::XS);
                             });
                         }
                     }
                     if lines.len() > MAX {
-                        ui.label(egui::RichText::new(tr!("hosting-showing-the-first-1-500-diff")).size(12.0).color(c.fg3));
+                        ui.label(egui::RichText::new(tr!("hosting-showing-the-first-1-500-diff")).size(text::SMALL).color(c.fg3));
                     }
                 });
             });
         }
         if open && let Some(line) = pu.review_line.clone() {
-            ui.add_space(6.0);
-            ui.label(egui::RichText::new(tr!("hosting-comment-on-line", number = line.number, side = line.side)).size(12.5).color(c.fg2));
-            egui::Frame::new().fill(c.field).stroke(Stroke::new(1.0, c.line)).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                ui.add(egui::TextEdit::multiline(&mut pu.inline_text).frame(egui::Frame::NONE).hint_text(tr!("hosting-inline-comment")).desired_rows(2).desired_width(f32::INFINITY));
-            });
-            if widgets::button(ui, Kind::Default, None, tr!("hosting-post-inline-comment"), 24.0, !pu.busy && !pu.inline_text.trim().is_empty()).clicked() {
+            ui.add_space(crate::app::theme::space::SM);
+            ui.label(egui::RichText::new(tr!("hosting-comment-on-line", number = line.number, side = line.side)).size(text::SMALL).color(c.fg2));
+            widgets::text_area(ui, &mut pu.inline_text, tr!("hosting-inline-comment"), ui.available_width(), 2, false);
+            if widgets::button(ui, Kind::Default, None, tr!("hosting-post-inline-comment"), crate::app::theme::size::CONTROL_SM, !pu.busy && !pu.inline_text.trim().is_empty()).clicked() {
                 let body = pu.inline_text.clone();
                 let action = serde_json::json!({"kind": "inline", "path": pu.review_file, "side": line.side, "line": line.number, "body": body, "old_line": line.previous});
                 let (sha2, sent) = (sha.to_owned(), Sent::Inline(body, pu.review_file.clone(), line));
@@ -2346,7 +2351,7 @@ impl App {
         }
         let issue = h.and_then(|h| h.issues.items.iter().find(|i| issue_identity(i) == id)).cloned();
         let w = ui.available_width();
-        let (bar, _) = ui.allocate_exact_size(vec2(w, 32.0), Sense::hover());
+        let (bar, _) = ui.allocate_exact_size(vec2(w, crate::app::theme::size::BAR), Sense::hover());
         ui.painter().rect_filled(bar, CornerRadius::ZERO, c.toolbar.gamma_multiply(0.6));
         ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0, c.black(0.3)));
         icons::paint(ui, Rect::from_min_size(pos2(bar.left() + 12.0, bar.center().y - 7.0), Vec2::splat(14.0)), Icon::CircleDot, 14.0, GOOD);
@@ -2354,7 +2359,7 @@ impl App {
             let key = s(i, "key");
             format!("{} {}", if key.is_empty() { format!("#{}", i["number"].as_u64().unwrap_or(0)) } else { key }, s(i, "title"))
         }).unwrap_or_else(|| tr!("hosting-issue").into());
-        let g = widgets::fit(ui, &label, super::fonts::semibold(13.0), c.white(1.0), w - 110.0);
+        let g = widgets::fit(ui, &label, super::fonts::semibold(text::BODY), c.white(1.0), w - 110.0);
         ui.painter().galley(pos2(bar.left() + 34.0, bar.center().y - g.size().y / 2.0), g, c.white(1.0));
         let mut close = false;
         let mut right = ui.new_child(egui::UiBuilder::new().max_rect(bar.shrink2(vec2(8.0, 0.0))).layout(egui::Layout::right_to_left(egui::Align::Center)));
@@ -2375,10 +2380,10 @@ impl App {
             return;
         }
         let Some(issue) = issue else {
-            ui.add_space(16.0);
+            ui.add_space(crate::app::theme::space::LG);
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
-                ui.label(egui::RichText::new(if h.is_some_and(|h| h.issues.loading) { tr!("hosting-loading") } else { tr!("hosting-this-issue-is-no-longer-open") }).size(13.0).color(c.fg3));
+                ui.add_space(crate::app::theme::space::LG);
+                ui.label(egui::RichText::new(if h.is_some_and(|h| h.issues.loading) { tr!("hosting-loading") } else { tr!("hosting-this-issue-is-no-longer-open") }).size(text::BODY).color(c.fg3));
             });
             return;
         };
@@ -2386,17 +2391,15 @@ impl App {
         let tracker = s(&issue, "tracker");
         let avatar_service = if matches!(tracker.as_str(), "jira" | "jira-server" | "trello" | "azure" | "azure-server") { tracker } else { service.clone() };
         egui::ScrollArea::vertical().id_salt(("issue", tab, id)).auto_shrink([false, false]).show(ui, |ui| {
-            egui::Frame::new().inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+            egui::Frame::new().inner_margin(egui::Margin::same(crate::app::theme::space::LG as i8)).show(ui, |ui| {
                 ui.set_width(w - 32.0);
-                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                ui.spacing_mut().item_spacing = vec2(crate::app::theme::space::SM, crate::app::theme::space::SM);
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(egui::RichText::new(tr!("hosting-opened-by")).size(12.5).color(c.fg2));
+                    ui.label(egui::RichText::new(tr!("hosting-opened-by")).size(text::SMALL).color(c.fg2));
                     widgets::avatar_url(ui, 18.0, &s(&issue, "author"), &s(&issue, "avatar"), &avatar_service);
-                    ui.label(egui::RichText::new(s(&issue, "author")).size(12.5).color(c.white(1.0)));
+                    ui.label(egui::RichText::new(s(&issue, "author")).size(text::SMALL).color(c.white(1.0)));
                     for l in issue["labels"].as_array().cloned().unwrap_or_default() {
-                        egui::Frame::new().fill(super::theme::ACCENT.gamma_multiply(0.2)).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
-                            ui.label(egui::RichText::new(l.as_str().unwrap_or("")).size(11.5).color(c.white(1.0)));
-                        });
+                        widgets::badge(ui, l.as_str().unwrap_or(""), widgets::Tone::Accent);
                     }
                 });
                 if widgets::small(ui, Kind::Primary, tr!("hosting-create-branch-for-this-issue")).clicked() {
@@ -2408,19 +2411,19 @@ impl App {
                     let title = s(&issue, "title");
                     later.push(Box::new(move |app| app.start_agent_for_issue(tab, &number, &title)));
                 }
-                ui.add_space(8.0);
-                egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+                ui.add_space(crate::app::theme::space::SM);
+                egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(egui::Margin::same(crate::app::theme::space::MD as i8)).show(ui, |ui| {
                     ui.set_width(w - 56.0);
                     let body = s(&issue, "body");
                     if body.trim().is_empty() {
-                        ui.label(egui::RichText::new(tr!("hosting-no-description")).size(13.0).color(c.fg3));
+                        ui.label(egui::RichText::new(tr!("hosting-no-description")).size(text::BODY).color(c.fg3));
                     } else if let Some(link) = super::markdown::show(ui, &body, &url) {
                         later.push(Box::new(move |app| app.open_url(&link)));
                     }
                 });
                 if ["github", "gitlab", "bitbucket", "gitea", "forgejo", "codeberg"].contains(&s(&issue, "tracker").as_str()) {
-                    ui.add_space(12.0);
-                    ui.label(egui::RichText::new(tr!("hosting-comments-heading")).font(super::fonts::semibold(12.0)).color(c.fg2));
+                    ui.add_space(crate::app::theme::space::MD);
+                    ui.label(egui::RichText::new(tr!("hosting-comments-heading")).font(super::fonts::semibold(text::SMALL)).color(c.fg2));
                     self.comments_ui(ui, tab, issue["number"].as_u64().unwrap_or(0), true, &url, &avatar_service, later);
                 }
             });
@@ -2838,13 +2841,14 @@ impl App {
                 ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
                 ui.vertical(|ui| {
                     ui.set_width(w);
-                    ui.add_space(24.0);
+                    ui.add_space(crate::app::theme::space::XL);
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::hover());
                         icons::paint(ui, r, Icon::Rocket, 22.0, c.link);
-                        ui.label(egui::RichText::new(tr!("hosting-launchpad")).font(super::fonts::semibold(18.0)).color(c.white(1.0)));
+                        ui.label(egui::RichText::new(tr!("hosting-launchpad")).font(super::fonts::semibold(text::PAGE)).color(c.white(1.0)));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if widgets::link(ui, if loading { tr!("hosting-refreshing") } else { tr!("hosting-refresh") }, 12.5).clicked() {
+                            let tip = if loading { tr!("hosting-refreshing") } else { tr!("hosting-refresh") };
+                            if ui.add_enabled_ui(!loading, |ui| widgets::icon_button(ui, Icon::RotateCcw, crate::app::theme::size::ICON, tip)).inner.clicked() {
                                 refresh = true;
                             }
                             if widgets::small(ui, super::widgets::Kind::Default, tr!("hosting-local-work")).clicked() {
@@ -2852,26 +2856,28 @@ impl App {
                             }
                         });
                     });
-                    ui.add_space(16.0);
+                    ui.add_space(crate::app::theme::space::LG);
                     ui.horizontal_wrapped(|ui| {
-                        for (scope, label) in [(LaunchpadScope::All, tr!("hosting-all")), (LaunchpadScope::PullRequests, tr!("hosting-pull-requests")), (LaunchpadScope::Issues, tr!("hosting-issues"))] {
-                            ui.selectable_value(&mut self.launchpad.scope, scope, label);
+                        let scopes = [(LaunchpadScope::All, tr!("hosting-all")), (LaunchpadScope::PullRequests, tr!("hosting-pull-requests")), (LaunchpadScope::Issues, tr!("hosting-issues"))];
+                        let items: Vec<(Option<crate::app::icons::Icon>, &str)> = scopes.iter().map(|(_, label)| (None, *label)).collect();
+                        let selected = scopes.iter().position(|(scope, _)| *scope == self.launchpad.scope).unwrap_or(0);
+                        ui.spacing_mut().interact_size.y = crate::app::theme::size::CONTROL_SM;
+                        if let Some(i) = crate::app::widgets::segmented(ui, ui.scope_id().with("launchpad_scope"), None, crate::app::theme::size::CONTROL_SM, &items, selected) {
+                            self.launchpad.scope = scopes[i].0;
                         }
                         view_action = self.launchpad_view_menu(ui);
                     });
-                    ui.add_space(6.0);
+                    ui.add_space(crate::app::theme::space::SM);
                     ui.horizontal(|ui| {
-                        let search = egui::TextEdit::singleline(&mut self.launchpad.search)
-                            .hint_text(tr!("hosting-search-title-repository-person-label-or"))
-                            .desired_width((ui.available_width() - 60.0).max(80.0));
-                        ui.add(search);
-                        if !self.launchpad.search.is_empty() && widgets::link(ui, tr!("hosting-clear"), 12.5).clicked() {
+                        let width = (ui.available_width() - crate::app::theme::size::CONTROL - crate::app::theme::space::SM).max(80.0);
+                        widgets::field(ui, &mut self.launchpad.search, tr!("hosting-search-title-repository-person-label-or"), width, crate::app::theme::size::CONTROL, text::BODY);
+                        if !self.launchpad.search.is_empty() && widgets::icon_button(ui, Icon::X, crate::app::theme::size::ICON, tr!("hosting-clear")).clicked() {
                             self.launchpad.search.clear();
                         }
                     });
-                    ui.add_space(6.0);
+                    ui.add_space(crate::app::theme::space::SM);
                     ui.horizontal_wrapped(|ui| {
-                        egui::ComboBox::from_id_salt("launchpad_provider")
+                        crate::app::widgets::combo("launchpad_provider")
                             .selected_text(if self.launchpad.provider.is_empty() { tr!("hosting-all-providers") } else { hosting::label(&self.launchpad.provider) })
                             .show_ui(ui, |ui| {
                                 ui.selectable_value(&mut self.launchpad.provider, String::new(), tr!("hosting-all-providers"));
@@ -2879,7 +2885,7 @@ impl App {
                                     ui.selectable_value(&mut self.launchpad.provider, (*provider).into(), hosting::label(provider));
                                 }
                             });
-                        egui::ComboBox::from_id_salt("launchpad_role")
+                        crate::app::widgets::combo("launchpad_role")
                             .selected_text(match self.launchpad.role.as_str() {
                                 "author" => tr!("hosting-authored-by-me"),
                                 "requested reviewer" => tr!("hosting-review-requested-from-me"),
@@ -2894,7 +2900,7 @@ impl App {
                             let workspace = workspaces.iter().find(|row| row["id"] == self.launchpad.workspace);
                             let label = workspace.and_then(|row| row["name"].as_str()).unwrap_or(tr!("hosting-all-workspaces"));
                             let previous = self.launchpad.workspace.clone();
-                            egui::ComboBox::from_id_salt("launchpad_workspace").selected_text(label).show_ui(ui, |ui| {
+                            crate::app::widgets::combo("launchpad_workspace").selected_text(label).show_ui(ui, |ui| {
                                 ui.selectable_value(&mut self.launchpad.workspace, String::new(), tr!("hosting-all-workspaces"));
                                 for record in &workspaces {
                                     ui.selectable_value(&mut self.launchpad.workspace, s(record, "id"), s(record, "name"));
@@ -2910,14 +2916,14 @@ impl App {
                             LaunchpadGroup::Reviewer => tr!("hosting-by-reviewer"),
                             LaunchpadGroup::Flat => tr!("hosting-flat-list"),
                         };
-                        egui::ComboBox::from_id_salt("launchpad_group").selected_text(group).show_ui(ui, |ui| {
+                        crate::app::widgets::combo("launchpad_group").selected_text(group).show_ui(ui, |ui| {
                             ui.selectable_value(&mut self.launchpad.group, LaunchpadGroup::Attention, tr!("hosting-by-attention"));
                             ui.selectable_value(&mut self.launchpad.group, LaunchpadGroup::Repository, tr!("hosting-by-repository"));
                             ui.selectable_value(&mut self.launchpad.group, LaunchpadGroup::Reviewer, tr!("hosting-by-reviewer"));
                             ui.selectable_value(&mut self.launchpad.group, LaunchpadGroup::Flat, tr!("hosting-flat-list"));
                         });
                         let density = if self.launchpad.density == LaunchpadDensity::Compact { tr!("hosting-compact") } else { tr!("hosting-comfortable") };
-                        egui::ComboBox::from_id_salt("launchpad_density").selected_text(density).show_ui(ui, |ui| {
+                        crate::app::widgets::combo("launchpad_density").selected_text(density).show_ui(ui, |ui| {
                             ui.selectable_value(&mut self.launchpad.density, LaunchpadDensity::Comfortable, tr!("hosting-comfortable"));
                             ui.selectable_value(&mut self.launchpad.density, LaunchpadDensity::Compact, tr!("hosting-compact"));
                         });
@@ -2961,7 +2967,7 @@ impl App {
                         issues.iter().filter(|row| snoozed(row)).count(),
                     );
                     if snoozed_count > 0 || self.launchpad.show_snoozed {
-                        ui.add_space(4.0);
+                        ui.add_space(crate::app::theme::space::XS);
                         let label = if self.launchpad.show_snoozed { tr!("hosting-back-to-active").to_owned() } else { tr!("hosting-snoozed", count = snoozed_count) };
                         if widgets::small(ui, Kind::Default, &label).clicked() {
                             self.launchpad.show_snoozed = !self.launchpad.show_snoozed;
@@ -2972,75 +2978,75 @@ impl App {
                     if let Some(Loaded::Ready(result)) = &self.launchpad.workspace_remotes
                         && !self.launchpad.workspace.is_empty() && !result.errors.is_empty()
                     {
-                        ui.label(egui::RichText::new(tr!("hosting-some-workspace-repositories-could-not-be")).size(12.0).color(super::theme::WARN))
+                        ui.label(egui::RichText::new(tr!("hosting-some-workspace-repositories-could-not-be")).size(text::SMALL).color(super::theme::WARN))
                             .tip(result.errors.join("\n"));
                     } else if !self.launchpad.workspace.is_empty() && workspace.is_none() {
                         if let Some(Loaded::Failed(error)) = &self.launchpad.workspace_remotes {
-                            ui.label(egui::RichText::new(tr!("hosting-could-not-read-this-workspace-refresh")).size(12.0).color(super::theme::WARN)).tip(error);
+                            ui.label(egui::RichText::new(tr!("hosting-could-not-read-this-workspace-refresh")).size(text::SMALL).color(super::theme::WARN)).tip(error);
                         } else {
-                            ui.label(egui::RichText::new(tr!("hosting-matching-workspace-repositories")).size(12.0).color(c.fg3));
+                            ui.label(egui::RichText::new(tr!("hosting-matching-workspace-repositories")).size(text::SMALL).color(c.fg3));
                         }
                     }
                     if !connected.is_empty() {
-                        ui.label(egui::RichText::new(tr!("hosting-loaded-results-shown", shown = count(prs.len(), issues.len()), total = loaded_total)).size(12.0).color(c.fg3));
+                        ui.label(egui::RichText::new(tr!("hosting-loaded-results-shown", shown = count(prs.len(), issues.len()), total = loaded_total)).size(text::SMALL).color(c.fg3));
                     }
                     let disconnected = statuses.is_some() && connected.is_empty() && problems.is_empty();
                     if disconnected {
-                        egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+                        egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(egui::Margin::same(crate::app::theme::space::LG as i8)).show(ui, |ui| {
                             ui.horizontal_wrapped(|ui| {
-                                ui.label(egui::RichText::new(tr!("hosting-connect-a-hosting-or-issue-tracking")).size(13.0).color(c.fg2));
-                                if widgets::link(ui, tr!("hosting-open-accounts"), 13.0).clicked() {
+                                ui.label(egui::RichText::new(tr!("hosting-connect-a-hosting-or-issue-tracking")).size(text::BODY).color(c.fg2));
+                                if widgets::link(ui, tr!("hosting-open-accounts"), crate::app::theme::text::BODY).clicked() {
                                     open = Some(LaunchpadOpen::Accounts);
                                 }
                             });
                         });
-                        ui.add_space(16.0);
+                        ui.add_space(crate::app::theme::space::LG);
                     }
                     for problem in &problems {
                         let service = problem.service;
                         let busy = self.launchpad.checking_connections || self.launchpad.checking_provider.contains(service)
                             || self.launchpad.pages.get(service).is_some_and(|page| page.loading);
-                        ui.add_space(7.0);
-                        egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.10))).corner_radius(CornerRadius::same(4))
+                        ui.add_space(crate::app::theme::space::SM);
+                        egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.10))).corner_radius(CornerRadius::same(crate::app::theme::radius::LG))
                             .inner_margin(egui::Margin::same(10)).show(ui, |ui| {
                                 ui.set_min_width(ui.available_width());
                                 ui.horizontal_wrapped(|ui| {
-                                    ui.label(egui::RichText::new(hosting::label(service)).strong().size(13.0));
-                                    ui.label(egui::RichText::new(problem.heading()).size(12.0).color(super::theme::WARN));
+                                    ui.label(egui::RichText::new(hosting::label(service)).font(crate::app::fonts::semibold(text::BODY)));
+                                    ui.label(egui::RichText::new(problem.heading()).size(text::SMALL).color(super::theme::WARN));
                                 });
-                                ui.add(egui::Label::new(egui::RichText::new(&problem.error).size(12.0).color(c.fg2)).wrap());
+                                ui.add(egui::Label::new(egui::RichText::new(&problem.error).size(text::SMALL).color(c.fg2)).wrap());
                                 ui.horizontal_wrapped(|ui| {
                                     if widgets::button_labeled(ui, Kind::Default, None, if busy { tr!("hosting-retrying") } else { tr!("hosting-retry") },
-                                        &tr!("hosting-retry-2", service = hosting::label(service)), 24.0, !busy).clicked()
+                                        &tr!("hosting-retry-2", service = hosting::label(service)), crate::app::theme::size::CONTROL_SM, !busy).clicked()
                                     {
                                         retry_provider = Some((service, problem.connection));
                                     }
-                                    if problem.access_issue() && widgets::link(ui, tr!("hosting-account-settings"), 12.5).clicked() {
+                                    if problem.access_issue() && widgets::link(ui, tr!("hosting-account-settings"), crate::app::theme::text::SMALL).clicked() {
                                         open = Some(LaunchpadOpen::ProviderAccount(service));
                                     }
                                 });
                             });
                     }
                     let list = |ui: &mut Ui, title: &str, rows: &[&Value], issue: bool, open: &mut Option<LaunchpadOpen>| {
-                        ui.add_space(12.0);
-                        ui.label(egui::RichText::new(format!("{title} ({})", rows.len())).font(super::fonts::semibold(12.0)).color(c.fg2));
-                        ui.add_space(4.0);
-                        egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.08))).corner_radius(CornerRadius::same(4)).show(ui, |ui| {
+                        ui.add_space(crate::app::theme::space::MD);
+                        ui.label(egui::RichText::new(format!("{title} ({})", rows.len())).font(super::fonts::semibold(text::SMALL)).color(c.fg2));
+                        ui.add_space(crate::app::theme::space::XS);
+                        egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.08))).corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).show(ui, |ui| {
                             ui.set_width(w);
                             ui.spacing_mut().item_spacing = Vec2::ZERO;
                             if rows.is_empty() {
-                                ui.add_space(10.0);
+                                ui.add_space(crate::app::theme::space::SM);
                                 ui.horizontal(|ui| {
-                                    ui.add_space(12.0);
+                                    ui.add_space(crate::app::theme::space::MD);
                                     let empty = if self.launchpad.show_snoozed { tr!("hosting-no-snoozed-items-match-this-view") }
                                         else if loading { tr!("hosting-loading-results") }
                                         else if filtered { tr!("hosting-no-loaded-results-match-these-filters") }
                                         else if !problems.is_empty() { tr!("hosting-some-connected-services-could-not-return") }
                                         else if issue { tr!("hosting-no-open-issues-assigned-to-you") }
                                         else { tr!("hosting-nothing-needs-you-right-now") };
-                                    ui.label(egui::RichText::new(empty).size(12.5).color(c.fg3));
+                                    ui.label(egui::RichText::new(empty).size(text::SMALL).color(c.fg3));
                                 });
-                                ui.add_space(10.0);
+                                ui.add_space(crate::app::theme::space::SM);
                             }
                             for row in rows {
                                 let url = s(row, "url");
@@ -3089,7 +3095,7 @@ impl App {
                                 let key = s(row, "key");
                                 let num = if issue && !key.is_empty() { key } else { format!("#{}", row["number"].as_u64().unwrap_or(0)) };
                                 let (age, color) = iso_age(&s(row, "updated"));
-                                let age = ui.painter().layout_no_wrap(age, FontId::proportional(11.5), color);
+                                let age = ui.painter().layout_no_wrap(age, FontId::proportional(text::CAPTION), color);
                                 let title = s(row, "title");
                                 let meta = format!("{}  {num}", s(row, "repo"));
                                 let left = r.left() + 34.0;
@@ -3106,19 +3112,26 @@ impl App {
                                 let mut badge_left = age_x;
                                 let mut opened_check = false;
                                 if !issue {
-                                    let caption = widgets::fit(ui, checks, FontId::proportional(11.0), check_tone,
+                                    // A badge in the checks' status colour; it opens the checks when they have a page.
+                                    let caption = widgets::fit(ui, checks, super::fonts::semibold(text::MICRO), check_tone,
                                         (age_x - left - 20.0).clamp(0.0, 116.0));
-                                    let size = vec2(caption.size().x + 12.0, 18.0);
-                                    let badge = Rect::from_min_size(pos2(age_x - 10.0 - size.x, meta_y - 9.0), size);
+                                    let size = vec2(caption.size().x + 2.0 * crate::app::theme::space::CHIP.x, 16.0);
+                                    let badge = Rect::from_min_size(pos2(age_x - 10.0 - size.x, meta_y - size.y / 2.0), size);
                                     if badge.left() >= left {
                                         badge_left = badge.left();
-                                        let badge_resp = ui.interact(badge, resp.id.with("checks"),
-                                            if check_url.is_some() { Sense::click() } else { Sense::hover() });
-                                        let fill = if badge_resp.hovered() && check_url.is_some() { 0.24 } else { 0.12 };
-                                        ui.painter().rect_filled(badge, CornerRadius::same(4), check_tone.gamma_multiply(fill));
+                                        let corner = CornerRadius::same(crate::app::theme::radius::pill(size.y));
+                                        let badge_resp = if check_url.is_some() {
+                                            widgets::clickable(ui, badge, resp.id.with("checks"), egui::Role::Link, checks, corner)
+                                        } else {
+                                            let r = ui.interact(badge, resp.id.with("checks"), Sense::hover());
+                                            r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, checks));
+                                            r
+                                        };
+                                        widgets::paint_badge_frame(ui.painter(), badge, check_tone, false);
+                                        if badge_resp.hovered() && check_url.is_some() {
+                                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                                        }
                                         ui.painter().galley(badge.center() - caption.size() / 2.0, caption, check_tone);
-                                        badge_resp.widget_info(|| egui::WidgetInfo::labeled(
-                                            if check_url.is_some() { egui::Role::Button } else { egui::Role::Label }, true, checks));
                                         let badge_resp = badge_resp.tip(if check_url.is_some() { tr!("hosting-open-check-details", checks = checks) } else { checks.to_owned() });
                                         if let Some(url) = check_url.filter(|_| badge_resp.clicked()) {
                                             *open = Some(LaunchpadOpen::Browser(url.to_owned()));
@@ -3127,17 +3140,17 @@ impl App {
                                     }
                                 }
                                 let meta_width = if compact { badge_left - left - 12.0 } else { 176.0 };
-                                let meta = widgets::fit(ui, &meta, FontId::proportional(11.5), c.fg3, meta_width.max(0.0));
+                                let meta = widgets::fit(ui, &meta, FontId::proportional(text::CAPTION), c.fg3, meta_width.max(0.0));
                                 let mut title_right = age_x - 12.0;
                                 if !compact && !issue {
                                     title_right = badge_left - 12.0;
-                                    let author = widgets::fit(ui, &s(row, "author"), FontId::proportional(11.5), c.fg2, 110.0);
+                                    let author = widgets::fit(ui, &s(row, "author"), FontId::proportional(text::CAPTION), c.fg2, 110.0);
                                     title_right -= author.size().x;
                                     ui.painter().galley(pos2(title_right, text_y - author.size().y / 2.0), author, c.fg2);
                                     title_right -= 12.0;
                                 }
                                 let title_x = if compact { left } else { left + meta_width + 12.0 };
-                                let tg = widgets::fit(ui, &title, FontId::proportional(13.0), c.white(0.9), (title_right - title_x).max(0.0));
+                                let tg = widgets::fit(ui, &title, FontId::proportional(text::BODY), c.white(0.9), (title_right - title_x).max(0.0));
                                 ui.painter().galley(pos2(title_x, text_y - tg.size().y / 2.0), tg, c.white(0.9));
                                 ui.painter().galley(pos2(left, meta_y - meta.size().y / 2.0), meta, c.fg3);
                                 ui.painter().galley(pos2(age_x, meta_y - age.size().y / 2.0), age, color);
@@ -3151,7 +3164,7 @@ impl App {
                                     let menu = ui.interact(menu_rect, resp.id.with("actions"), Sense::click()).tip(menu_label);
                                     menu.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, menu_label));
                                     if menu.hovered() {
-                                        ui.painter().rect_filled(menu_rect, CornerRadius::same(4), c.white(0.08));
+                                        ui.painter().rect_filled(menu_rect, CornerRadius::same(crate::app::theme::radius::SM), c.white(0.08));
                                     }
                                     icons::paint(ui, menu_rect, Icon::EllipsisVertical, 15.0, c.fg2);
                                     opened_menu = menu.clicked();
@@ -3256,20 +3269,20 @@ impl App {
                         }
                     }
                     if loading {
-                        ui.add_space(12.0);
+                        ui.add_space(crate::app::theme::space::MD);
                         let label = if statuses.is_none() { tr!("hosting-checking-account-connections") } else { tr!("hosting-loading-results-from-connected-services") };
-                        ui.label(egui::RichText::new(label).size(13.0).color(c.fg3));
+                        ui.label(egui::RichText::new(label).size(text::BODY).color(c.fg3));
                     }
                     if self.launchpad.opening_pr.is_some() {
-                        ui.label(egui::RichText::new(tr!("hosting-looking-for-a-matching-repository")).size(12.0).color(c.fg3));
+                        ui.label(egui::RichText::new(tr!("hosting-looking-for-a-matching-repository")).size(text::SMALL).color(c.fg3));
                     }
                     if has_more {
-                        ui.add_space(12.0);
-                        if widgets::link(ui, tr!("hosting-load-more-results"), 13.0).clicked() {
+                        ui.add_space(crate::app::theme::space::MD);
+                        if widgets::button(ui, widgets::Kind::Default, None, tr!("hosting-load-more-results"), crate::app::theme::size::CONTROL, true).clicked() {
                             more = true;
                         }
                     }
-                    ui.add_space(24.0);
+                    ui.add_space(crate::app::theme::space::XL);
                 });
             });
         });

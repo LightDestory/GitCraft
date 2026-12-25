@@ -38,7 +38,6 @@ graph-reset-column-widths = स्तम्भ चौड़ाई रीसे�
 graph-reset-columns-to-default-layout = स्तम्भों को डिफ़ॉल्ट खाका में रीसेट करें
 graph-reset-columns-to-compact-layout = स्तम्भों को कॉम्पैक्ट खाका में रीसेट करें
 graph-customize-this-repository = इस भंडार को मनपसंद बनाएँ
-graph-smart-branch-visibility = ✓ स्मार्ट शाखा दृश्यता
 graph-smart-branch-visibility-2 = स्मार्ट शाखा दृश्यता
 graph-save-current-layout = वर्तमान खाका सहेजें…
 graph-use-profile-defaults = प्रोफ़ाइल डिफ़ॉल्ट इस्तेमाल करें

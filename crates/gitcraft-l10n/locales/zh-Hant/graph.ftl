@@ -41,7 +41,6 @@ graph-reset-column-widths = 重設欄寬
 graph-reset-columns-to-default-layout = 將欄重設為預設版面配置
 graph-reset-columns-to-compact-layout = 將欄重設為精簡版面配置
 graph-customize-this-repository = 自訂此儲存庫
-graph-smart-branch-visibility = ✓ 智慧分支可見性
 graph-smart-branch-visibility-2 = 智慧分支可見性
 graph-save-current-layout = 儲存目前版面配置…
 graph-use-profile-defaults = 使用個人資料預設設定

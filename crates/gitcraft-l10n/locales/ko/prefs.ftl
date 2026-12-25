@@ -401,7 +401,6 @@ prefs-default-profile = 기본 프로필
 prefs-author-email = 작성자 이메일
 prefs-author-name = 작성자 이름
 prefs-profile-name = 프로필 이름 ▴
-prefs-current-profile-marker = 현재
 prefs-edit-profile = 프로필 편집
 prefs-switch-to-this-profile = 이 프로필로 전환
 prefs-delete-profile = 프로필 삭제

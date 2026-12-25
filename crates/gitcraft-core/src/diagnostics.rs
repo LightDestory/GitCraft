@@ -63,16 +63,60 @@ pub fn record_failure(command: &str, output: &str) {
     write(&format!("Git {verb}: {cause}"));
 }
 
-pub fn report(version: &str) -> String {
+/// Where the Git that GitCraft runs comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GitSource {
+    /// `git` found on the system PATH.
+    Path,
+    /// The executable chosen in Preferences.
+    Configured,
+}
+
+impl GitSource {
+    /// The source in the English diagnostics report.
+    pub fn report_label(self) -> &'static str {
+        match self {
+            GitSource::Path => "System PATH",
+            GitSource::Configured => "Configured executable in Preferences",
+        }
+    }
+}
+
+pub type GitVersion = (Option<String>, GitSource);
+
+/// The version line of the Git GitCraft runs ("git version 2.47.1"), or None, and where that
+/// Git comes from. It runs Git for up to five seconds, so call it away from the window.
+pub fn git_version() -> GitVersion {
     let program = crate::prefs::git_program();
     let cwd = crate::paths::state_dir();
     let output = crate::read_jobs::run_bounded(crate::git::git_command(
         cwd.parent().filter(|path| path.is_dir()).unwrap_or_else(|| Path::new(".")), &["--version"],
     ), None, Duration::from_secs(5), "Git version check timed out.");
-    let version_line = output.stdout.lines().next().filter(|line| line.starts_with("git version ")
-        && line.len() < 80 && line.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b' ' | b'.' | b'-' | b'+')))
-        .unwrap_or("Unavailable");
-    let source = if program == "git" { "System PATH" } else { "Configured executable in Preferences" };
+    let source = if program == "git" { GitSource::Path } else { GitSource::Configured };
+    (version_line(&output.stdout).map(str::to_owned), source)
+}
+
+/// The first line of `git --version` output when it looks like one, so nothing else reaches a report.
+fn version_line(stdout: &str) -> Option<&str> {
+    let line = stdout.lines().next().filter(|line| line.len() < 80)?;
+    let version = line.strip_prefix("git version ")?;
+    // Apple adds a parenthesized build number. Only allow that specific suffix.
+    let number = if let Some((number, suffix)) = version.split_once(" (Apple Git-") {
+        let build = suffix.strip_suffix(')')?;
+        if build.is_empty() || !build.bytes().all(|b| b.is_ascii_digit()) { return None; }
+        number
+    } else {
+        version
+    };
+    (number.starts_with(|c: char| c.is_ascii_digit())
+        && number.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'+'))).then_some(line)
+}
+
+pub fn report(version: &str) -> String {
+    let cwd = crate::paths::state_dir();
+    let (version_line, source) = git_version();
+    let version_line = version_line.as_deref().unwrap_or("Unavailable");
+    let source = source.report_label();
     let recent = [PREVIOUS, FILE].into_iter().filter_map(|file| {
         let path = cwd.join(file);
         let metadata = path.symlink_metadata().ok()?;
@@ -83,4 +127,18 @@ pub fn report(version: &str) -> String {
     let events = if lines.is_empty() { "No recent entries.".into() } else { lines.join("\n") };
     format!("GitCraft {version}\nPlatform: {} ({})\nGit: {version_line}\nGit executable source: {source}\nRecent diagnostic entries (newest first)\n{events}",
         std::env::consts::OS, std::env::consts::ARCH)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_a_git_version_line_reaches_the_report() {
+        assert_eq!(super::version_line("git version 2.47.1.windows.1\n"), Some("git version 2.47.1.windows.1"));
+        let apple = "git version 2.39.5 (Apple Git-154)";
+        assert_eq!(super::version_line(apple), Some(apple));
+        assert_eq!(super::version_line("git version 2.39.5 (Apple Git-extra)"), None);
+        assert_eq!(super::version_line("git version 2.39.5 extra text"), None);
+        assert_eq!(super::version_line("fatal: not a git command\n"), None);
+        assert_eq!(super::version_line(""), None);
+    }
 }

@@ -1,0 +1,1 @@
+Actions such as Refresh, Retry, Load more, Clear, Select all, Cancel, Stop AI, Resume and Update now are now buttons instead of link-styled text, so they look like the actions they are and can be reached with the keyboard.

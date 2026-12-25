@@ -103,3 +103,4 @@ agents-no-match = No match
 agents-previous-match-shift-enter = Previous match (Shift+Enter)
 agents-next-match-enter = Next match (Enter)
 agents-close-terminal-search-esc = Close terminal search (Esc)
+agents-detached-head = (detached HEAD)

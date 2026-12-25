@@ -1,0 +1,1 @@
+The interface has a refreshed look closer to current macOS and Windows 11 apps: more neutral layered surfaces, rounder controls with a faint edge, solid accent primary buttons and checkboxes, a chevron on drop-down menus, inset rounded highlights in sidebars and the command palette, and a visible keyboard focus ring.

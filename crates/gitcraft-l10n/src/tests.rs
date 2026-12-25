@@ -413,10 +413,29 @@ fn every_catalog_formats_with_the_arguments_supplied_by_the_app() {
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
+// Only tests that change the process-wide language need to run one at a time.
+// Restore it before releasing the lock, including during panic unwinding.
+struct LanguageGuard { before: Language, _lock: std::sync::MutexGuard<'static, ()> }
+
+impl LanguageGuard {
+    fn acquire() -> Self {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        Self { before: language(), _lock: guard }
+    }
+}
+
+impl Drop for LanguageGuard {
+    fn drop(&mut self) {
+        set_language(self.before);
+    }
+}
+
 #[test]
 fn a_missing_translation_shows_english_and_pseudo_marks_every_message() {
     let english = english();
-    let before = language();
+    let guard = LanguageGuard::acquire();
+    let before = guard.before;
     set_language(Language::Pseudo);
     let mut unmarked = Vec::new();
     for id in english.keys().filter(|id| english[*id].variables.all.is_empty()).take(200) {
@@ -571,7 +590,7 @@ fn file_counts_use_the_selected_languages_plural_rules() {
 
 #[test]
 fn mentions_finds_a_message_whatever_its_values() {
-    let before = language();
+    let _guard = LanguageGuard::acquire();
     for language in Language::OFFERED.iter().copied().chain([Language::Pseudo]) {
         set_language(language);
         let made = crate::tr!("core-system-file-mode-changed", old = "100644", new = "100755");
@@ -594,7 +613,6 @@ fn mentions_finds_a_message_whatever_its_values() {
         assert!(crate::is_message!(plain, "core-git-choose-how-to-handle-your-uncommitted"));
         assert!(!crate::is_message!(&format!("remote: {plain}"), "core-git-choose-how-to-handle-your-uncommitted"));
     }
-    set_language(before);
 }
 
 /// How much of each language is translated. Always passes; run it with `--nocapture` to see.

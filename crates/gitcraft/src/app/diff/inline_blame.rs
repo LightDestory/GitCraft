@@ -6,6 +6,7 @@ use std::{
     path::Path,
     sync::{Arc, mpsc},
 };
+use crate::app::theme::text;
 
 #[derive(Default)]
 pub struct InlineBlame {
@@ -121,7 +122,7 @@ pub(super) fn paint(ui: &Ui, painter: &egui::Painter, label: &str, right: f32, y
         return;
     }
     let color = p().fg3;
-    let g = widgets::fit(ui, label, FontId::proportional(11.0), color, room);
+    let g = widgets::fit(ui, label, FontId::proportional(text::CAPTION), color, room);
     painter.galley(egui::pos2(x, y - g.size().y / 2.0), g, color);
 }
 

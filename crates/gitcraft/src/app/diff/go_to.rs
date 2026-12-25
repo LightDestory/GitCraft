@@ -52,13 +52,11 @@ impl GoToLine {
         }
         let mut target = None;
         ui.horizontal(|ui| {
-            ui.add_space(8.0);
-            let response = ui.add(
-                egui::TextEdit::singleline(&mut self.query)
-                    .char_limit(24)
-                    .desired_width(180.0)
-                    .hint_text(tr!("diff-go-to-line-hint", lines = lines)),
-            );
+            ui.add_space(crate::app::theme::space::SM);
+            let response = crate::app::widgets::field_with_id(ui, ui.scope_id().with("go_to_line"), &mut self.query, &tr!("diff-go-to-line-hint", lines = lines), 180.0, crate::app::theme::size::CONTROL_SM, crate::app::theme::text::SMALL);
+            if let Some((at, _)) = self.query.char_indices().nth(24) {
+                self.query.truncate(at);
+            }
             if std::mem::take(&mut self.focus) {
                 response.request_focus();
             }

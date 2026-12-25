@@ -194,6 +194,9 @@ hosting-open-the-pull-request-s-destination = Open the pull request’s destinat
 hosting-launchpad = Launchpad
 hosting-refresh = Refresh
 hosting-refreshing = Refreshing…
+hosting-refresh-pull-requests = Refresh pull requests
+hosting-refresh-merge-requests = Refresh merge requests
+hosting-refresh-issues = Refresh issues
 hosting-local-work = Local Work
 hosting-all = All
 hosting-issues = Issues
@@ -270,6 +273,8 @@ hosting-is-in-draft = { $repository }#{ $number } is in draft
 hosting-no-pull-requests = No Pull Requests
 
 hosting-reviewed-file = Mark as reviewed
+# The screen-reader description of a file already reviewed, in the changed-file list of a review.
+hosting-file-reviewed = Reviewed
 hosting-saved-review-count =
     { $total ->
         [one] Reviewed { $reviewed } of { $total } loaded file in this profile

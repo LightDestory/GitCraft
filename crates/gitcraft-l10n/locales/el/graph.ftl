@@ -38,7 +38,6 @@ graph-reset-column-widths = Επαναφορά πλατών στηλών
 graph-reset-columns-to-default-layout = Επαναφορά στηλών στην προεπιλεγμένη διάταξη
 graph-reset-columns-to-compact-layout = Επαναφορά στη συμπιεσμένη διάταξη
 graph-customize-this-repository = Προσαρμογή αυτού του αποθετηρίου
-graph-smart-branch-visibility = ✓ Έξυπνη ορατότητα υποκαταστήματος
 graph-smart-branch-visibility-2 = Έξυπνη ορατότητα υποκαταστήματος
 graph-save-current-layout = Αποθήκευση τρέχουσας διάταξης…
 graph-use-profile-defaults = Χρήση προεπιλεγμένων προφίλ

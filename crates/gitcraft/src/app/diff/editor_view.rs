@@ -1836,7 +1836,7 @@ mod editor_tests {
         };
         let id = editor_id(draft.editor);
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: true,
             hard_tabs: false,
@@ -1941,7 +1941,7 @@ mod editor_tests {
         assert!(text.len() > super::VIRTUAL_PREVIEW_THRESHOLD);
         let mut draft = DiffUi::default();
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: false,
             hard_tabs: false,
@@ -2049,7 +2049,7 @@ mod editor_tests {
         });
         let id = egui::Id::unique("large_split");
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: false,
             hard_tabs: false,
@@ -2215,7 +2215,7 @@ mod editor_tests {
         let id = editor_id(draft.editor);
         let base = "let test = test;\r\n";
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: true,
             hard_tabs: false,
@@ -2348,7 +2348,7 @@ mod editor_tests {
         let id = editor_id(draft.editor);
         let base: String = (1..=200).map(|n| format!("line {n}\n")).collect();
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: false, hard_tabs: false,
             syntax: false,
@@ -2462,7 +2462,7 @@ mod editor_tests {
             let id = editor_id(draft.editor);
             let base = "fn f() {\n    call(first, second);\n}\n";
             let prefs = EditorPrefs {
-                font: egui::FontId::monospace(12.0),
+                font: egui::FontId::monospace(crate::app::theme::text::CODE),
                 tab: 4,
                 crlf: false,
                 hard_tabs: false,
@@ -2574,7 +2574,7 @@ mod editor_tests {
             ..Default::default()
         };
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: false,
             hard_tabs: false,
@@ -2652,7 +2652,7 @@ mod editor_tests {
         let id = editor_id(draft.editor);
         let base = "café a\u{200b}b 👩🏽‍💻\r\n";
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: true,
             hard_tabs: false,
@@ -2726,7 +2726,7 @@ mod editor_tests {
         let text = "café 👩🏽‍💻 in a large read-only file.\r\n".repeat(14_000);
         assert!(text.len() > super::VIRTUAL_PREVIEW_THRESHOLD);
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: true,
             hard_tabs: false,
@@ -2812,7 +2812,7 @@ mod editor_tests {
         };
         let id = editor_id(draft.editor).with("folded");
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: true,
             hard_tabs: false,
@@ -2882,7 +2882,7 @@ fn headless_minimap_shows_beside_the_editor_and_drags_the_text() {
     let map_id = editor_id(draft.editor).with("minimap");
     let run = |draft: &mut DiffUi, minimap: bool, events: Vec<Event>| {
         let prefs = EditorPrefs {
-            font: egui::FontId::monospace(12.0),
+            font: egui::FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             crlf: false,
             hard_tabs: false,
@@ -2970,7 +2970,7 @@ fn headless_independent_split_panes_search_only_added_lines() {
     draft.find.show();
     let id = egui::Id::unique("small_split");
     let prefs = EditorPrefs {
-        font: egui::FontId::monospace(12.0),
+        font: egui::FontId::monospace(crate::app::theme::text::CODE),
         tab: 4,
         crlf: false,
         hard_tabs: false,
@@ -3034,7 +3034,7 @@ fn headless_split_view_has_no_minimap_even_when_its_rows_are_aligned() {
     let mut draft = DiffUi::default();
     let id = egui::Id::unique("small_split");
     let prefs = EditorPrefs {
-        font: egui::FontId::monospace(12.0),
+        font: egui::FontId::monospace(crate::app::theme::text::CODE),
         tab: 4,
         crlf: false,
         hard_tabs: false,
@@ -3095,7 +3095,7 @@ fn headless_rectangle_paints_each_range_without_a_linear_highlight() {
     let mut draft = DiffUi::default();
     let id = editor_id(draft.editor);
     let prefs = EditorPrefs {
-        font: egui::FontId::monospace(12.0), tab: 4, crlf: false, syntax: true, numbers: true,
+        font: egui::FontId::monospace(crate::app::theme::text::CODE), tab: 4, crlf: false, syntax: true, numbers: true,
         hard_tabs: false, guides: false, whitespace: Default::default(), sticky: false, minimap: false,
     };
     let linear = egui::Color32::from_rgb(17, 222, 137);
@@ -3145,7 +3145,7 @@ fn headless_ctrl_click_on_a_web_address_follows_it() {
     let mut draft = DiffUi::default();
     let id = editor_id(draft.editor);
     let prefs = EditorPrefs {
-        font: egui::FontId::monospace(12.0),
+        font: egui::FontId::monospace(crate::app::theme::text::CODE),
         tab: 4,
         crlf: false,
         syntax: true,
@@ -3216,7 +3216,7 @@ fn headless_sticky_lines_name_the_blocks_above_and_go_to_them() {
     let text = format!("mod outer {{\n    fn inner() {{\n{body}    }}\n}}\n");
     let mut draft = DiffUi::default();
     let id = editor_id(draft.editor);
-    let font = egui::FontId::monospace(12.0);
+    let font = egui::FontId::monospace(crate::app::theme::text::CODE);
     let height = editor_line_height(&font);
     let run = |draft: &mut DiffUi, sticky: bool, scroll: Option<f32>, events: Vec<Event>| {
         let prefs = EditorPrefs { font: font.clone(), tab: 4, crlf: false, syntax: false, numbers: true, hard_tabs: false, guides: false, whitespace: Default::default(), minimap: false, sticky };

@@ -159,7 +159,6 @@ app-edit = Düzenle
 app-view = Görünüm
 app-help = Yardım
 app-diagnostics-copied = Tanılama kopyalandı
-app-version-stage-6 = { $version } · Stage 6
 app-a-graphical-git-client-built-with = Rust ile inşa edilmiş bir grafiksel Git istemcisi. Her eylem gerçek Git komut satırını çalıştırıyor.
 app-could-not-save-preferences = Seçenekleri kaydedilemedi: { $error }
 app-rebased = { $branch } yeniden tabanlandı

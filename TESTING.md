@@ -69,7 +69,7 @@ The app is in [crates/gitcraft](crates/gitcraft), its back end in [crates/gitcra
 
 Use a disposable local repository with sample history, an edited file and no private data. The example runs the real interface with in-memory preferences. Input can edit files or trigger Git operations. Review scripts before running them. Automatic graph pull request lookups, avatars and auto-fetch are disabled for this run. A script can still explicitly start network operations.
 
-Screenshots capture the display and never save editor text. Save changes during replay if needed. Unsaved edits block switching file presets and cause a nonzero exit at shutdown. Pass `--discard-edits` immediately after the output directory to explicitly allow losing temporary edits at exit.
+Screenshots capture the display and never save editor text. Save changes during replay if needed. Unsaved edits block switching file presets and cause a nonzero exit at shutdown. Pass `--discard-edits` immediately after the output directory to explicitly allow losing temporary edits at exit. Pass `--theme light` (or `dark-hc`, `light-hc`) after that to capture another theme; the default is `dark`.
 
 ```sh
 cargo run --locked --example ui_shot -- ./demo ./pictures shot view:palette type:open wait:150 shot key:Escape view:split wait:500 shot
@@ -77,7 +77,7 @@ cargo run --locked --example ui_shot -- ./demo ./pictures shot view:palette type
 
 Each `shot` writes a new 1440 by 900 PNG in the output directory, starting with `shot-001.png`. Use a fresh directory each run. To refresh the README, inspect the first image and copy it to `docs/images/gitcraft-desktop.png`. For the README comparison, use `view:split wait:500 shot` on a changed file and save the result as `docs/images/gitcraft-split.png`. For `docs/images/gitcraft-blame.png`, ensure the first unstaged change is a tracked text file with committed lines, then use `view:file wait:500 shot` and locate **Inline Blame** in the capture. Replay the script with a click on that button followed by `wait:500 shot`. Check the final capture for annotations before copying it; if they are missing, increase the post-click wait and try again. Check all three images for private data. The CPU renderer draws egui meshes and skips native window decorations. Font rendering can differ from a GPU capture.
 
-- Use `click:100,80` or `rclick:100,80` in screenshot pixels from the top left, even after zooming.
+- Use `click:100,80` or `rclick:100,80` in screenshot pixels from the top left, even after zooming. Use `move:100,80` to move the pointer without clicking, for example to capture a hover state.
 - Use `key:Escape`, `key:Cmd+Shift+P` or `type:text` to send input. Quote a whole step containing spaces.
 - Use `wait:500` for a half-second of frames when loading data. A wait can last up to 60 seconds.
 - Use `view:palette`, `view:history`, `view:blame`, `view:file`, `view:diff`, `view:inline` or `view:split` for preset views. History and blame need a tracked file. File and diff views need a working change.

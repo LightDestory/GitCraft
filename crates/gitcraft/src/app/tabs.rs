@@ -2,13 +2,13 @@
 //! title, drag to reorder, drag the right edge to resize a repository tab), New Tab, the tabs
 //! list, notifications, preferences and the profile menu.
 
-use super::widgets::Tip;
+use super::widgets::{self, Tip};
 use super::icons::{self, Icon};
 use super::theme::{ACCENT, p};
 use super::{App, Tab, TabKind, folder_name};
 use egui::{Color32, CornerRadius, FontId, Id, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
-const HEIGHT: f32 = 30.0;
+const HEIGHT: f32 = crate::app::theme::size::BAR;
 const MIN_TAB_WIDTH: f32 = 76.0;
 const MAX_TAB_WIDTH: f32 = 480.0;
 const ICON_TAB: f32 = 38.0;
@@ -25,6 +25,10 @@ const PROFILE_PADDING: f32 = 8.0;
 const PROFILE_MARK: f32 = 18.0;
 const PROFILE_GAP: f32 = 6.0;
 const PROFILE_CHEVRON: f32 = 13.0;
+/// The narrowest the profile menu is, so short profile names don't leave a cramped menu.
+const PROFILE_MENU_WIDTH: f32 = 220.0;
+/// The widest it gets: longer profile names end in an ellipsis.
+const PROFILE_MENU_MAX_WIDTH: f32 = 360.0;
 
 pub(super) fn tabs_list_id() -> Id {
     Id::unique("tabs_list")
@@ -172,6 +176,7 @@ fn icon_tab(ui: &mut Ui, icon: Icon, tip: &str, active: bool) -> egui::Response 
     let c = p();
     let (rect, response) = ui.allocate_exact_size(vec2(ICON_TAB, HEIGHT), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
+    widgets::focus_ring(ui, &response, response.rect.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
     if active {
         ui.painter().rect_filled(rect, CornerRadius::ZERO, c.toolbar);
     }
@@ -232,18 +237,16 @@ impl App {
                         let label = if unread > 0 { tr!("app-notifications-unread", badge = badge) } else { tr!("app-notifications").to_owned() };
                         let bell = icons::slot(ui, SLOT_WIDTH, Icon::Bell, 15.0, c.white(0.8), c.white(1.0));
                         bell.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
+                        widgets::focus_ring(ui, &bell, bell.rect.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
                         let bell = bell.tip(label);
                         if unread > 0 {
-                            let text = badge;
-                            let w = (text.len() as f32 * 6.0 + 6.0).max(14.0);
-                            let br = egui::Rect::from_min_size(egui::pos2(bell.rect.right() - w - 1.0, bell.rect.top() + 3.0), egui::vec2(w, 14.0));
-                            ui.painter().rect_filled(br, egui::CornerRadius::same(7), egui::Color32::from_rgb(0x2f, 0x81, 0xf7));
-                            ui.painter().text(br.center(), egui::Align2::CENTER_CENTER, text, super::fonts::bold(9.0), egui::Color32::WHITE);
+                            super::widgets::paint_count(ui.painter(), egui::pos2(bell.rect.right() - 1.0, bell.rect.top() + 3.0), &badge);
                         }
                         self.notifications(ui, &bell);
                         let list = icons::slot(ui, SLOT_WIDTH, Icon::ChevronDown, 16.0, c.white(0.8), c.white(1.0));
                         let list_tip = self.keys_of("nav:tabsList").map_or_else(|| tr!("app-tabs-list").to_owned(), |key| tr!("app-tabs-list-2", shortcut = super::keys::label(&key)));
                         list.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &list_tip));
+                        widgets::focus_ring(ui, &list, list.rect.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
                         let list = list.tip(list_tip);
                         egui::Popup::menu(&list).id(tabs_list_id()).align(egui::RectAlign::BOTTOM_END).show(|ui| self.tabs_list(ui));
                     });
@@ -356,6 +359,7 @@ impl App {
         let active = id == self.active;
         let (rect, response) = ui.allocate_exact_size(vec2(width, HEIGHT), Sense::click_and_drag());
         response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, active, &tab.title));
+        widgets::focus_ring(ui, &response, response.rect.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
         let dragging = self.tab_drag.as_ref().is_some_and(|d| d.id == id);
         if dragging {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
@@ -371,9 +375,10 @@ impl App {
         let close = tab_close_rect(rect);
         let close_response = ui.interact(close, Id::NULL.with(("tab_close", id)), Sense::click());
         close_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("app-close-2", title = tab.title)));
+        widgets::focus_ring(ui, &close_response, close_response.rect.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
         if active || hovered || close_response.hovered() {
             if close_response.hovered() {
-                ui.painter().rect_filled(close, CornerRadius::same(4), c.white(0.15));
+                ui.painter().rect_filled(close, CornerRadius::same(crate::app::theme::radius::SM), c.white(0.15));
             }
             icons::paint(ui, close, Icon::X, 13.0, ink);
         }
@@ -563,10 +568,11 @@ impl App {
 
     fn tabs_list(&mut self, ui: &mut Ui) {
         egui::ScrollArea::vertical().max_height((ui.ctx().content_rect().height() - 108.0).max(100.0)).show(ui, |ui| {
-            ui.label(tr!("app-open-tabs"));
+            ui.set_min_width(220.0);
+            widgets::menu_heading(ui, tr!("app-open-tabs"));
             let mut activate = None;
             for tab in &self.tabs {
-                if ui.selectable_label(self.active == tab.id, &tab.title).clicked() {
+                if super::ctxmenu::check_row(ui, &tab.title, Some(self.active == tab.id), true).clicked() {
                     activate = Some(tab.id);
                 }
             }
@@ -577,8 +583,8 @@ impl App {
             let mut closed = self.closed.iter().rev().filter(|tab| tab.path().is_some()).peekable();
             if closed.peek().is_some() {
                 ui.separator();
-                ui.label(tr!("app-closed-recently"));
-                let reopen = closed.find_map(|tab| ui.button(&tab.title).clicked().then_some(tab.id));
+                widgets::menu_heading(ui, tr!("app-closed-recently"));
+                let reopen = closed.find_map(|tab| super::ctxmenu::check_row(ui, &tab.title, None, false).clicked().then_some(tab.id));
                 if let Some(id) = reopen {
                     self.reopen_closed_tab(id);
                     ui.close();
@@ -594,6 +600,8 @@ impl App {
         let font = FontId::proportional(PROFILE_FONT_SIZE);
         let galley = ui.painter().layout_no_wrap(name, font, c.white(0.9));
         let (rect, response) = ui.allocate_exact_size(vec2(width, HEIGHT), Sense::click());
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("app-profile-menu")));
+        widgets::focus_ring(ui, &response, rect.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
         if response.hovered() {
             ui.painter().rect_filled(rect, CornerRadius::ZERO, c.white(0.05));
         }
@@ -608,23 +616,44 @@ impl App {
         let chevron = pos2(x, rect.center().y - PROFILE_CHEVRON / 2.0);
         icons::paint(ui, Rect::from_min_size(chevron, Vec2::splat(PROFILE_CHEVRON)), Icon::ChevronDown, PROFILE_CHEVRON, c.white(0.9));
         egui::Popup::menu(&response).align(egui::RectAlign::BOTTOM_END).show(|ui| {
-            ui.label(egui::RichText::new(tr!("app-profiles-heading")).size(11.0).color(c.fg2));
+            let profiles = self.settings.profile_entries();
+            let actions = [
+                (Icon::Users, tr!("app-manage-profiles"), Some("profiles")),
+                (Icon::Plug, tr!("app-accounts"), Some("integrations")),
+                (Icon::Settings, tr!("app-preferences"), None),
+            ];
             let active = self.settings.active_profile_index();
-            for (i, profile) in self.settings.profile_names().into_iter().enumerate() {
-                let mark = if i == active { "✓ " } else { "   " };
-                if ui.button(format!("{mark}{profile}")).clicked() && i != active {
-                    self.switch_profile(i);
+            // The active profile is told by its "In Use" badge rather than a tick, so the menu keeps the
+            // one icon column of the other menus.
+            let in_use = tr!("app-profile-in-use-badge");
+            let labels = profiles
+                .iter()
+                .enumerate()
+                // The badge's text is smaller than a label, but with its padding about as wide as written out.
+                .map(|(i, (name, _))| if i == active { format!("{name}  {in_use}  ") } else { name.clone() })
+                .chain(actions.iter().map(|(_, label, _)| (*label).to_owned()));
+            ui.set_width(widgets::menu_width(ui, labels, false, PROFILE_MENU_WIDTH).min(PROFILE_MENU_MAX_WIDTH));
+            ui.spacing_mut().item_spacing.y = 0.0;
+            widgets::menu_heading(ui, tr!("app-profiles-heading"));
+            for (i, (profile, icon)) in profiles.into_iter().enumerate() {
+                let color = PROFILE_COLORS[icon % PROFILE_COLORS.len()];
+                let mark = move |ui: &Ui, rect: Rect| profile_mark(ui, rect, color);
+                let tag = (i == active).then_some(in_use);
+                if widgets::menu_row_tagged(ui, widgets::MenuLead::Paint(&mark), &profile, tag, Some(i == active), false).clicked() {
+                    if i != active {
+                        self.switch_profile(i);
+                    }
+                    ui.close();
                 }
             }
+            ui.add_space(2.0);
             ui.separator();
-            if ui.button(tr!("app-manage-profiles")).clicked() {
-                self.open_prefs(Some("profiles"));
-            }
-            if ui.button(tr!("app-accounts")).clicked() {
-                self.open_prefs(Some("integrations"));
-            }
-            if ui.button(tr!("app-preferences")).clicked() {
-                self.open_prefs(None);
+            ui.add_space(2.0);
+            for (icon, label, section) in actions {
+                if widgets::menu_row(ui, widgets::MenuLead::Icon(icon), label, None, false).clicked() {
+                    self.open_prefs(section);
+                    ui.close();
+                }
             }
         });
     }

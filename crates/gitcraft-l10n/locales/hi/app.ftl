@@ -159,7 +159,6 @@ app-edit = संपादन
 app-view = देखें
 app-help = सहायता
 app-diagnostics-copied = निदान कॉपी किया गया
-app-version-stage-6 = वर्ज़न { $version } · स्टेज 6
 app-a-graphical-git-client-built-with = रस्ट के साथ बनाया गया एक ग्राफिकल Git क्लाएंट. हर क्रिया वास्तविक Git कमांड लाइन चलाता है.
 app-could-not-save-preferences = वरीयताएँ सहेज नहीं सका: { $error }
 app-rebased = { $branch } रीबेस किया गया

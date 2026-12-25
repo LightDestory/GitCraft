@@ -139,10 +139,10 @@ workspaces-command-took-at-least-2-seconds = 命令耗时至少 2 秒
 workspaces-open-conflict = 打开冲突
 workspaces-review-stash = 审阅贮藏
 workspaces-activity-log = 活动日志
-workspaces-main-window-and-everyday-git-done = 主窗口和日常 Git 操作 — 已完成
+workspaces-plan-main-window = 主窗口和日常 Git 操作
 workspaces-stage-1 = 阶段 1
 workspaces-tabs-toolbar-panels-commit-graph-stage = 标签页、工具栏、面板、提交图表 · 暂存、提交、修补、丢弃 · 分支、标签、贮藏 · 获取、拉取、推送 · 撤销 / 重做、搜索、活动日志
-workspaces-deeper-graph-and-diffs-done = 更深入的图表和差异 — 已完成
+workspaces-plan-deeper-graph-and-diffs = 更深入的图表和差异
 workspaces-hunk-inline-split-diffs-line-staging = 代码块 / 内联 / 分栏差异、按行暂存、编辑和保存 · 文件历史和追溯 · 更多图表列、仅显示 / 隐藏分支 · 比较提交、加载更多历史、图像差异
 workspaces-stage-2 = 阶段 2
 workspaces-interactive-rebase-merge-conflict-tool-reword = 交互式变基 · 合并冲突工具 · 改写说明、压缩、丢弃
@@ -158,6 +158,9 @@ workspaces-online-services-ai-and-shipping = 在线服务、AI 和发布
 workspaces-pull-requests-issues-launchpad-cloud-patches = 拉取请求、议题、Launchpad · 云补丁、团队 · AI 助手、代理视图 · 安装程序和更新
 workspaces-stage-6 = 阶段 6
 workspaces-gitcraft-feature-plan = GitCraft 功能计划
+workspaces-plan-done = 已完成
+workspaces-plan-in-progress = 进行中
+workspaces-plan-planned = 已规划
 
 # A small heading above a workspace's name.
 workspaces-workspace-heading = 工作区

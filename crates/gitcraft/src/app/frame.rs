@@ -19,7 +19,7 @@ use egui::{Color32, CornerRadius, CursorIcon, Id, Pos2, Rect, ResizeDirection, S
 use std::sync::OnceLock;
 
 const HEIGHT: f32 = if cfg!(windows) { 32.0 } else { 36.0 };
-pub const RADIUS: u8 = 10;
+pub const RADIUS: u8 = crate::app::theme::radius::XL;
 /// How far in from the window's border the resize handles reach (corners twice as far).
 const EDGE: f32 = 9.0;
 /// The same on the right and bottom borders, which stay narrow so the scroll bars can sit close.
@@ -150,7 +150,14 @@ fn button_xs(c: &Captions, bar: Rect) -> Vec<(f32, Button)> {
 fn window_button(ui: &mut Ui, bar: Rect, x: f32, family: CaptionFamily, kind: Button, is_max: bool) {
     let rect = button_rect(bar, x, family);
     let centre = Pos2::new(x + slot(family) / 2.0, bar.center().y);
+    let tip = match kind {
+        Button::Minimize => tr!("app-minimize"),
+        Button::Maximize if is_max => tr!("app-restore"),
+        Button::Maximize => tr!("app-maximize"),
+        Button::Close => tr!("app-close"),
+    };
     let response = ui.interact(rect, button_id(kind), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
     let hovered = response.hovered();
     let close = kind == Button::Close;
     let paint = ui.painter();
@@ -158,7 +165,7 @@ fn window_button(ui: &mut Ui, bar: Rect, x: f32, family: CaptionFamily, kind: Bu
     match family {
         CaptionFamily::Windows => {
             if hovered {
-                paint.rect_filled(rect, CornerRadius::ZERO, if close { Color32::from_rgb(196, 43, 28) } else { p().white(0.1) });
+                paint.rect_filled(rect, CornerRadius::ZERO, if close { crate::app::theme::CLOSE_HOVER } else { p().white(0.1) });
                 if close {
                     ink = Color32::WHITE;
                 }
@@ -205,12 +212,7 @@ fn window_button(ui: &mut Ui, bar: Rect, x: f32, family: CaptionFamily, kind: Bu
             paint.line_segment([centre + vec2(-s, s), centre + vec2(s, -s)], stroke);
         }
     }
-    let tip = match kind {
-        Button::Minimize => tr!("app-minimize"),
-        Button::Maximize if is_max => tr!("app-restore"),
-        Button::Maximize => tr!("app-maximize"),
-        Button::Close => tr!("app-close"),
-    };
+    super::widgets::focus_ring(ui, &response, rect.shrink(2.0), CornerRadius::same(crate::app::theme::radius::SM));
     let response = response.tip(tip);
     if response.clicked() {
         ui.ctx().send_viewport_cmd(match kind {

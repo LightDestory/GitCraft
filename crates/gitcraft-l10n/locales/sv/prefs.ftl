@@ -419,7 +419,6 @@ prefs-default-profile = Standardprofil
 prefs-author-email = Författare-e-post
 prefs-author-name = Författarens namn
 prefs-profile-name = Profilnamn ▴
-prefs-current-profile-marker = nuvarande
 prefs-edit-profile = Redigera profil »
 prefs-switch-to-this-profile = Byt till denna profil
 prefs-delete-profile = Ta bort profil

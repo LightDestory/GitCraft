@@ -205,10 +205,10 @@ workspaces-command-took-at-least-2-seconds = La commande a pris au moins 2 secon
 workspaces-open-conflict = Ouvrir le conflit
 workspaces-review-stash = Vérifier le stash
 workspaces-activity-log = Journal d’activité
-workspaces-main-window-and-everyday-git-done = Fenêtre principale et Git du quotidien — terminé
+workspaces-plan-main-window = Fenêtre principale et Git du quotidien
 workspaces-stage-1 = Étape 1
 workspaces-tabs-toolbar-panels-commit-graph-stage = Onglets, barre d’outils, panneaux, graphe des commits · Indexer, valider, amender, abandonner · Branches, étiquettes, stashes · Récupérer, tirer, pousser · Annuler / refaire, rechercher, journal d’activité
-workspaces-deeper-graph-and-diffs-done = Graphe et diffs plus poussés — terminé
+workspaces-plan-deeper-graph-and-diffs = Graphe et diffs plus poussés
 workspaces-hunk-inline-split-diffs-line-staging = Diffs par blocs / en ligne / côte à côte, indexation par ligne, modification et enregistrement · Historique et blame des fichiers · Plus de colonnes de graphe, isoler / masquer des branches · Comparer des commits, charger plus d’historique, diffs d’images
 workspaces-stage-2 = Étape 2
 workspaces-interactive-rebase-merge-conflict-tool-reword = Rebase interactif · Outil de conflits de fusion · Reformuler, squasher, abandonner
@@ -224,6 +224,9 @@ workspaces-online-services-ai-and-shipping = Services en ligne, IA et distributi
 workspaces-pull-requests-issues-launchpad-cloud-patches = Pull requests, tickets, Launchpad · Patches cloud, équipes · Assistants IA, vue Agents · Programmes d’installation et mises à jour
 workspaces-stage-6 = Étape 6
 workspaces-gitcraft-feature-plan = Plan des fonctionnalités GitCraft
+workspaces-plan-done = Terminé
+workspaces-plan-in-progress = En cours
+workspaces-plan-planned = Prévu
 
 ## workspace.rs
 

@@ -425,7 +425,6 @@ prefs-default-profile = الملف الشخصي الافتراضي
 prefs-author-email = بريد المؤلف
 prefs-author-name = اسم المؤلف
 prefs-profile-name = اسم الملف الشخصي ▴
-prefs-current-profile-marker = الوظائف الحالية
 prefs-edit-profile = تحرير الملف الشخصي
 prefs-switch-to-this-profile = التبديل إلى هذا الملف الشخصي
 prefs-delete-profile = حذف الملف الشخصي

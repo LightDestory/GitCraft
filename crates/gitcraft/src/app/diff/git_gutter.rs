@@ -217,6 +217,8 @@ impl GitGutter {
                     Sense::click(),
                 )
                 .tip(hint);
+            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+            crate::app::widgets::focus_ring(ui, &response, area, egui::CornerRadius::same(crate::app::theme::radius::SM));
             response.context_menu(|ui| {
                 for &hunk in hunks {
                     ui.label(tr!("diff-gutter-hunk", number = hunk + 1));

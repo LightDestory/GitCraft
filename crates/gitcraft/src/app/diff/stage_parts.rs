@@ -180,7 +180,7 @@ mod tests {
             untracked: false,
         };
         let prefs = EditorPrefs {
-            font: FontId::monospace(12.0),
+            font: FontId::monospace(crate::app::theme::text::CODE),
             tab: 4,
             hard_tabs: false,
             crlf: false,

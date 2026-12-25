@@ -7,6 +7,7 @@ use super::widgets::{self, Tip};
 use egui::{Color32, CornerRadius, RichText, Stroke, Ui};
 use std::{path::Path, time::{Duration, Instant}};
 use gitcraft_core::git::{self, WorkStatus};
+use crate::app::theme::text;
 
 pub(super) struct LocalRead {
     at: Instant,
@@ -155,24 +156,23 @@ impl App {
                 ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
                 ui.vertical(|ui| {
                     ui.set_width(width);
-                    ui.add_space(24.0);
+                    ui.add_space(crate::app::theme::space::XL);
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(tr!("repo-local-work")).font(super::fonts::semibold(18.0)).color(c.white(1.0)));
+                        ui.label(RichText::new(tr!("repo-local-work")).font(super::fonts::semibold(text::PAGE)).color(c.white(1.0)));
                         if widgets::small(ui, widgets::Kind::Default, tr!("repo-reviews")).clicked() {
                             self.launchpad.show_local_work = false;
                         }
                     });
-                    ui.add_space(12.0);
+                    ui.add_space(crate::app::theme::space::MD);
                     if !self.tabs.iter().any(|tab| tab.path().is_some()) {
                         ui.label(RichText::new(tr!("repo-open-a-repository-to-see-its")).color(c.fg2));
-                        if widgets::link(ui, tr!("repo-open-a-repository"), 13.0).clicked() {
+                        if widgets::link(ui, tr!("repo-open-a-repository"), crate::app::theme::text::BODY).clicked() {
                             browse = true;
                         }
                         return;
                     }
-                    ui.add(egui::TextEdit::singleline(&mut self.launchpad.local_search)
-                        .hint_text(tr!("repo-filter-repositories-or-branches")).desired_width(width));
-                    ui.add_space(12.0);
+                    crate::app::widgets::field(ui, &mut self.launchpad.local_search, tr!("repo-filter-repositories-or-branches"), width, crate::app::theme::size::CONTROL, text::BODY);
+                    ui.add_space(crate::app::theme::space::MD);
                     let search = self.launchpad.local_search.trim().to_lowercase();
                     let mut rows: Vec<_> = self.tabs.iter().filter_map(|tab| {
                         tab.path()?;
@@ -199,7 +199,7 @@ impl App {
                         if selected {
                             open = Some(tab.id);
                         }
-                        ui.add_space(8.0);
+                        ui.add_space(crate::app::theme::space::SM);
                     }
                 });
             });
@@ -224,15 +224,15 @@ impl App {
 fn local_repo_card(ui: &mut Ui, tab: &super::Tab, repo: &RepoTab, overview: Option<&Overview>, error: Option<&str>, now: Instant, interval: Duration) -> bool {
     let c = p();
     let mut clicked = false;
-    egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.10))).corner_radius(CornerRadius::same(5))
-        .inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+    egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.white(0.10))).corner_radius(CornerRadius::same(crate::app::theme::radius::LG))
+        .inner_margin(egui::Margin::same(crate::app::theme::space::MD as i8)).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                ui.add(egui::Label::new(RichText::new(&tab.title).font(super::fonts::semibold(14.0))).truncate());
+                ui.add(egui::Label::new(RichText::new(&tab.title).font(super::fonts::semibold(text::TITLE))).truncate());
                 if let Some(view) = overview {
-                    ui.label(RichText::new(&view.branch).size(12.0).color(c.link));
+                    ui.label(RichText::new(&view.branch).size(text::SMALL).color(c.link));
                     if view.conflicted {
-                        ui.label(RichText::new(tr!("repo-conflicts")).size(12.0).color(BAD));
+                        ui.label(RichText::new(tr!("repo-conflicts")).size(text::SMALL).color(BAD));
                     } else if let Some(operation) = &view.operation {
                         let label = match operation.as_str() {
                             "merging" => tr!("repo-merge-in-progress"),
@@ -241,17 +241,17 @@ fn local_repo_card(ui: &mut Ui, tab: &super::Tab, repo: &RepoTab, overview: Opti
                             "reverting" => tr!("repo-revert-in-progress"),
                             _ => tr!("repo-git-operation-in-progress"),
                         };
-                        ui.label(RichText::new(label).size(12.0).color(WARN));
+                        ui.label(RichText::new(label).size(text::SMALL).color(WARN));
                     }
                 }
             });
             if let Some(path) = tab.path() {
-                ui.add(egui::Label::new(RichText::new(path).size(11.5).color(c.fg3)).truncate()).tip(path);
+                ui.add(egui::Label::new(RichText::new(path).size(text::CAPTION).color(c.fg3)).truncate()).tip(path);
             }
-            ui.add_space(5.0);
+            ui.add_space(crate::app::theme::space::XS);
             if let Some(error) = error {
                 let status = if overview.is_some() { tr!("repo-repository-unavailable-showing-last-known-detail") } else { tr!("repo-repository-unavailable") };
-                ui.add(egui::Label::new(RichText::new(status).size(12.0).color(BAD)).truncate()).tip(error);
+                ui.add(egui::Label::new(RichText::new(status).size(text::SMALL).color(BAD)).truncate()).tip(error);
             }
             if let Some(view) = overview {
                 ui.horizontal_wrapped(|ui| {
@@ -261,10 +261,10 @@ fn local_repo_card(ui: &mut Ui, tab: &super::Tab, repo: &RepoTab, overview: Opti
                         tr!("repo-staged-and-unstaged", staged = view.staged, unstaged = view.unstaged)
                     };
                     let linked = view.linked;
-                    ui.label(RichText::new(changes).size(12.0).color(c.fg2));
-                    ui.label(RichText::new(tr!("repo-linked-worktrees", count = linked)).size(12.0).color(c.fg2));
+                    ui.label(RichText::new(changes).size(text::SMALL).color(c.fg2));
+                    ui.label(RichText::new(tr!("repo-linked-worktrees", count = linked)).size(text::SMALL).color(c.fg2));
                     let (status, ink) = fetch_label(repo, view.has_remote, now, interval);
-                    let response = ui.label(RichText::new(status).size(12.0).color(ink));
+                    let response = ui.label(RichText::new(status).size(text::SMALL).color(ink));
                     if response.hovered() && view.has_remote {
                         let (success, _) = repo.fetch_history.summary();
                         if let Some(success) = success {
@@ -276,11 +276,11 @@ fn local_repo_card(ui: &mut Ui, tab: &super::Tab, repo: &RepoTab, overview: Opti
                     }
                 });
             } else if error.is_none() {
-                ui.label(RichText::new(tr!("repo-repository-details-pending")).size(12.0).color(c.fg3));
+                ui.label(RichText::new(tr!("repo-repository-details-pending")).size(text::SMALL).color(c.fg3));
             }
-            ui.add_space(5.0);
+            ui.add_space(crate::app::theme::space::XS);
             clicked = widgets::button_labeled(ui, widgets::Kind::Default, None, tr!("repo-open-working-changes"),
-                &tr!("repo-open-working-changes-for", repository = tab.title), 24.0, true).clicked();
+                &tr!("repo-open-working-changes-for", repository = tab.title), crate::app::theme::size::CONTROL_SM, true).clicked();
         });
     clicked
 }

@@ -1,0 +1,1 @@
+The design language guide now matches the app: it says when to use a link and when a button, documents the sidebar section header and row actions, the notification count and the activity indicator, and the design tests also catch bold font sizes and spinners.

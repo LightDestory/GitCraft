@@ -38,7 +38,6 @@ graph-reset-column-widths = Đặt lại bề rộng cột
 graph-reset-columns-to-default-layout = Đặt lại cột theo bố cục mặc định
 graph-reset-columns-to-compact-layout = Đặt lại cột về bố cục gọn
 graph-customize-this-repository = Tùy chỉnh kho này
-graph-smart-branch-visibility = ✓ Tính hiển thị nhánh thông minh
 graph-smart-branch-visibility-2 = Tính hiển thị của nhánh thông minh
 graph-save-current-layout = Lưu bố trí hiện tại…
 graph-use-profile-defaults = Dùng hồ sơ mặc định

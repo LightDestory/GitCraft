@@ -208,7 +208,7 @@ pub fn open_terminal(repo: &str, tool: &str, exe: &str, args: &str) -> Result<()
         return spawn_terminal(command);
     }
     #[cfg(windows)]
-    { return spawn_terminal(windows_terminal(repo, tool)?); }
+    { spawn_terminal(windows_terminal(repo, tool)?) }
     #[cfg(target_os = "macos")]
     {
         return match tool {

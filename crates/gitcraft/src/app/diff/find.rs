@@ -4,6 +4,13 @@ use regex::{Regex, RegexBuilder};
 use std::ops::Range;
 use std::sync::Arc;
 
+/// Cut `text` to at most `max` characters, as a field's character limit would.
+fn limit_chars(text: &mut String, max: usize) {
+    if let Some((at, _)) = text.char_indices().nth(max) {
+        text.truncate(at);
+    }
+}
+
 #[derive(Default)]
 pub struct FileFind {
     pub open: bool,
@@ -241,29 +248,26 @@ impl FileFind {
         }
         let mut reveal = false;
         ui.horizontal_wrapped(|ui| {
-            ui.add_space(8.0);
-            let response = ui.add(
-                egui::TextEdit::singleline(&mut self.query)
-                    .char_limit(512)
-                    .desired_width(180.0)
-                    .hint_text(tr!("diff-find-in-file")),
-            );
+            ui.add_space(crate::app::theme::space::SM);
+            ui.spacing_mut().interact_size.y = crate::app::theme::size::CONTROL_SM;
+            let response = widgets::field(ui, &mut self.query, tr!("diff-find-in-file"), 180.0, crate::app::theme::size::CONTROL_SM, crate::app::theme::text::SMALL);
+            limit_chars(&mut self.query, 512);
             if std::mem::take(&mut self.focus) {
                 response.request_focus();
             }
             let enter = (response.has_focus() || response.lost_focus()) && ui.input(|input| input.key_pressed(egui::Key::Enter));
-            let prev = ui
-                .button(tr!("diff-previous"))
+            let h = crate::app::theme::size::CONTROL_SM;
+            let prev = widgets::button(ui, widgets::Kind::Default, None, tr!("diff-previous"), h, true)
                 .tip(tr!("diff-previous-match-shift-enter"))
                 .clicked();
-            let next = ui.button(tr!("diff-next")).tip(tr!("diff-next-match-enter")).clicked();
-            let options_changed = ui.toggle_value(&mut self.case, "Aa").tip(tr!("diff-match-case")).changed()
-                | ui.toggle_value(&mut self.whole, tr!("diff-word"))
-                    .tip(tr!("diff-match-whole-word"))
-                    .changed()
-                | ui.toggle_value(&mut self.regex, ".*")
-                    .tip(tr!("diff-use-regular-expression"))
-                    .changed();
+            let next = widgets::button(ui, widgets::Kind::Default, None, tr!("diff-next"), h, true).tip(tr!("diff-next-match-enter")).clicked();
+            let mut options_changed = false;
+            for (on, label, tip) in [(&mut self.case, "Aa", tr!("diff-match-case")), (&mut self.whole, tr!("diff-word"), tr!("diff-match-whole-word")), (&mut self.regex, ".*", tr!("diff-use-regular-expression"))] {
+                if widgets::toggle_chip(ui, *on, None, label, h).tip(tip).clicked() {
+                    *on = !*on;
+                    options_changed = true;
+                }
+            }
             if response.changed() || options_changed {
                 self.resume = None;
                 self.update_query();
@@ -351,19 +355,17 @@ impl FileFind {
         }
         let mut result = None;
         ui.horizontal_wrapped(|ui| {
-            ui.add_space(8.0);
-            ui.toggle_value(&mut self.replace, tr!("diff-replace"))
-                .tip(tr!("diff-show-replacement-controls"));
+            ui.add_space(crate::app::theme::space::SM);
+            let h = crate::app::theme::size::CONTROL_SM;
+            if widgets::toggle_chip(ui, self.replace, None, tr!("diff-replace"), h).tip(tr!("diff-show-replacement-controls")).clicked() {
+                self.replace = !self.replace;
+            }
             if self.replace {
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.replacement)
-                        .desired_width(180.0)
-                        .char_limit(2048)
-                        .hint_text(tr!("diff-replace-with")),
-                );
+                widgets::field(ui, &mut self.replacement, tr!("diff-replace-with"), 180.0, h, crate::app::theme::text::SMALL);
+                limit_chars(&mut self.replacement, 2048);
                 let enabled = self.hit.is_some();
-                let one = ui.add_enabled(enabled, egui::Button::new(tr!("diff-replace-match"))).clicked();
-                let all = ui.add_enabled(enabled, egui::Button::new(tr!("diff-replace-all"))).clicked();
+                let one = widgets::button(ui, widgets::Kind::Default, None, tr!("diff-replace-match"), h, enabled).clicked();
+                let all = widgets::button(ui, widgets::Kind::Default, None, tr!("diff-replace-all"), h, enabled).clicked();
                 if one || all {
                     match self.replace_text(content, all) {
                         Ok(replaced) => {
@@ -374,7 +376,7 @@ impl FileFind {
                     }
                 }
                 if self.too_large {
-                    ui.colored_label(egui::Color32::LIGHT_RED, tr!("diff-the-result-would-be-larger-than"));
+                    ui.colored_label(crate::app::widgets::REMOVED, tr!("diff-the-result-would-be-larger-than"));
                 }
             }
         });

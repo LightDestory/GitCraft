@@ -401,7 +401,6 @@ prefs-default-profile = Profil bawaan
 prefs-author-email = Email Penulis
 prefs-author-name = Nama Pengarang
 prefs-profile-name = Nama Profil ▴
-prefs-current-profile-marker = saat ini
 prefs-edit-profile = Sunting profil
 prefs-switch-to-this-profile = Beralih ke profil ini
 prefs-delete-profile = Hapus profil

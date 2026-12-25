@@ -13,6 +13,7 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, Sense, Stroke, StrokeKin
 use gitcraft_core::actions::Action;
 use gitcraft_core::git::{DiffSource, GitRef, RefKind};
 use gitcraft_core::session::RepoView;
+use crate::app::theme::text;
 
 /// What the side sections read besides the repository itself.
 #[derive(Default)]
@@ -197,12 +198,12 @@ impl App {
             let mut layout = SidebarLayout::read(&app.settings);
             let mut changed = false;
             let mut reorder = None;
-            ui.label(egui::RichText::new(tr!("panels-choose-which-sections-appear-and-set")).size(12.0).color(p().fg2));
-            ui.add_space(6.0);
+            ui.label(egui::RichText::new(tr!("panels-choose-which-sections-appear-and-set")).size(text::SMALL).color(p().fg2));
+            ui.add_space(crate::app::theme::space::SM);
             for (index, section) in layout.order.iter().copied().enumerate() {
                 ui.horizontal(|ui| {
                     let mut visible = !layout.hidden.contains(&section);
-                    if widgets::checkbox(ui, &mut visible, section.label(), 13.0).clicked() {
+                    if widgets::checkbox(ui, &mut visible, section.label(), crate::app::theme::text::BODY).clicked() {
                         if visible { layout.hidden.retain(|entry| *entry != section); }
                         else { layout.hidden.push(section); }
                         changed = true;
@@ -219,13 +220,13 @@ impl App {
                         }
                     });
                 });
-                ui.separator();
+                ui.add_space(crate::app::theme::space::XS);
             }
             if let Some((index, next)) = reorder {
                 layout.order.swap(index, next);
                 changed = true;
             }
-            ui.add_space(8.0);
+            ui.add_space(crate::app::theme::space::SM);
             if widgets::small(ui, Kind::Default, tr!("panels-reset-to-default")).clicked() {
                 layout = SidebarLayout::default();
                 changed = true;
@@ -299,41 +300,25 @@ impl App {
         let agents_on = self.settings.flag("showAgentsView", true);
         let view = self.settings.string("leftView", "list");
         // Collapse button and the List / Agents switch.
-        ui.add_space(11.0);
+        ui.add_space(crate::app::theme::space::MD);
         ui.horizontal(|ui| {
             ui.set_height(34.0);
-            ui.add_space(11.0);
-            let (b, resp) = ui.allocate_exact_size(Vec2::splat(17.0), Sense::click());
+            ui.add_space(crate::app::theme::space::MD);
+            let (b, _) = ui.allocate_exact_size(Vec2::splat(17.0), Sense::hover());
+            let resp = widgets::clickable(ui, b, ui.auto_id_with("collapse_left"), egui::Role::Button, tr!("panels-collapse-panel-ctrl-j"), CornerRadius::same(super::theme::radius::LG));
             ui.painter().circle_filled(b.center(), 8.5, if resp.hovered() { c.white(1.0) } else { c.white(0.85) });
             icons::paint(ui, b, Icon::ChevronLeft, 13.0, c.panel);
             if resp.tip(tr!("panels-collapse-panel-ctrl-j")).clicked() {
                 later.push(Box::new(|app| app.settings.set("showLeft", false)));
             }
-            ui.add_space(9.0);
+            ui.add_space(crate::app::theme::space::SM);
             let w = ui.available_width() - 11.0;
-            let (sw, _) = ui.allocate_exact_size(vec2(w, 24.0), Sense::hover());
-            ui.painter().rect_stroke(sw, CornerRadius::same(3), Stroke::new(1.0, c.white(0.1)), StrokeKind::Inside);
             let parts: Vec<(&str, Icon, &str)> = if agents_on { vec![("list", Icon::List, tr!("panels-list")), ("agents", Icon::Bot, tr!("panels-agents"))] } else { vec![("list", Icon::List, tr!("panels-list"))] };
-            let pw = sw.width() / parts.len() as f32;
-            for (i, (id, icon, label)) in parts.iter().enumerate() {
-                let pr = Rect::from_min_size(pos2(sw.left() + i as f32 * pw, sw.top()), vec2(pw, sw.height()));
-                let on = view == *id || (!agents_on && *id == "list");
-                let resp = ui.interact(pr, ui.scope_id().with(("leftview", id)), Sense::click());
-                if on {
-                    ui.painter().rect(pr, CornerRadius::same(3), ACCENT.gamma_multiply(0.25), Stroke::new(1.0, ACCENT.gamma_multiply(0.7)), StrokeKind::Inside);
-                } else {
-                    ui.painter().rect_filled(pr.shrink(1.0), CornerRadius::ZERO, c.white(0.05));
-                }
-                let ink = if on || resp.hovered() { c.white(1.0) } else { c.fg2 };
-                let g = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(13.0), ink);
-                let total = 14.0 + 6.0 + g.size().x;
-                let x0 = pr.center().x - total / 2.0;
-                icons::paint(ui, Rect::from_min_size(pos2(x0, pr.center().y - 7.0), Vec2::splat(14.0)), *icon, 14.0, ink);
-                ui.painter().galley(pos2(x0 + 20.0, pr.center().y - g.size().y / 2.0), g, ink);
-                if resp.clicked() {
-                    let id = id.to_string();
-                    later.push(Box::new(move |app| app.settings.set("leftView", id)));
-                }
+            let items: Vec<(Option<Icon>, &str)> = parts.iter().map(|(_, icon, label)| (Some(*icon), *label)).collect();
+            let selected = parts.iter().position(|(id, ..)| view == *id).filter(|_| agents_on).unwrap_or(0);
+            if let Some(i) = widgets::segmented(ui, ui.scope_id().with("leftview"), Some(w), super::theme::size::CONTROL_SM, &items, selected) {
+                let id = parts[i].0.to_string();
+                later.push(Box::new(move |app| app.settings.set("leftView", id)));
             }
         });
         if view == "agents" && agents_on {
@@ -341,7 +326,7 @@ impl App {
         }
         let Some(v) = r.view.as_ref() else {
             ui.add_space(20.0);
-            ui.label(egui::RichText::new(tr!("panels-loading")).size(12.0).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("panels-loading")).size(text::SMALL).color(c.fg3));
             return;
         };
         let path = v.path.clone();
@@ -354,33 +339,33 @@ impl App {
         let hidden = self.hidden_refs(&path);
         let solo = self.solo_refs(&path);
         let viewing = if solo.is_empty() { v.data.refs.iter().filter(|r| r.kind != RefKind::Tag && !hidden.contains(&r.full)).count() } else { solo.len() };
-        ui.add_space(6.0);
+        ui.add_space(crate::app::theme::space::SM);
         ui.horizontal(|ui| {
-            ui.add_space(14.0);
-            ui.label(egui::RichText::new(tr!("panels-viewing")).size(13.0).color(c.fg));
-            ui.label(egui::RichText::new(viewing.to_string()).size(13.0).strong().color(c.link));
+            ui.add_space(crate::app::theme::space::LG);
+            ui.label(egui::RichText::new(tr!("panels-viewing")).size(text::BODY).color(c.fg));
+            ui.label(egui::RichText::new(viewing.to_string()).font(crate::app::fonts::semibold(text::BODY)).color(c.link));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.add_space(8.0);
+                ui.add_space(crate::app::theme::space::SM);
                 if widgets::icon_button(ui, Icon::Settings2, 14.0, tr!("panels-customize-sidebar-sections")).clicked() {
                     later.push(Box::new(App::sidebar_layout_dialog));
                 }
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(crate::app::theme::space::SM);
         // Filter (Ctrl+Alt+F).
         let filter_id = ui.scope_id().with(("left_filter", tab));
         let mut filter: String = ui.data(|d| d.get_temp(filter_id)).unwrap_or_default();
         ui.horizontal(|ui| {
-            ui.add_space(9.0);
+            ui.add_space(crate::app::theme::space::SM);
             let w = ui.available_width() - 9.0;
-            let (fr, _) = ui.allocate_exact_size(vec2(w, 22.0), Sense::hover());
+            let (fr, _) = ui.allocate_exact_size(vec2(w, super::theme::size::CONTROL_SM), Sense::hover());
             let id = ui.scope_id().with(("left_filter_edit", tab));
             let focused = ui.memory(|m| m.has_focus(id));
-            ui.painter().rect(fr, CornerRadius::same(3), c.field, Stroke::new(1.0, if focused { ACCENT } else { c.white(0.1) }), StrokeKind::Inside);
+            super::widgets::paint_field_frame(ui.painter(), fr, focused, ui.rect_contains_pointer(fr));
             icons::paint(ui, Rect::from_min_size(pos2(fr.right() - 19.0, fr.center().y - 7.0), Vec2::splat(14.0)), Icon::Search, 14.0, c.white(0.7));
             let resp = ui.put(
                 Rect::from_min_max(fr.min + vec2(5.0, 0.0), pos2(fr.right() - 22.0, fr.bottom())),
-                egui::TextEdit::singleline(&mut filter).id(id).frame(egui::Frame::NONE).font(FontId::proportional(12.5)).hint_text(egui::RichText::new(tr!("panels-filter-ctrl-alt-f")).color(c.fg3)).align(Align2::LEFT_CENTER),
+                egui::TextEdit::singleline(&mut filter).id(id).frame(egui::Frame::NONE).font(FontId::proportional(text::SMALL)).hint_text(egui::RichText::new(tr!("panels-filter-ctrl-alt-f")).color(c.fg3)).align(Align2::LEFT_CENTER),
             );
             if self.focus_left_filter.get() {
                 resp.request_focus();
@@ -392,7 +377,7 @@ impl App {
             }
         });
         ui.data_mut(|d| d.insert_temp(filter_id, filter.clone()));
-        ui.add_space(12.0);
+        ui.add_space(crate::app::theme::space::MD);
         let f = filter.trim().to_lowercase();
         let matches = |n: &str| f.is_empty() || n.to_lowercase().contains(&f);
         let focus_id = ui.scope_id().with(("left_focus", tab));
@@ -443,7 +428,7 @@ impl App {
                 match sidebar {
                     SidebarSection::Local => {
                         let local_full: Vec<GitRef> = locals.iter().map(|r| (*r).clone()).collect();
-                        let resp = section_inner(ui, tr!("panels-local-heading"), Icon::Laptop, Some(locals.len()), expansion.section("local"), Some((Icon::Brush, tr!("panels-clean-up-local-branches"))), &mut |_| later.push(Box::new(move |app| app.cleanup_dialog(tab))), Some(focus == Some(FocusSection::Local)));
+                        let resp = section_inner(ui, tr!("panels-local-heading"), Icon::Laptop, Some(locals.len()), expansion.section("local"), None, Some((Icon::Brush, tr!("panels-clean-up-local-branches"))), &mut |_| later.push(Box::new(move |app| app.cleanup_dialog(tab))), Some(focus == Some(FocusSection::Local)));
                         if resp.2 {
                             next_focus = (focus != Some(FocusSection::Local)).then_some(FocusSection::Local);
                         }
@@ -460,12 +445,12 @@ impl App {
                                     });
                                 });
                             });
-                            ui.add_space(4.0);
+                            ui.add_space(crate::app::theme::space::XS);
                         }
                     }
                     SidebarSection::Remote => {
                         let remote_full: Vec<GitRef> = by_remote.iter().flat_map(|(_, l)| l.iter().map(|r| (*r).clone())).collect();
-                        let resp = section_inner(ui, tr!("panels-remote-heading"), Icon::Cloud, Some(remotes.len()), expansion.section("remote"), Some((Icon::Plus, tr!("panels-add-a-remote"))), &mut |_| later.push(Box::new(move |app| app.add_remote(tab))), Some(focus == Some(FocusSection::Remote)));
+                        let resp = section_inner(ui, tr!("panels-remote-heading"), Icon::Cloud, Some(remotes.len()), expansion.section("remote"), None, Some((Icon::Plus, tr!("panels-add-a-remote"))), &mut |_| later.push(Box::new(move |app| app.add_remote(tab))), Some(focus == Some(FocusSection::Remote)));
                         if resp.2 {
                             next_focus = (focus != Some(FocusSection::Remote)).then_some(FocusSection::Remote);
                         }
@@ -520,11 +505,11 @@ impl App {
                                     });
                                 }
                             });
-                            ui.add_space(4.0);
+                            ui.add_space(crate::app::theme::space::XS);
                         }
                     }
                     SidebarSection::Worktrees => {
-                        let resp = section_inner(ui, tr!("panels-worktrees-heading"), Icon::Network, Some(worktrees.len()), expansion.section("worktrees"), Some((Icon::Plus, tr!("panels-add-a-new-worktree"))), &mut |_| later.push(Box::new(move |app| app.add_worktree(tab, None))), Some(focus == Some(FocusSection::Worktrees)));
+                        let resp = section_inner(ui, tr!("panels-worktrees-heading"), Icon::Network, Some(worktrees.len()), expansion.section("worktrees"), None, Some((Icon::Plus, tr!("panels-add-a-new-worktree"))), &mut |_| later.push(Box::new(move |app| app.add_worktree(tab, None))), Some(focus == Some(FocusSection::Worktrees)));
                         if resp.2 {
                             next_focus = (focus != Some(FocusSection::Worktrees)).then_some(FocusSection::Worktrees);
                         }
@@ -565,7 +550,7 @@ impl App {
                                     items
                                 });
                             });
-                            ui.add_space(4.0);
+                            ui.add_space(crate::app::theme::space::XS);
                         }
                     }
                     SidebarSection::Gitflow => {
@@ -575,16 +560,12 @@ impl App {
                                 toggled = Some("gitflow");
                             }
                             if expansion.section("gitflow") {
-                                ui.horizontal(|ui| {
-                                    ui.add_space(28.0);
-                                    ui.spacing_mut().item_spacing.x = 6.0;
-                                    for (kind, label) in [("feature", tr!("panels-start-feature")), ("release", tr!("panels-start-release")), ("hotfix", tr!("panels-start-hotfix"))] {
-                                        if widgets::button(ui, Kind::Default, None, label, 22.0, true).clicked() {
-                                            later.push(Box::new(move |app| app.start_gitflow(tab, kind)));
-                                        }
+                                for (kind, label) in [("feature", tr!("panels-start-feature")), ("release", tr!("panels-start-release")), ("hotfix", tr!("panels-start-hotfix"))] {
+                                    if action_row(ui, 1, Icon::Plus, label).clicked() {
+                                        later.push(Box::new(move |app| app.start_gitflow(tab, kind)));
                                     }
-                                });
-                                ui.add_space(4.0);
+                                }
+                                ui.add_space(crate::app::theme::space::XS);
                                 for (kind, prefix) in [("feature", gf.feature.clone()), ("release", gf.release.clone()), ("hotfix", gf.hotfix.clone())] {
                                     if prefix.is_empty() {
                                         continue;
@@ -673,28 +654,18 @@ impl App {
                             toggled = Some("patches");
                         }
                         if expansion.section("patches") {
-                            ui.horizontal(|ui| {
-                                ui.add_space(44.0);
-                                ui.spacing_mut().item_spacing.x = 10.0;
-                                if widgets::link(ui, tr!("panels-save-uncommitted-changes-as-a-patch"), 12.0).clicked() {
-                                    let name = super::patches::patch_name(v.data.head_branch.as_deref().unwrap_or("changes"));
-                                    later.push(Box::new(move |app| app.save_patch(tab, Vec::new(), &name)));
-                                }
-                            });
-                            ui.horizontal(|ui| {
-                                ui.add_space(44.0);
-                                if widgets::link(ui, tr!("panels-apply-a-patch-file"), 12.0).clicked() {
-                                    later.push(Box::new(move |app| app.apply_patch(tab)));
-                                }
-                            });
-                            ui.horizontal(|ui| {
-                                ui.add_space(44.0);
-                                if widgets::link(ui, tr!("panels-share-a-private-patch"), 12.0).clicked() {
-                                    let name = super::patches::patch_name(v.data.head_branch.as_deref().unwrap_or("changes"));
-                                    later.push(Box::new(move |app| app.share_private_patch(tab, Vec::new(), &name)));
-                                }
-                            });
-                            ui.add_space(4.0);
+                            if action_row(ui, 1, Icon::FileDown, tr!("panels-save-uncommitted-changes-as-a-patch")).clicked() {
+                                let name = super::patches::patch_name(v.data.head_branch.as_deref().unwrap_or("changes"));
+                                later.push(Box::new(move |app| app.save_patch(tab, Vec::new(), &name)));
+                            }
+                            if action_row(ui, 1, Icon::FileUp, tr!("panels-apply-a-patch-file")).clicked() {
+                                later.push(Box::new(move |app| app.apply_patch(tab)));
+                            }
+                            if action_row(ui, 1, Icon::Lock, tr!("panels-share-a-private-patch")).clicked() {
+                                let name = super::patches::patch_name(v.data.head_branch.as_deref().unwrap_or("changes"));
+                                later.push(Box::new(move |app| app.share_private_patch(tab, Vec::new(), &name)));
+                            }
+                            ui.add_space(crate::app::theme::space::XS);
                         }
                     }
                     SidebarSection::PullRequests | SidebarSection::Issues => {
@@ -779,7 +750,7 @@ impl App {
                                     let resp = if resp.hovered()
                                         && let Some(tag) = tag.filter(|tag| tag.object_id != t.sha)
                                         && let Some(note) = tag_annotation(ui.ctx(), &v.path, &tag.object_id)
-                                    { resp.on_hover_text(note) } else { resp };
+                                    { resp.tip(note) } else { resp };
                                     if resp.clicked() {
                                         selected_row = Some(id);
                                         if v.data.points_to_commit(t) { select_sha = Some(t.sha.clone()); }
@@ -802,7 +773,7 @@ impl App {
                                     let (color, tip) = match s.state.as_str() {
                                         "in-sync" => (GOOD, tr!("panels-this-submodule-is-in-sync-with")),
                                         "out-of-sync" => (WARN, tr!("panels-this-submodule-is-out-of-sync")),
-                                        "uninitialized" => (Color32::from_gray(0x88), tr!("panels-your-submodule-directory-has-not-been")),
+                                        "uninitialized" => (crate::app::theme::p().fg3, tr!("panels-your-submodule-directory-has-not-been")),
                                         _ => (super::theme::BAD, tr!("panels-this-submodule-has-a-conflict")),
                                     };
                                     let short: String = s.sha.chars().take(7).collect();
@@ -834,7 +805,7 @@ impl App {
                     }
                 }
             }
-            ui.add_space(16.0);
+            ui.add_space(crate::app::theme::space::LG);
         });
         if let Some(key) = toggled {
             next_focus = None;
@@ -870,25 +841,27 @@ impl App {
         let width = ui.available_width();
         // Branches drag onto each other, or onto branch labels in the graph, for the same actions as there (see
         // `ref_dropped`): merge, rebase, fast-forward, push or start a pull request.
-        let (rect, resp) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click_and_drag());
+        let (rect, resp) = ui.allocate_exact_size(vec2(width, super::theme::size::ROW), Sense::click_and_drag());
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListItem, true, selected, label));
         if resp.drag_started() {
             resp.dnd_set_drag_payload(BranchDrag::new(tab, r));
         }
+        let pill = rect.shrink2(vec2(4.0, 1.0));
+        let corner = CornerRadius::same(super::theme::radius::MD);
         if is_head {
-            ui.painter().rect_filled(rect, CornerRadius::ZERO, GOOD.gamma_multiply(0.2));
-        } else if selected {
-            ui.painter().rect_filled(rect, CornerRadius::ZERO, c.selrow);
-        } else if resp.hovered() {
-            ui.painter().rect_filled(rect, CornerRadius::ZERO, c.hoverrow);
+            ui.painter().rect_filled(pill, corner, GOOD.gamma_multiply(0.2));
+        } else {
+            widgets::sidebar_row_bg(ui, rect, selected, resp.hovered());
         }
+        widgets::focus_ring(ui, &resp, rect.shrink2(vec2(6.0, 3.0)), CornerRadius::same(super::theme::radius::SM));
         if resp.dnd_hover_payload::<BranchDrag>().is_some_and(|source| source.accepts(tab, r)) {
-            ui.painter().rect_stroke(rect, CornerRadius::ZERO, Stroke::new(2.0, ACCENT), StrokeKind::Inside);
+            ui.painter().rect_stroke(pill, corner, Stroke::new(2.0, ACCENT), StrokeKind::Inside);
         }
         if let Some(source) = resp.dnd_release_payload::<BranchDrag>().filter(|source| source.accepts(tab, r)) {
             let target = r.clone();
             later.push(Box::new(move |app| app.branch_dragged(tab, &source, target)));
         }
-        let mut x = rect.left() + 12.0 + indent as f32 * 16.0;
+        let mut x = rect.left() + child_indent(indent);
         let icon = if is_head { Icon::Check } else if r.kind == RefKind::Local { Icon::Laptop } else { Icon::Cloud };
         icons::paint(ui, Rect::from_min_size(pos2(x, rect.center().y - 6.5), Vec2::splat(13.0)), icon, 13.0, if is_head { GOOD } else { c.fg.gamma_multiply(0.6) });
         x += 20.0;
@@ -902,38 +875,32 @@ impl App {
         if r.behind > 0 {
             badges.push(format!("{}↓", r.behind));
         }
-        let badges_w: f32 = badges.iter().map(|b| b.chars().count() as f32 * 6.5 + 10.0).sum();
+        let badges_w: f32 = badges.iter().map(|b| widgets::badge_size(ui, b) + 4.0).sum();
         // Leave the eye and menu in place even when hovering reveals the eye.
         let available = rect.right() - x - 46.0 - 12.0 - badges_w;
-        let gone = r.upstream_gone.then(|| {
-            ui.painter().layout_no_wrap(tr!("panels-upstream-gone").into(), FontId::proportional(10.5), c.fg2)
-        });
+        let gone = r.upstream_gone.then(|| widgets::badge_galley(ui, tr!("panels-upstream-gone"), widgets::Tone::Warn));
         let compact = gone.as_ref().is_some_and(|g| compact_upstream_badge(available, g.size().x));
-        let gone_w = gone.as_ref().map_or(0.0, |g| if compact { 16.0 } else { g.size().x + BADGE_PADDING });
-        let font = if is_head { super::fonts::semibold(13.0) } else { FontId::proportional(13.0) };
+        let gone_w = gone.as_ref().map_or(0.0, |g| if compact { 16.0 } else { widgets::badge_width(g) });
+        let font = if is_head { super::fonts::semibold(text::BODY) } else { FontId::proportional(text::BODY) };
         let g = widgets::fit(ui, label, font, if is_head { c.white(1.0) } else { c.fg }, available - gone_w);
         ui.painter().galley(pos2(x, rect.center().y - g.size().y / 2.0), g.clone(), c.fg);
         x += g.size().x + 6.0;
         if let Some(gone) = gone {
-            let br = Rect::from_center_size(pos2(x + gone_w / 2.0, rect.center().y), vec2(gone_w, 15.0));
             if compact {
+                let br = Rect::from_center_size(pos2(x + gone_w / 2.0, rect.center().y), vec2(gone_w, 15.0));
                 icons::paint(ui, br, Icon::TriangleAlert, 14.0, WARN);
             } else {
-                ui.painter().rect_filled(br, CornerRadius::same(3), c.white(0.1));
-                ui.painter().galley(br.center() - gone.size() / 2.0, gone, c.fg2);
+                widgets::paint_badge(ui.painter(), pos2(x, rect.center().y), gone, widgets::Tone::Warn);
             }
             x += gone_w + 4.0;
         }
         for b in &badges {
-            let w = b.chars().count() as f32 * 6.5 + 6.0;
-            let br = Rect::from_min_size(pos2(x, rect.center().y - 7.5), vec2(w, 15.0));
-            ui.painter().rect_filled(br, CornerRadius::same(3), c.white(0.1));
-            ui.painter().text(br.center(), Align2::CENTER_CENTER, b, FontId::proportional(10.5), c.fg2);
-            x += w + 4.0;
+            let br = widgets::paint_badge(ui.painter(), pos2(x, rect.center().y), widgets::badge_galley(ui, b, widgets::Tone::Neutral), widgets::Tone::Neutral);
+            x += br.width() + 4.0;
         }
         // Hide / show in the graph, kept left of the actions button.
         let eye = Rect::from_min_size(pos2(rect.right() - 46.0, rect.center().y - 8.0), Vec2::splat(16.0));
-        let eye_resp = ui.interact(eye, ui.scope_id().with(("eye", &r.full)), Sense::click());
+        let eye_resp = widgets::clickable(ui, eye, ui.scope_id().with(("eye", &r.full)), egui::Role::Button, if is_hidden { tr!("panels-show-in-the-graph") } else { tr!("panels-hide-in-the-graph") }, CornerRadius::same(super::theme::radius::SM));
         if is_hidden || resp.hovered() || eye_resp.hovered() {
             icons::paint(ui, eye, if is_hidden { Icon::EyeOff } else { Icon::Eye }, 13.0, if is_hidden { WARN } else if eye_resp.hovered() { c.white(1.0) } else { c.fg2 });
         }
@@ -1017,7 +984,7 @@ impl App {
         ];
         let mut y = rect.top() + 9.0;
         let b = Rect::from_center_size(pos2(rect.center().x, y + 8.5), Vec2::splat(17.0));
-        let resp = ui.interact(b, ui.scope_id().with("strip_expand"), Sense::click());
+        let resp = widgets::clickable(ui, b, ui.scope_id().with("strip_expand"), egui::Role::Button, tr!("panels-expand-panel-ctrl-j"), CornerRadius::same(super::theme::radius::LG));
         ui.painter().circle_filled(b.center(), 8.5, if resp.hovered() { c.white(1.0) } else { c.white(0.85) });
         icons::paint(ui, b, Icon::ChevronsRight, 12.0, c.panel);
         let mut expand = resp.tip(tr!("panels-expand-panel-ctrl-j")).clicked();
@@ -1027,6 +994,8 @@ impl App {
             let h = if n.is_some() { 32.0 } else { 23.0 };
             let ir = Rect::from_min_size(pos2(rect.left(), y), vec2(rect.width(), h));
             let resp = ui.interact(ir, ui.scope_id().with(("strip", label)), Sense::click());
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+            widgets::focus_ring(ui, &resp, ir.shrink(2.0), CornerRadius::same(super::theme::radius::SM));
             let ink = if resp.hovered() { c.white(1.0) } else { c.white(0.7) };
             icons::paint(ui, Rect::from_center_size(pos2(ir.center().x, y + 4.0 + 7.5), Vec2::splat(15.0)), icon, 15.0, ink);
             if let Some(n) = n {
@@ -1168,69 +1137,79 @@ pub fn natural_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 /// A section header (30 px): chevron, icon, title, an action shown under the pointer, a count.
 /// Returns whether the title was clicked, and the header's response (for its menu).
 fn section(ui: &mut Ui, title: &str, icon: Icon, count: Option<usize>, open: bool, action: Option<(Icon, &str)>, on_action: &mut dyn FnMut(&mut Ui)) -> (bool, egui::Response) {
-    let (clicked, response, _) = section_inner(ui, title, icon, count, open, action, on_action, None);
+    let (clicked, response, _, _) = section_inner(ui, title, icon, count, open, None, action, on_action, None);
     (clicked, response)
 }
 
+/// An 18 px icon in a section header. It is always there for the keyboard, but drawn only while
+/// the header is hovered, the icon focused or `active`, or while it is disabled (to show the wait).
 #[allow(clippy::too_many_arguments)]
-fn section_inner(ui: &mut Ui, title: &str, icon: Icon, count: Option<usize>, open: bool, action: Option<(Icon, &str)>, on_action: &mut dyn FnMut(&mut Ui), focus: Option<bool>) -> (bool, egui::Response, bool) {
+fn header_icon(ui: &mut Ui, rect: Rect, id: egui::Id, icon: Icon, tip: &str, header_hovered: bool, enabled: bool, active: bool) -> egui::Response {
+    let c = p();
+    let resp = ui.add_enabled_ui(enabled, |ui| widgets::clickable(ui, rect, id, egui::Role::Button, tip, CornerRadius::same(crate::app::theme::radius::SM))).inner;
+    let hot = enabled && resp.hovered();
+    if header_hovered || resp.has_focus() || active || !enabled {
+        if hot || active {
+            ui.painter().rect_filled(rect, CornerRadius::same(crate::app::theme::radius::SM), if active { ACCENT.gamma_multiply(0.22) } else { c.white(0.1) });
+        }
+        let ink = if hot || active { c.white(1.0) } else { c.white(0.7) };
+        icons::paint(ui, rect, icon, 13.0, ink.gamma_multiply(if enabled { 1.0 } else { widgets::DISABLED }));
+    }
+    resp.tip(tip)
+}
+
+/// Draws a sidebar section header. `refresh` is the tooltip of a Refresh icon and whether its list
+/// is loading; returns whether the header was clicked, its response, whether Focus was clicked and
+/// whether Refresh was clicked.
+#[allow(clippy::too_many_arguments)]
+fn section_inner(ui: &mut Ui, title: &str, icon: Icon, count: Option<usize>, open: bool, refresh: Option<(&str, bool)>, action: Option<(Icon, &str)>, on_action: &mut dyn FnMut(&mut Ui), focus: Option<bool>) -> (bool, egui::Response, bool, bool) {
     let c = p();
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(vec2(width, 30.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::DisclosureTriangle, true, title));
     let hovered = ui.rect_contains_pointer(rect);
     if hovered {
         ui.painter().rect_filled(rect, CornerRadius::ZERO, c.white(0.05));
     }
+    widgets::focus_ring(ui, &resp, rect.shrink(2.0), CornerRadius::same(super::theme::radius::SM));
     let mut x = rect.left() + 8.0;
     widgets::chevron(ui, Rect::from_min_size(pos2(x, rect.center().y - 7.0), Vec2::splat(14.0)), open, 14.0, c.white(0.7));
     x += 21.0;
     icons::paint(ui, Rect::from_min_size(pos2(x, rect.center().y - 7.0), Vec2::splat(14.0)), icon, 14.0, c.white(0.75));
     x += 20.0;
-    ui.painter().text(pos2(x, rect.center().y), Align2::LEFT_CENTER, title, super::fonts::semibold(12.5), c.fg);
     let mut right = rect.right() - 14.0;
     if let Some(n) = count {
-        let g = ui.painter().layout_no_wrap(n.to_string(), FontId::proportional(12.5), c.fg);
+        let g = ui.painter().layout_no_wrap(n.to_string(), FontId::proportional(text::SMALL), c.fg);
         right -= g.size().x;
         ui.painter().galley(pos2(right, rect.center().y - g.size().y / 2.0), g, c.fg);
         right -= 8.0;
     }
+    let slot = |right: f32| Rect::from_min_size(pos2(right - 18.0, rect.center().y - 9.0), Vec2::splat(18.0));
+    let mut refresh_clicked = false;
+    if let Some((tip, loading)) = refresh {
+        let tip = if loading { tr!("hosting-refreshing") } else { tip };
+        refresh_clicked = header_icon(ui, slot(right), ui.scope_id().with(("section_refresh", title)), Icon::RotateCcw, tip, hovered, !loading, false).clicked();
+        right -= 24.0;
+    }
     let mut action_clicked = false;
     if let Some((icon, tip)) = action {
-        // Always there for the keyboard; the icon is drawn only while the header is hovered or the action focused.
-        let ar = Rect::from_min_size(pos2(right - 18.0, rect.center().y - 9.0), Vec2::splat(18.0));
-        let aresp = ui.interact(ar, ui.scope_id().with(("section_action", title)), Sense::click());
-        if hovered || aresp.has_focus() {
-            if aresp.hovered() {
-                ui.painter().rect_filled(ar, CornerRadius::same(3), c.white(0.1));
-            }
-            if aresp.has_focus() {
-                ui.painter().rect_stroke(ar, CornerRadius::same(3), Stroke::new(1.0, ACCENT), StrokeKind::Inside);
-            }
-            icons::paint(ui, ar, icon, 13.0, if aresp.hovered() { c.white(1.0) } else { c.white(0.7) });
-        }
-        if aresp.tip(tip).clicked() {
+        if header_icon(ui, slot(right), ui.scope_id().with(("section_action", title)), icon, tip, hovered, true, false).clicked() {
             action_clicked = true;
             on_action(ui);
         }
         right -= 24.0;
     }
     let focus_clicked = focus.is_some_and(|focused| {
-        let rect = Rect::from_min_size(pos2(right - 18.0, rect.center().y - 9.0), Vec2::splat(18.0));
-        let button = ui.interact(rect, ui.scope_id().with(("section-focus", title)), Sense::click());
         let label = if focused { tr!("panels-restore-sidebar-sections").into() } else { tr!("panels-focus-section", section = title.to_lowercase()) };
-        button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
-        if focused || hovered || button.has_focus() {
-            if button.hovered() || focused {
-                ui.painter().rect_filled(rect, CornerRadius::same(3), if focused { ACCENT.gamma_multiply(0.22) } else { c.white(0.1) });
-            }
-            if button.has_focus() {
-                ui.painter().rect_stroke(rect, CornerRadius::same(3), Stroke::new(1.0, ACCENT), StrokeKind::Inside);
-            }
-            icons::paint(ui, rect, if focused { Icon::X } else { Icon::ScanLine }, 13.0, if focused { c.white(1.0) } else { c.white(0.7) });
-        }
-        button.tip(label).clicked()
+        header_icon(ui, slot(right), ui.scope_id().with(("section-focus", title)), if focused { Icon::X } else { Icon::ScanLine }, &label, hovered, true, focused).clicked()
     });
-    (resp.clicked() && !action_clicked && !focus_clicked, resp, focus_clicked)
+    if focus.is_some() {
+        right -= 24.0;
+    }
+    // The title ends with an ellipsis before the count and the actions in a narrow sidebar.
+    let g = widgets::fit(ui, title, super::fonts::semibold(text::SMALL), c.fg, right - super::theme::space::XS - x);
+    ui.painter().galley(pos2(x, rect.center().y - g.size().y / 2.0), g, c.fg);
+    (resp.clicked() && !action_clicked && !focus_clicked && !refresh_clicked, resp, focus_clicked, refresh_clicked)
 }
 
 /// A 24 px row in a section.
@@ -1238,21 +1217,50 @@ fn row(ui: &mut Ui, indent: usize, icon: Icon, label: &str, note: Option<&str>, 
     selectable_row(ui, indent, icon, label, note, bold, icon_color, false)
 }
 
+/// Where a sidebar row's content (its icon) starts, from the panel's left edge, at tree depth `indent`.
+/// Controls placed among the rows, such as a filter, start here too so that they line up.
+pub(crate) fn child_indent(indent: usize) -> f32 {
+    12.0 + indent as f32 * 16.0
+}
+
+/// The room a sidebar row keeps at its right end, before any row actions.
+pub(crate) const ROW_PAD: f32 = 12.0;
+
+/// A 24 px row in a section that runs an action, such as opening a dialog. Its label is cut short
+/// to fit, with the full text as its tooltip. It follows `ui.is_enabled()`.
+fn action_row(ui: &mut Ui, indent: usize, icon: Icon, label: &str) -> egui::Response {
+    let c = p();
+    let width = ui.available_width();
+    let enabled = ui.is_enabled();
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, super::theme::size::ROW), if enabled { Sense::click() } else { Sense::hover() });
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
+    widgets::sidebar_row_bg(ui, rect, false, enabled && resp.hovered());
+    widgets::focus_ring(ui, &resp, rect.shrink2(vec2(6.0, 3.0)), CornerRadius::same(super::theme::radius::SM));
+    let fade = if enabled { 1.0 } else { widgets::DISABLED };
+    let mut x = rect.left() + child_indent(indent);
+    icons::paint(ui, Rect::from_min_size(pos2(x, rect.center().y - 6.5), Vec2::splat(13.0)), icon, 13.0, c.fg.gamma_multiply(0.6 * fade));
+    x += 20.0;
+    let ink = c.fg.gamma_multiply(fade);
+    let g = widgets::fit(ui, label, FontId::proportional(text::BODY), ink, rect.right() - ROW_PAD - x);
+    ui.painter().galley(pos2(x, rect.center().y - g.size().y / 2.0), g, ink);
+    resp.tip(label)
+}
+
+pub(crate) fn section_action_row(ui: &mut Ui, indent: usize, icon: Icon, label: &str) -> egui::Response {
+    action_row(ui, indent, icon, label)
+}
+
 /// A remote's group row: a chevron that folds its branches, its owner picture or service icon, then its name.
 fn remote_row(ui: &mut Ui, indent: usize, open: bool, label: &str, icon: Icon, avatar: Option<&egui::TextureHandle>) -> egui::Response {
     let c = p();
     let width = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, super::theme::size::ROW), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::DisclosureTriangle, true, label));
     ui.ctx().accesskit_node_builder(resp.id, |node| node.set_expanded(open));
-    if resp.hovered() || resp.has_focus() {
-        ui.painter().rect_filled(rect, CornerRadius::ZERO, c.hoverrow);
-    }
-    if resp.has_focus() {
-        ui.painter().rect_stroke(rect, CornerRadius::ZERO, Stroke::new(1.0, ACCENT), StrokeKind::Inside);
-    }
+    widgets::sidebar_row_bg(ui, rect, false, resp.hovered());
+    widgets::focus_ring(ui, &resp, rect.shrink2(vec2(6.0, 3.0)), CornerRadius::same(super::theme::radius::SM));
     let ink = c.fg.gamma_multiply(0.6);
-    let mut x = rect.left() + 12.0 + indent as f32 * 16.0;
+    let mut x = rect.left() + child_indent(indent);
     widgets::chevron(ui, Rect::from_min_size(pos2(x, rect.center().y - 6.5), Vec2::splat(13.0)), open, 13.0, ink);
     x += 16.0;
     if let Some(picture) = avatar {
@@ -1261,8 +1269,8 @@ fn remote_row(ui: &mut Ui, indent: usize, open: bool, label: &str, icon: Icon, a
         icons::paint(ui, Rect::from_min_size(pos2(x, rect.center().y - 6.5), Vec2::splat(13.0)), icon, 13.0, ink);
     }
     x += 20.0;
-    let right = rect.right() - 12.0 - ctxmenu::ROW_ACTIONS_W;
-    let g = widgets::fit(ui, label, super::fonts::semibold(13.0), c.white(1.0), right - x);
+    let right = rect.right() - ROW_PAD - ctxmenu::ROW_ACTIONS_W;
+    let g = widgets::fit(ui, label, super::fonts::semibold(text::BODY), c.white(1.0), right - x);
     ui.painter().galley(pos2(x, rect.center().y - g.size().y / 2.0), g, c.white(1.0));
     resp
 }
@@ -1271,21 +1279,21 @@ fn remote_row(ui: &mut Ui, indent: usize, open: bool, label: &str, icon: Icon, a
 fn selectable_row(ui: &mut Ui, indent: usize, icon: Icon, label: &str, note: Option<&str>, bold: bool, icon_color: Option<Color32>, selected: bool) -> egui::Response {
     let c = p();
     let width = ui.available_width();
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, 24.0), Sense::click());
-    if selected || resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::ZERO, if selected { c.selrow } else { c.hoverrow });
-    }
-    let mut x = rect.left() + 12.0 + indent as f32 * 16.0;
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, super::theme::size::ROW), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListItem, true, selected, label));
+    widgets::sidebar_row_bg(ui, rect, selected, resp.hovered());
+    widgets::focus_ring(ui, &resp, rect.shrink2(vec2(6.0, 3.0)), CornerRadius::same(super::theme::radius::SM));
+    let mut x = rect.left() + child_indent(indent);
     icons::paint(ui, Rect::from_min_size(pos2(x, rect.center().y - 6.5), Vec2::splat(13.0)), icon, 13.0, icon_color.unwrap_or(c.fg.gamma_multiply(0.6)));
     x += 20.0;
     // Keep the right end free for the row's actions button.
-    let right = rect.right() - 12.0 - ctxmenu::ROW_ACTIONS_W;
+    let right = rect.right() - ROW_PAD - ctxmenu::ROW_ACTIONS_W;
     let note_w = note.map_or(0.0, |_| (rect.right() - x) * 0.4);
-    let font = if bold { super::fonts::semibold(13.0) } else { FontId::proportional(13.0) };
+    let font = if bold { super::fonts::semibold(text::BODY) } else { FontId::proportional(text::BODY) };
     let g = widgets::fit(ui, label, font, if bold { c.white(1.0) } else { c.fg }, right - x - note_w - if note.is_some() { 7.0 } else { 0.0 });
     ui.painter().galley(pos2(x, rect.center().y - g.size().y / 2.0), g.clone(), c.fg);
     if let Some(n) = note {
-        let ng = widgets::fit(ui, n, FontId::proportional(11.0), c.fg3, note_w);
+        let ng = widgets::fit(ui, n, FontId::proportional(text::CAPTION), c.fg3, note_w);
         ui.painter().galley(pos2(x + g.size().x + 7.0, rect.center().y - ng.size().y / 2.0), ng, c.fg3);
     }
     resp
@@ -1295,17 +1303,21 @@ fn note(ui: &mut Ui, text: &str) {
     let c = p();
     ui.horizontal(|ui| {
         ui.add_space(44.0);
-        ui.add(egui::Label::new(egui::RichText::new(text).size(12.0).color(c.fg3)).wrap());
+        ui.add(egui::Label::new(egui::RichText::new(text).size(text::SMALL).color(c.fg3)).wrap());
     });
-    ui.add_space(4.0);
+    ui.add_space(crate::app::theme::space::XS);
 }
 
 pub(crate) fn section_row(ui: &mut Ui, indent: usize, icon: Icon, label: &str, note_text: Option<&str>, icon_color: Option<Color32>) -> egui::Response {
     row(ui, indent, icon, label, note_text, false, icon_color)
 }
 
-pub(crate) fn section_head(ui: &mut Ui, title: &str, icon: Icon, count: Option<usize>, open: bool, action: Option<(Icon, &str)>, on_action: &mut dyn FnMut(&mut Ui)) -> (bool, egui::Response) {
-    section(ui, title, icon, count, open, action, on_action)
+/// A sidebar section header for other panels. Returns whether the header was clicked, its
+/// response, and whether the Refresh icon (shown when `refresh` is given) was clicked.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn section_head(ui: &mut Ui, title: &str, icon: Icon, count: Option<usize>, open: bool, refresh: Option<(&str, bool)>, action: Option<(Icon, &str)>, on_action: &mut dyn FnMut(&mut Ui)) -> (bool, egui::Response, bool) {
+    let (clicked, response, _, refresh_clicked) = section_inner(ui, title, icon, count, open, refresh, action, on_action, None);
+    (clicked, response, refresh_clicked)
 }
 
 pub(crate) fn section_note(ui: &mut Ui, text: &str) {
@@ -1339,6 +1351,84 @@ mod tests {
         for action in later {
             action(app);
         }
+    }
+
+    #[test]
+    fn child_controls_line_up_with_the_rows_icons() {
+        let ctx = egui::Context::default();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.allocate_ui(egui::vec2(240.0, 100.0), |ui| {
+                ui.set_width(240.0);
+                super::action_row(ui, 1, super::Icon::FileDown, "Row");
+            });
+        });
+        output.textures_delta.clear();
+        let left = ctx.content_rect().left();
+        // The icon is the row's first image; it starts where a child control starts.
+        let icon_left = output.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => Some(m.calc_bounds().left()),
+            _ => None,
+        });
+        if let Some(x) = icon_left {
+            assert!((x - (left + super::child_indent(1))).abs() < 1.0, "icon at {x}");
+        }
+        assert_eq!(super::child_indent(1), 28.0);
+    }
+
+    #[test]
+    fn patch_action_rows_fit_a_narrow_sidebar() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let label = "Save uncommitted changes as a patch…";
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.allocate_ui(egui::vec2(120.0, 100.0), |ui| {
+                ui.set_width(120.0);
+                super::action_row(ui, 1, super::Icon::FileDown, label);
+            });
+        });
+        output.textures_delta.clear();
+        let tree = output.platform_output.accesskit_update.expect("accessibility tree").nodes;
+        let (_, row) = tree.iter().find(|(_, node)| node.label() == Some(label)).expect("named action row");
+        assert_eq!(row.role(), egui::accesskit::Role::Button);
+        let bounds = row.bounds().expect("row bounds");
+        assert!(bounds.x1 - bounds.x0 <= 120.0 + 0.5, "row is {} px wide", bounds.x1 - bounds.x0);
+        let texts: Vec<_> = output.shapes.iter().filter_map(|s| match &s.shape { egui::Shape::Text(t) => Some(t.clone()), _ => None }).collect();
+        let shown = texts.iter().find(|t| t.galley.text().starts_with("Save")).expect("painted label");
+        assert!(shown.galley.elided || shown.galley.text() != label, "label was not shortened");
+        assert!(shown.pos.x + shown.galley.size().x <= bounds.x1 as f32 + 0.5, "label runs past the row");
+    }
+
+    #[test]
+    fn section_refresh_is_a_named_header_button_that_waits_while_loading() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let tip = "Refresh pull requests";
+        let result = std::cell::Cell::new((false, false));
+        let draw = |loading: bool, events: Vec<egui::Event>| {
+            let mut output = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+                let (clicked, _, refresh) = super::section_head(ui, "PULL REQUESTS", super::Icon::GitPullRequest, Some(3), true, Some((tip, loading)), None, &mut |_| {});
+                result.set((clicked, refresh));
+            });
+            output.textures_delta.clear();
+            output.platform_output.accesskit_update.expect("accessibility tree").nodes
+        };
+        let tree = draw(false, vec![]);
+        let (id, button) = tree.iter().find(|(_, node)| node.label() == Some(tip)).expect("named Refresh button");
+        assert_eq!(button.role(), egui::accesskit::Role::Button);
+        assert!(!button.is_disabled());
+        let id = *id;
+
+        // Activating it from the keyboard refreshes without toggling the section.
+        draw(false, vec![egui::Event::AccessKitActionRequest(egui::accesskit::ActionRequest {
+            action: egui::accesskit::Action::Focus, target_tree: egui::accesskit::TreeId::ROOT, target_node: id, data: None,
+        })]);
+        draw(false, vec![egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }]);
+        assert_eq!(result.get(), (false, true));
+
+        let tree = draw(true, vec![]);
+        let (_, waiting) = tree.iter().find(|(_, node)| node.label() == Some("Refreshing…")).expect("waiting Refresh button");
+        assert!(waiting.is_disabled());
+        assert!(!tree.iter().any(|(_, node)| node.label() == Some(tip)));
     }
 
     #[test]

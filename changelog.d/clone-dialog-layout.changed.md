@@ -1,0 +1,1 @@
+Clone a Repository is easier to read: the Browse button sits apart from its field and lines up with the others, the destination is shown as a path with a folder mark, the options are grouped with a short explanation for each, the address, folder name and options have help text and tooltips, and the list of sources runs the full height of the dialog.

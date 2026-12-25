@@ -157,6 +157,12 @@ fn misspellings(dictionary: &Dictionary, text: &str) -> Vec<Range<usize>> {
     marked
 }
 
+/// The commit summary's text: larger than body text, as the message's title (a documented exception in
+/// docs/DESIGN_LANGUAGE.md).
+pub(super) const SUMMARY_SIZE: f32 = 15.0;
+/// The commit description's text. The panel budgets its rows with this size, so the two must agree.
+pub(super) const DESCRIPTION_SIZE: f32 = crate::app::theme::text::BODY;
+
 pub(super) enum Field {
     Summary(f32),
     Description(usize),
@@ -171,8 +177,8 @@ pub(super) fn edit(
     state: &mut State,
 ) -> WidgetAtomResponse {
     let size = match field {
-        Field::Summary(_) => 15.0,
-        Field::Description(_) => 13.5,
+        Field::Summary(_) => SUMMARY_SIZE,
+        Field::Description(_) => DESCRIPTION_SIZE,
     };
     let font = FontId::proportional(size);
     let dictionary = language

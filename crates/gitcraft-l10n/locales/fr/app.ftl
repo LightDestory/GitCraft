@@ -214,7 +214,6 @@ app-edit = Édition
 app-view = Affichage
 app-help = Aide
 app-diagnostics-copied = Diagnostics copiés
-app-version-stage-6 = Version { $version } · Étape 6
 app-a-graphical-git-client-built-with = Un client Git graphique écrit en Rust. Chaque action exécute la véritable ligne de commande Git.
 
 ## mod.rs

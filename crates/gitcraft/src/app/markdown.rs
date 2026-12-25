@@ -5,6 +5,7 @@
 use super::theme::p;
 use egui::{Color32, FontId, RichText, Stroke, Ui};
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use crate::app::theme::text;
 
 /// An http(s) address without user name or password, resolved against `base`.
 pub fn web_url(input: &str, base: &str) -> Option<String> {
@@ -60,8 +61,9 @@ pub fn show(ui: &mut Ui, text: &str, base: &str) -> Option<String> {
             };
             let link_rect = local.translate(origin.to_vec2()).intersect(rect);
             let target = ui.interact(link_rect, resp.id.with(("link", i)), egui::Sense::click());
+            target.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, galley.job.text.get(range.clone()).unwrap_or(url)));
             if target.has_focus() {
-                ui.painter().rect_stroke(link_rect.expand(1.0), egui::CornerRadius::same(2), egui::Stroke::new(1.0, super::theme::ACCENT), egui::StrokeKind::Outside);
+                ui.painter().rect_stroke(link_rect.expand(1.0), egui::CornerRadius::same(super::theme::radius::SM), egui::Stroke::new(1.0, super::theme::ACCENT), egui::StrokeKind::Outside);
             }
             if target.hovered() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -82,7 +84,7 @@ pub fn show(ui: &mut Ui, text: &str, base: &str) -> Option<String> {
                 }
             }
         links.clear();
-        ui.add_space(6.0);
+        ui.add_space(crate::app::theme::space::SM);
     };
     let opts = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
     for event in Parser::new_ext(text, opts) {
@@ -124,10 +126,10 @@ pub fn show(ui: &mut Ui, text: &str, base: &str) -> Option<String> {
                     }
                     _ => "• ".to_owned(),
                 };
-                job.append(&marker, 0.0, egui::TextFormat::simple(FontId::proportional(13.0), c.fg3));
+                job.append(&marker, 0.0, egui::TextFormat::simple(FontId::proportional(text::BODY), c.fg3));
             }
             Event::End(TagEnd::Item) => flush(ui, &mut job, &mut links, &mut clicked, indent),
-            Event::TaskListMarker(done) => job.append(if done { "☑ " } else { "☐ " }, 0.0, egui::TextFormat::simple(FontId::proportional(13.0), c.fg2)),
+            Event::TaskListMarker(done) => job.append(if done { "☑ " } else { "☐ " }, 0.0, egui::TextFormat::simple(FontId::proportional(text::BODY), c.fg2)),
             Event::Start(Tag::CodeBlock(kind)) => {
                 flush(ui, &mut job, &mut links, &mut clicked, indent);
                 in_code_block = true;
@@ -136,14 +138,14 @@ pub fn show(ui: &mut Ui, text: &str, base: &str) -> Option<String> {
             }
             Event::End(TagEnd::CodeBlock) => {
                 in_code_block = false;
-                egui::Frame::new().fill(c.field).corner_radius(egui::CornerRadius::same(4)).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+                egui::Frame::new().fill(c.field).corner_radius(egui::CornerRadius::same(crate::app::theme::radius::MD)).inner_margin(egui::Margin::same(crate::app::theme::space::SM as i8)).show(ui, |ui| {
                     ui.set_width(width - 16.0 - indent);
                     // As written, trailing spaces and blank lines included; only the block's last
                     // line break goes.
                     let shown = code.strip_suffix('\n').unwrap_or(&code);
-                    ui.add(egui::Label::new(RichText::new(shown).monospace().size(12.0).color(c.fg)).wrap());
+                    ui.add(egui::Label::new(RichText::new(shown).monospace().size(text::CODE).color(c.fg)).wrap());
                 });
-                ui.add_space(6.0);
+                ui.add_space(crate::app::theme::space::SM);
             }
             // Counted, so closing an inner emphasis keeps the outer one.
             Event::Start(Tag::Emphasis) => {
@@ -176,9 +178,9 @@ pub fn show(ui: &mut Ui, text: &str, base: &str) -> Option<String> {
                 let allowed = web_url(&dest_url, base).and_then(|u| url::Url::parse(&u).ok()).is_some_and(|u| u.scheme() == "https" && u.host_str().is_some_and(|h| h == "gravatar.com" || h.ends_with(".gravatar.com")));
                 let _ = allowed;
                 style.code = false;
-                job.append("[", 0.0, egui::TextFormat::simple(FontId::proportional(13.0), c.fg3));
+                job.append("[", 0.0, egui::TextFormat::simple(FontId::proportional(text::BODY), c.fg3));
             }
-            Event::End(TagEnd::Image) => job.append("]", 0.0, egui::TextFormat::simple(FontId::proportional(13.0), c.fg3)),
+            Event::End(TagEnd::Image) => job.append("]", 0.0, egui::TextFormat::simple(FontId::proportional(text::BODY), c.fg3)),
             Event::Code(t) => append(&mut job, &mut links, &t, &Style { code: true, ..style.clone() }),
             Event::Text(t) => {
                 if in_code_block {
@@ -222,7 +224,7 @@ fn append(job: &mut egui::text::LayoutJob, links: &mut Vec<(std::ops::Range<usiz
         None => 13.0,
     };
     let font = if s.code {
-        FontId::monospace(12.0)
+        FontId::monospace(text::CODE)
     } else if s.bold || s.heading.is_some() {
         super::fonts::semibold(size)
     } else {

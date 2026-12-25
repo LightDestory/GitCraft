@@ -17,6 +17,8 @@ app-report-a-problem-or-ask-for = Report a problem or ask for help
 app-support = Support
 app-zoom = Zoom
 app-reset-zoom = Reset zoom
+# A zoom level or UI scale, such as 125%.
+app-zoom-percent = { $percent }%
 app-whats-new-release-notes = What's new (release notes)
 app-feature-plan = Feature plan
 app-keyboard-shortcuts = Keyboard shortcuts
@@ -167,7 +169,33 @@ app-edit = Edit
 app-view = View
 app-help = Help
 app-diagnostics-copied = Diagnostics copied
-app-version-stage-6 = Version { $version } · Stage 6
+app-about-version = Version { $version }
+app-debug-build = Debug build
+app-github-repository = GitHub repository
+app-report-an-issue = Report an issue
+app-license = License
+app-about-build = Build
+app-about-system = System
+app-about-commit = Commit
+app-about-open-commit = Open this commit on GitHub
+app-about-built = Built
+app-about-target = Target
+app-about-compiler = Compiler
+app-about-os = Operating system
+app-about-architecture = Architecture
+app-about-git = Git
+app-about-git-executable = Git executable
+app-about-git-source-path = Found on the system PATH
+app-about-git-source-configured = Chosen in Preferences
+app-about-language = Interface language
+app-about-scale = Interface scale
+app-about-settings-folder = Settings folder
+app-about-open-settings-folder = Open the settings folder
+app-unknown = Unknown
+app-checking = Checking…
+app-copy-details = Copy details
+app-copy-details-tip = Copy these details as text, to paste into a bug report
+app-details-copied = Details copied to the clipboard
 app-a-graphical-git-client-built-with = A graphical Git client built with Rust. Every action runs the real Git command line.
 
 ## mod.rs
@@ -226,6 +254,10 @@ app-open-tabs = Open Tabs
 app-closed-recently = Closed Recently
 # The heading of the profile menu in the tab bar.
 app-profiles-heading = PROFILES
+# A badge after the name of the profile in use, in the profile menu.
+app-profile-in-use-badge = In Use
+# The accessible name of the profile button at the right end of the tab bar.
+app-profile-menu = Profile menu
 app-manage-profiles = Manage profiles...
 app-accounts = Accounts...
 

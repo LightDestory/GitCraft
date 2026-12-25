@@ -12,6 +12,7 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, Sense, Stroke, Ui, Vec2,
 use gitcraft_core::files::{BlameLine, BlameRevision, FileHistoryCursor, HistoryEntry};
 use gitcraft_core::git::DiffSource;
 use std::collections::HashMap;
+use crate::app::theme::text;
 
 pub struct HistoryUi {
     pub file: String,
@@ -115,37 +116,31 @@ impl App {
         let current = selected.or(h.entries.first()).map(|e| (e.commit.sha.clone(), e.path.clone(), e.original_path.clone(), e.commit.parents.first().cloned()));
         let blame_file = if target.sha == target.start || target.sha.is_none() { Some(target.file.clone()) } else { selected.map(|e| e.path.clone()) };
         let w = ui.available_width();
-        let (bar, _) = ui.allocate_exact_size(vec2(w, 30.0), Sense::hover());
+        let (bar, _) = ui.allocate_exact_size(vec2(w, crate::app::theme::size::BAR), Sense::hover());
         ui.painter().rect_filled(bar, CornerRadius::ZERO, c.toolbar.gamma_multiply(0.6));
         ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0, c.black(0.3)));
         icons::paint(ui, Rect::from_min_size(pos2(bar.left() + 12.0, bar.center().y - 7.0), Vec2::splat(14.0)), Icon::History, 14.0, c.link);
-        let title = ui.painter().text(pos2(bar.left() + 34.0, bar.center().y), Align2::LEFT_CENTER, tr!("repo-file-history"), super::fonts::semibold(13.0), c.white(1.0));
+        let title = ui.painter().text(pos2(bar.left() + 34.0, bar.center().y), Align2::LEFT_CENTER, tr!("repo-file-history"), super::fonts::semibold(text::BODY), c.white(1.0));
         let mut set: Option<HistoryTarget> = None;
         let mut close = false;
         let mut right = ui.new_child(egui::UiBuilder::new().max_rect(bar.shrink2(vec2(8.0, 0.0))).layout(egui::Layout::right_to_left(egui::Align::Center)));
-        right.spacing_mut().item_spacing.x = 8.0;
+        right.spacing_mut().item_spacing.x = crate::app::theme::space::SM;
         if widgets::icon_button(&mut right, Icon::X, 16.0, tr!("repo-close-esc")).clicked() {
             close = true;
         }
         if target.mode == HistoryMode::Blame {
-            widgets::checkbox(&mut right, &mut h.ignore_revs, tr!("repo-ignore-revisions"), 11.5).tip(tr!("repo-apply-gits-blame-ignore-lists-including"));
+            widgets::checkbox(&mut right, &mut h.ignore_revs, tr!("repo-ignore-revisions"), crate::app::theme::text::CAPTION).tip(tr!("repo-apply-gits-blame-ignore-lists-including"));
         }
         // History / Blame switch.
-        let (seg, _) = right.allocate_exact_size(vec2(160.0, 20.0), Sense::hover());
-        for (i, (mode, icon, label)) in [(HistoryMode::History, Icon::History, tr!("repo-history")), (HistoryMode::Blame, Icon::ScanLine, tr!("repo-blame"))].into_iter().enumerate() {
-            let pr = Rect::from_min_size(pos2(seg.left() + i as f32 * 80.0, seg.top()), vec2(80.0, 20.0));
-            let on = target.mode == mode;
-            let resp = right.interact(pr, right.scope_id().with(("hmode", i)), Sense::click());
-            right.painter().rect_filled(pr, CornerRadius::ZERO, if on { c.white(0.15) } else { c.white(0.03) });
-            let ink = if on || resp.hovered() { c.white(1.0) } else { c.fg2 };
-            icons::paint(&right, Rect::from_min_size(pos2(pr.left() + 12.0, pr.center().y - 6.0), Vec2::splat(12.0)), icon, 12.0, ink);
-            right.painter().text(pos2(pr.left() + 30.0, pr.center().y), Align2::LEFT_CENTER, label, FontId::proportional(12.0), ink);
-            if resp.clicked() {
-                set = Some(HistoryTarget { mode, ..target.clone() });
-            }
+        let modes = [HistoryMode::History, HistoryMode::Blame];
+        let items = [(Some(Icon::History), tr!("repo-history")), (Some(Icon::ScanLine), tr!("repo-blame"))];
+        let selected = modes.iter().position(|m| *m == target.mode).unwrap_or(0);
+        let seg_id = right.scope_id().with("hmode");
+        if let Some(i) = widgets::segmented(&mut right, seg_id, None, crate::app::theme::size::CONTROL_SM, &items, selected) {
+            set = Some(HistoryTarget { mode: modes[i].clone(), ..target.clone() });
         }
         let room = right.available_width() - (title.right() - bar.left()) - 8.0;
-        let g = widgets::fit(ui, &target.file, FontId::proportional(12.5), c.fg2, room.max(20.0));
+        let g = widgets::fit(ui, &target.file, FontId::proportional(text::ROW), c.fg2, room.max(20.0));
         ui.painter().galley(pos2(title.right() + 8.0, bar.center().y - g.size().y / 2.0), g, c.fg2);
         if !ui.ctx().egui_wants_keyboard_input() && !super::dialog_open(ui.ctx()) && !egui::Popup::is_any_open(ui.ctx())
             && ui.input(|i| i.key_pressed(egui::Key::Escape))
@@ -164,8 +159,8 @@ impl App {
         egui::ScrollArea::vertical().id_salt(("hist_list", tab)).auto_shrink([false, false]).show(&mut lui, |ui| {
             ui.spacing_mut().item_spacing = Vec2::ZERO;
             let note = |ui: &mut Ui, t: &str, color: Color32| {
-                egui::Frame::new().inner_margin(egui::Margin::same(12)).show(ui, |ui| {
-                    ui.add(egui::Label::new(egui::RichText::new(t).size(12.0).color(color)).wrap());
+                egui::Frame::new().inner_margin(egui::Margin::same(crate::app::theme::space::MD as i8)).show(ui, |ui| {
+                    ui.add(egui::Label::new(egui::RichText::new(t).size(text::SMALL).color(color)).wrap());
                 });
             };
             if let Some(e) = &h.error
@@ -175,8 +170,8 @@ impl App {
                 // The first page failed: read it again (later pages have their own retry).
                 if h.cursor.is_none() && !h.loading {
                     ui.horizontal(|ui| {
-                        ui.add_space(12.0);
-                        if widgets::link(ui, tr!("repo-retry"), 12.0).clicked() {
+                        ui.add_space(crate::app::theme::space::MD);
+                        if widgets::button(ui, widgets::Kind::Default, None, tr!("repo-retry"), crate::app::theme::size::CONTROL_SM, true).clicked() {
                             later.push(Box::new(move |app| app.want_history_page(tab)));
                         }
                     });
@@ -191,8 +186,10 @@ impl App {
             if target.mode == HistoryMode::Blame && target.start.is_none() {
                 let (row, resp) = ui.allocate_exact_size(vec2(250.0, 34.0), Sense::click());
                 let on = target.sha.is_none();
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListItem, true, on, tr!("repo-working-folder-current")));
                 ui.painter().rect_filled(row, CornerRadius::ZERO, if on { c.selrow } else if resp.hovered() { c.hoverrow } else { Color32::TRANSPARENT });
-                ui.painter().text(pos2(row.left() + 12.0, row.center().y), Align2::LEFT_CENTER, tr!("repo-working-folder-current"), FontId::proportional(12.5), if on { c.white(1.0) } else { c.fg });
+                widgets::focus_ring(ui, &resp, row.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
+                ui.painter().text(pos2(row.left() + 12.0, row.center().y), Align2::LEFT_CENTER, tr!("repo-working-folder-current"), FontId::proportional(text::ROW), if on { c.white(1.0) } else { c.fg });
                 ui.painter().line_segment([row.left_bottom(), row.right_bottom()], Stroke::new(1.0, c.white(0.05)));
                 if resp.clicked() {
                     set = Some(HistoryTarget { sha: None, ..target.clone() });
@@ -209,24 +206,26 @@ impl App {
                 let height = if path_label.is_some() { 62.0 } else { 48.0 };
                 let (row, resp) = ui.allocate_exact_size(vec2(250.0, height), Sense::click());
                 let on = Some(&e.commit.sha) == current_sha.as_ref() && (target.mode == HistoryMode::History || target.sha.is_some());
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListItem, true, on, &e.commit.summary));
                 ui.painter().rect_filled(row, CornerRadius::ZERO, if on { c.selrow } else if resp.hovered() { c.hoverrow } else { Color32::TRANSPARENT });
+                widgets::focus_ring(ui, &resp, row.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
                 ui.painter().line_segment([row.left_bottom(), row.right_bottom()], Stroke::new(1.0, c.white(0.05)));
                 widgets::paint_avatar_source(ui, pos2(row.left() + 12.0 + 12.0, row.top() + 8.0 + 12.0), 24.0, &e.commit.author, &e.commit.email, avatar_source, &e.commit.sha);
                 let x = row.left() + 44.0;
-                let g = widgets::fit(ui, &e.commit.summary, FontId::proportional(12.5), c.white(1.0), row.right() - x - 8.0);
+                let g = widgets::fit(ui, &e.commit.summary, FontId::proportional(text::ROW), c.white(1.0), row.right() - x - 8.0);
                 ui.painter().galley(pos2(x, row.top() + 8.0), g, c.white(1.0));
                 let (since, color) = time_since(e.commit.time, now);
                 let mut job = egui::text::LayoutJob::default();
-                let small = FontId::proportional(11.0);
+                let small = FontId::proportional(text::CAPTION);
                 job.append(&format!("{} · ", e.commit.author), 0.0, egui::TextFormat::simple(small.clone(), c.fg3));
                 job.append(&since, 0.0, egui::TextFormat::simple(small.clone(), color));
                 job.append(" · ", 0.0, egui::TextFormat::simple(small.clone(), c.fg3));
-                job.append(&e.commit.sha.chars().take(6).collect::<String>(), 0.0, egui::TextFormat::simple(FontId::monospace(11.0), c.fg3));
+                job.append(&e.commit.sha.chars().take(6).collect::<String>(), 0.0, egui::TextFormat::simple(FontId::monospace(text::CODE_SM), c.fg3));
                 job.wrap = egui::text::TextWrapping::truncate_at_width(row.right() - x - 8.0);
                 let g = ui.painter().layout_job(job);
                 ui.painter().galley(pos2(x, row.top() + 26.0), g, c.fg3);
                 if let Some(path_label) = &path_label {
-                    let g = widgets::fit(ui, path_label, FontId::proportional(10.5), c.fg3, row.right() - x - 8.0);
+                    let g = widgets::fit(ui, path_label, FontId::proportional(text::MICRO), c.fg3, row.right() - x - 8.0);
                     ui.painter().galley(pos2(x, row.top() + 42.0), g, c.fg3);
                 }
                 let tip = e.original_path.as_ref().map_or(tr!("repo-double-click-to-view-on-the").into(), |previous| {
@@ -240,11 +239,11 @@ impl App {
                 }
             }
             if h.cursor.is_some() {
-                ui.add_space(8.0);
+                ui.add_space(crate::app::theme::space::SM);
                 ui.horizontal(|ui| {
-                    ui.add_space(12.0);
+                    ui.add_space(crate::app::theme::space::MD);
                     let label = if h.loading { tr!("repo-loading-older-history") } else if h.error.is_some() { tr!("repo-retry-older-history") } else { tr!("repo-load-older-history") };
-                    if widgets::link(ui, label, 12.0).clicked() && !h.loading {
+                    if widgets::button(ui, widgets::Kind::Default, None, label, crate::app::theme::size::CONTROL_SM, !h.loading).clicked() {
                         later.push(Box::new(move |app| app.want_history_page(tab)));
                     }
                 });
@@ -257,11 +256,12 @@ impl App {
                 if let Some((sha, file, previous, parent)) = current {
                     let (bar, _) = dui.allocate_exact_size(vec2(detail.width(), 26.0), Sense::hover());
                     dui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0, c.white(0.05)));
-                    let link_r = dui.painter().text(pos2(bar.right() - 12.0, bar.center().y), Align2::RIGHT_CENTER, tr!("repo-view-on-graph"), FontId::proportional(11.5), c.link);
-                    if dui.interact(link_r, dui.scope_id().with("on_graph"), Sense::click()).clicked() {
+                    let link_r = dui.painter().text(pos2(bar.right() - 12.0, bar.center().y), Align2::RIGHT_CENTER, tr!("repo-view-on-graph"), FontId::proportional(text::CAPTION), c.link);
+                    let link_id = dui.scope_id().with("on_graph");
+                    if widgets::clickable(&mut dui, link_r, link_id, egui::Role::Link, tr!("repo-view-on-graph"), CornerRadius::same(crate::app::theme::radius::SM)).clicked() {
                         on_graph = Some(sha.clone());
                     }
-                    let g = widgets::fit_path(&dui, &file, FontId::proportional(11.5), c.fg2, link_r.left() - bar.left() - 24.0);
+                    let g = widgets::fit_path(&dui, &file, FontId::proportional(text::CAPTION), c.fg2, link_r.left() - bar.left() - 24.0);
                     dui.painter().galley(pos2(bar.left() + 12.0, bar.center().y - g.size().y / 2.0), g, c.fg2);
                     if let Some(previous) = previous.as_deref() {
                         super::diff::rename_paths(&mut dui, previous, &file, later);
@@ -280,10 +280,10 @@ impl App {
                             later.push(Box::new(move |app| app.want_blame(tab, f, s, ignore)));
                         }
                         Some(Loaded::Loading) => {
-                            dui.label(egui::RichText::new(tr!("repo-loading-blame")).size(13.0).color(c.fg3));
+                            dui.label(egui::RichText::new(tr!("repo-loading-blame")).size(text::BODY).color(c.fg3));
                         }
                         Some(Loaded::Failed(e)) => {
-                            dui.label(egui::RichText::new(e).size(13.0).color(REMOVED));
+                            dui.label(egui::RichText::new(e).size(text::BODY).color(REMOVED));
                         }
                         Some(Loaded::Ready(lines)) => {
                             match blame_view(&mut dui, lines, &mut h.hover, self.settings.flag("wordWrap", false), later) {
@@ -301,7 +301,7 @@ impl App {
                 }
                 None => {
                     let t = if h.loading { tr!("repo-loading-file-history") } else { tr!("repo-select-a-revision-from-this-files") };
-                    dui.label(egui::RichText::new(t).size(13.0).color(c.fg3));
+                    dui.label(egui::RichText::new(t).size(text::BODY).color(c.fg3));
                 }
             },
         }
@@ -333,20 +333,20 @@ impl App {
         let v = match &cache.versions {
             Some(Loaded::Ready(v)) => v,
             Some(Loaded::Failed(e)) => {
-                ui.label(egui::RichText::new(e).size(13.0).color(c.fg3));
+                ui.label(egui::RichText::new(e).size(text::BODY).color(c.fg3));
                 return;
             }
             _ => {
-                ui.label(egui::RichText::new(tr!("repo-loading")).size(13.0).color(c.fg3));
+                ui.label(egui::RichText::new(tr!("repo-loading")).size(text::BODY).color(c.fg3));
                 return;
             }
         };
         if v.too_large {
-            ui.label(egui::RichText::new(tr!("repo-this-file-exceeds-the-preview-limit")).size(13.0).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("repo-this-file-exceeds-the-preview-limit")).size(text::BODY).color(c.fg3));
             return;
         }
         if v.binary {
-            ui.label(egui::RichText::new(tr!("repo-binary-file")).size(13.0).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("repo-binary-file")).size(text::BODY).color(c.fg3));
             return;
         }
         let matching = super::textdiff::Matching::of(&self.diff_options());
@@ -393,7 +393,7 @@ enum BlameAction {
 /// Blame: each run of lines from one commit has a coloured bar with its author, age and sha.
 fn blame_view(ui: &mut Ui, lines: &[BlameLine], hover: &mut Option<String>, wrap: bool, later: &mut Vec<Later>) -> Option<BlameAction> {
     let c = p();
-    let font = FontId::monospace(12.0);
+    let font = FontId::monospace(text::CODE);
     // What is worked out once for a blame result (found again by where its lines are) rather than every frame.
     let result = ui.scope_id().with(("blame_meta", lines.as_ptr().addr(), lines.len()));
     let meta: std::sync::Arc<BlameMeta> = match ui.data(|d| d.get_temp(result)) {
@@ -436,11 +436,11 @@ fn blame_view(ui: &mut Ui, lines: &[BlameLine], hover: &mut Option<String>, wrap
     let uncommitted = |l: &BlameLine| !l.sha.is_empty() && l.sha.bytes().all(|b| b == b'0');
     let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
     let text = format!("{} · ", tr!("repo-blame-line-count", count = lines.len()));
-    let g = ui.painter().layout_no_wrap(text, FontId::proportional(11.0), c.fg3);
+    let g = ui.painter().layout_no_wrap(text, FontId::proportional(text::CAPTION), c.fg3);
     let gw = g.size().x;
     ui.painter().galley(pos2(head.left() + 12.0, head.center().y - g.size().y / 2.0), g, c.fg3);
-    let cr = ui.painter().text(pos2(head.left() + 12.0 + gw, head.center().y), Align2::LEFT_CENTER, tr!("repo-copy-file-text"), FontId::proportional(11.0), c.link);
-    if ui.interact(cr, ui.scope_id().with("copy_blame"), Sense::click()).clicked() {
+    let cr = ui.painter().text(pos2(head.left() + 12.0 + gw, head.center().y), Align2::LEFT_CENTER, tr!("repo-copy-file-text"), FontId::proportional(text::CAPTION), c.link);
+    if widgets::clickable(ui, cr, ui.scope_id().with("copy_blame"), egui::Role::Link, tr!("repo-copy-file-text"), CornerRadius::same(crate::app::theme::radius::SM)).clicked() {
         let all = gitcraft_core::files::blame_text(lines);
         later.push(Box::new(move |app| app.copy(&all)));
     }
@@ -474,10 +474,10 @@ fn blame_view(ui: &mut Ui, lines: &[BlameLine], hover: &mut Option<String>, wrap
             if starts && i > 0 {
                 ui.painter().line_segment([row.left_top(), row.right_top()], Stroke::new(1.0, c.white(0.05)));
             }
-            let color = if uncommitted(l) { Color32::from_gray(0x88) } else { colors[l.sha.as_str()] };
+            let color = if uncommitted(l) { crate::app::theme::p().fg3 } else { colors[l.sha.as_str()] };
             ui.painter().rect_filled(Rect::from_min_size(row.min, vec2(3.0, height)), CornerRadius::ZERO, color);
             if starts || i == first {
-                let small = FontId::proportional(11.5);
+                let small = FontId::proportional(text::CAPTION);
                 let who = if uncommitted(l) { tr!("repo-you").to_owned() } else { l.author.clone() };
                 let g = widgets::fit(ui, &who, small.clone(), c.white(0.85), 90.0);
                 let gw = g.size().x;
@@ -485,11 +485,11 @@ fn blame_view(ui: &mut Ui, lines: &[BlameLine], hover: &mut Option<String>, wrap
                 let (since, sc) = if uncommitted(l) { (tr!("repo-blame-uncommitted").to_owned(), c.fg3) } else { time_since(l.time, now) };
                 ui.painter().text(pos2(row.left() + 14.0 + gw, row.center().y), Align2::LEFT_CENTER, since, small, sc);
                 if !uncommitted(l) {
-                    ui.painter().text(pos2(row.left() + 205.0, row.center().y), Align2::RIGHT_CENTER, l.sha.chars().take(6).collect::<String>(), FontId::monospace(11.5), c.link);
+                    ui.painter().text(pos2(row.left() + 205.0, row.center().y), Align2::RIGHT_CENTER, l.sha.chars().take(6).collect::<String>(), FontId::monospace(text::CODE_SM), c.link);
                 }
                 let meta_rect = Rect::from_min_size(row.min, vec2(208.0, 19.0));
-                let mresp = ui.interact(meta_rect, ui.scope_id().with(("blame_meta", i)), Sense::click());
                 let tip = if uncommitted(l) { tr!("repo-not-committed-yet").to_owned() } else { tr!("repo-click-to-view-on-the-graph", summary = l.summary, date = widgets::format_date(l.time, "MM/DD/YYYY @ h:mm A")) };
+                let mresp = widgets::clickable(ui, meta_rect, ui.scope_id().with(("blame_meta", i)), egui::Role::Link, &tip, CornerRadius::same(crate::app::theme::radius::SM));
                 if mresp.tip(tip).clicked() && !uncommitted(l) {
                     pick = Some(BlameAction::Origin(l.sha.clone()));
                 }
@@ -499,7 +499,7 @@ fn blame_view(ui: &mut Ui, lines: &[BlameLine], hover: &mut Option<String>, wrap
                     let response = widgets::icon_button(&mut actions, Icon::EllipsisVertical, 12.0, tr!("repo-blame-revision-actions"));
                     egui::Popup::menu(&response).show(|ui| {
                         if let Some(revision) = &l.previous {
-                            if ui.button(tr!("repo-view-previous-revision")).on_hover_text(format!("{} · {}", &revision.sha[..7], revision.path)).clicked() {
+                            if ui.button(tr!("repo-view-previous-revision")).tip(format!("{} · {}", &revision.sha[..7], revision.path)).clicked() {
                                 pick = Some(BlameAction::Previous(revision.clone()));
                                 ui.close();
                             }

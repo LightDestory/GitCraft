@@ -1,4 +1,5 @@
 //! Repository choices live only for this dialog and connection.
+use super::super::widgets::Tip;
 use super::{App, Dialog, NEXT_TOKEN, Value, Values, hosting};
 use gitcraft_core::hosting_api::{self, HostedRepo};
 
@@ -144,7 +145,7 @@ impl Picker {
                     };
                     let response = ui
                         .add(egui::Button::selectable(current == item.url, label).truncate())
-                        .on_hover_text(&item.url);
+                        .tip(&item.url);
                     if response.clicked() {
                         selected = Some(item.url.clone());
                         ui.close();
@@ -163,7 +164,7 @@ impl Picker {
         let url = values.text("url");
         if !url.is_empty() {
             ui.add(egui::Label::new(&url).truncate())
-                .on_hover_text(&url);
+                .tip(&url);
         }
     }
 }

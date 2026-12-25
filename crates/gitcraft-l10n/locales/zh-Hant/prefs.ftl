@@ -405,7 +405,6 @@ prefs-author-email = 作者電子郵件
 prefs-author-name = 作者姓名
 prefs-profile-name = 個人資料名稱 ▴
 # Beside the profile in use, in the list of profiles.
-prefs-current-profile-marker = 目前
 prefs-edit-profile = 編輯個人資料
 prefs-switch-to-this-profile = 切換到此個人資料
 prefs-delete-profile = 刪除個人資料

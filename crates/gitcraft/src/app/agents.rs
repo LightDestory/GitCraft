@@ -16,6 +16,7 @@ use gitcraft_core::git::{WorkStatus, Worktree};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::time::Instant;
+use crate::app::theme::text;
 
 pub const AGENT_LABEL: [(&str, &str); 6] = [("claude", "Claude Code"), ("codex", "Codex CLI"), ("copilot", "Copilot CLI"), ("opencode", "OpenCode"), ("gemini", "Gemini CLI"), ("cursor", "Cursor CLI")];
 
@@ -318,8 +319,8 @@ impl App {
     pub(crate) fn agents_view(&self, ui: &mut Ui, tab: u64, r: &mut RepoTab, later: &mut Vec<Later>) {
         let c = p();
         let Some(v) = r.view.as_ref() else {
-            ui.add_space(8.0);
-            ui.label(RichText::new(tr!("agents-open-a-repository-to-see-its")).size(12.0).color(c.fg3));
+            ui.add_space(crate::app::theme::space::SM);
+            ui.label(RichText::new(tr!("agents-open-a-repository-to-see-its")).size(text::SMALL).color(c.fg3));
             return;
         };
         let mut worktrees: Vec<Worktree> = v.data.worktrees.clone();
@@ -375,19 +376,18 @@ impl App {
         let agent_items = || -> Vec<ctxmenu::Entry> {
             let mut out = vec![ctxmenu::Entry::Heading(tr!("agents-coding-agent").into())];
             for (k, name) in AGENT_LABEL {
-                let mark = if agent == k { "✓ " } else { "" };
-                out.push(item(format!("{mark}{name}"), move |app| app.settings.set("codingAgent", k)));
+                out.push(ctxmenu::check(name, agent == k, move |app| app.settings.set("codingAgent", k)));
             }
             out
         };
         egui::ScrollArea::vertical().id_salt(("agents", tab)).auto_shrink([false, false]).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin { left: 12, right: 12, top: 8, bottom: 12 }).show(ui, |ui| {
                 let w = ui.available_width();
-                ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+                ui.spacing_mut().item_spacing = vec2(crate::app::theme::space::XS, crate::app::theme::space::XS);
                 ui.horizontal(|ui| {
                     ui.set_height(32.0);
-                    ui.label(RichText::new(tr!("agents-worktrees")).font(super::fonts::semibold(14.0)).color(c.fg));
-                    ui.label(RichText::new(worktrees.len().to_string()).size(14.0).color(c.link));
+                    ui.label(RichText::new(tr!("agents-worktrees")).font(super::fonts::semibold(text::TITLE)).color(c.fg));
+                    ui.label(RichText::new(worktrees.len().to_string()).size(text::TITLE).color(c.link));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if widgets::icon_button(ui, Icon::Search, 15.0, tr!("agents-filter-worktrees-and-sessions")).clicked() {
                             au.search = !au.search;
@@ -397,8 +397,9 @@ impl App {
                         if widgets::icon_button(ui, Icon::ArrowDownAZ, 15.0, sort_tip).clicked() {
                             au.sort = (au.sort + 1) % 3;
                         }
-                        let (pr, plug) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
-                        ui.painter().rect(pr, CornerRadius::same(3), ACCENT.gamma_multiply(0.2), Stroke::new(1.0, ACCENT.gamma_multiply(0.7)), StrokeKind::Inside);
+                        let (pr, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
+                        let plug = widgets::clickable(ui, pr, ui.auto_id_with(("agent_choose", tab)), egui::Role::Button, tr!("agents-choose-coding-agent"), CornerRadius::same(crate::app::theme::radius::MD));
+                        ui.painter().rect(pr, CornerRadius::same(crate::app::theme::radius::MD), ACCENT.gamma_multiply(0.2), Stroke::new(1.0, ACCENT.gamma_multiply(0.7)), StrokeKind::Inside);
                         icons::paint(ui, Rect::from_center_size(pr.center(), Vec2::splat(15.0)), Icon::Plug, 15.0, c.white(1.0));
                         let plug = plug.tip(tr!("agents-choose-coding-agent"));
                         egui::Popup::menu(&plug).show(|ui| {
@@ -410,26 +411,26 @@ impl App {
                     });
                 });
                 if au.search {
-                    let resp = widgets::field(ui, &mut au.filter, tr!("agents-filter-worktrees-and-sessions"), w, 26.0, 12.0);
+                    let resp = widgets::field(ui, &mut au.filter, tr!("agents-filter-worktrees-and-sessions"), w, crate::app::theme::size::CONTROL_SM, crate::app::theme::text::SMALL);
                     if !resp.has_focus() && au.filter.is_empty() && ui.memory(|m| m.focused().is_none()) {
                         resp.request_focus();
                     }
                 }
                 // The split start button.
                 let (rect, _) = ui.allocate_exact_size(vec2(w, 36.0), Sense::hover());
-                ui.painter().rect_stroke(rect, CornerRadius::same(3), Stroke::new(1.0, c.white(0.35)), StrokeKind::Inside);
+                ui.painter().rect_stroke(rect, CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(1.0, c.white(0.35)), StrokeKind::Inside);
                 let main = Rect::from_min_max(rect.min, pos2(rect.right() - 30.0, rect.bottom()));
                 let more = Rect::from_min_max(pos2(rect.right() - 30.0, rect.top()), rect.max);
-                let mr = ui.interact(main, ui.scope_id().with(("agent_start", tab)), Sense::click()).tip(tr!("agents-start-in-this-repositorys-terminal"));
-                let mo = ui.interact(more, ui.scope_id().with(("agent_more", tab)), Sense::click()).tip(tr!("agents-more-agent-options"));
+                let label = agent_name.map_or(tr!("agents-choose-a-coding-agent").to_owned(), |n| tr!("agents-start-session", agent = n));
+                let mr = widgets::clickable(ui, main, ui.scope_id().with(("agent_start", tab)), egui::Role::Button, &label, CornerRadius::same(crate::app::theme::radius::SM)).tip(tr!("agents-start-in-this-repositorys-terminal"));
+                let mo = widgets::clickable(ui, more, ui.scope_id().with(("agent_more", tab)), egui::Role::Button, tr!("agents-more-agent-options"), CornerRadius::same(crate::app::theme::radius::SM)).tip(tr!("agents-more-agent-options"));
                 for (r, resp) in [(main, &mr), (more, &mo)] {
                     if resp.hovered() {
-                        ui.painter().rect_filled(r.shrink(1.0), CornerRadius::same(2), c.white(0.1));
+                        ui.painter().rect_filled(r.shrink(1.0), CornerRadius::same(crate::app::theme::radius::SM), c.white(0.1));
                     }
                 }
                 ui.painter().line_segment([more.left_top(), more.left_bottom()], Stroke::new(1.0, c.white(0.25)));
-                let label = agent_name.map_or(tr!("agents-choose-a-coding-agent").to_owned(), |n| tr!("agents-start-session", agent = n));
-                let g = widgets::fit(ui, &label, egui::FontId::proportional(13.0), c.fg, main.width() - 40.0);
+                let g = widgets::fit(ui, &label, egui::FontId::proportional(text::BODY), c.fg, main.width() - 40.0);
                 let total = g.size().x + 20.0;
                 let x0 = main.center().x - total / 2.0;
                 icons::paint(ui, Rect::from_min_size(pos2(x0, main.center().y - 7.0), Vec2::splat(14.0)), Icon::Plus, 14.0, c.fg);
@@ -446,26 +447,29 @@ impl App {
                     entries.extend(agent_items());
                     ctxmenu::show(ui, entries, later);
                 });
-                ui.add_space(4.0);
+                ui.add_space(crate::app::theme::space::XS);
                 match &au.sessions {
                     Some(Loaded::Loading) | None => {
-                        ui.label(RichText::new(tr!("agents-finding-saved-sessions")).size(12.0).color(c.fg2));
+                        ui.label(RichText::new(tr!("agents-finding-saved-sessions")).size(text::SMALL).color(c.fg2));
                     }
                     Some(Loaded::Failed(_)) => {
-                        ui.label(RichText::new(tr!("agents-could-not-read-saved-sessions")).size(12.0).color(BAD));
+                        ui.label(RichText::new(tr!("agents-could-not-read-saved-sessions")).size(text::SMALL).color(BAD));
                     }
                     _ => {}
                 }
                 if au.live_loaded && hook_reports.is_empty() {
-                    egui::Frame::new().fill(c.field).corner_radius(CornerRadius::same(4))
-                        .inner_margin(egui::Margin::same(8)).show(ui, |ui| {
-                            ui.label(RichText::new(tr!("agents-no-recent-hook-reports")).size(12.0).strong());
-                            ui.add(egui::Label::new(RichText::new(tr!("agents-enable-the-hook-for-claude-code")).size(11.5).color(c.fg2)).wrap());
-                            if widgets::link(ui, tr!("agents-agent-preferences-2"), 12.0).clicked() {
+                    let pad = crate::app::theme::space::SM;
+                    super::widgets::callout(None).inner_margin(pad as i8).show(ui, |ui| {
+                            // As wide as the worktree cards under it, so it follows the panel's width
+                            // instead of its text's.
+                            ui.set_width((w - 2.0 * pad - 2.0).max(0.0));
+                            ui.add(egui::Label::new(RichText::new(tr!("agents-no-recent-hook-reports")).font(crate::app::fonts::semibold(text::SMALL))).wrap());
+                            ui.add(egui::Label::new(RichText::new(tr!("agents-enable-the-hook-for-claude-code")).size(text::CAPTION).color(c.fg2)).wrap());
+                            if widgets::link(ui, tr!("agents-agent-preferences-2"), crate::app::theme::text::SMALL).clicked() {
                                 later.push(Box::new(|app| app.open_prefs(Some("agents"))));
                             }
                         });
-                    ui.add_space(4.0);
+                    ui.add_space(crate::app::theme::space::XS);
                 }
                 for wt in &visible {
                     let list = grouped.get(&folder_key(&wt.path)).cloned().unwrap_or_default();
@@ -473,14 +477,14 @@ impl App {
                     self.agent_worktree(ui, tab, v, wt, &list, reports, au, &agent, later);
                 }
                 if visible.is_empty() {
-                    ui.label(RichText::new(tr!("agents-no-matching-worktrees-or-sessions")).size(12.0).color(c.fg2));
+                    ui.label(RichText::new(tr!("agents-no-matching-worktrees-or-sessions")).size(text::SMALL).color(c.fg2));
                 }
-                ui.add_space(4.0);
+                ui.add_space(crate::app::theme::space::XS);
                 let mut foot = tr!("agents-codex-cli-and-claude-code-session").to_owned();
                 if let Some(n) = agent_name.filter(|_| !["claude", "codex"].contains(&agent.as_str())) {
                     foot.push_str(&tr!("agents-runs-in-the-terminal", agent = n));
                 }
-                ui.add(egui::Label::new(RichText::new(foot).size(11.0).color(c.fg3)).wrap());
+                ui.add(egui::Label::new(RichText::new(foot).size(text::CAPTION).color(c.fg3)).wrap());
             });
         });
     }
@@ -535,13 +539,14 @@ impl App {
                 }
             }
         };
-        let w = ui.available_width();
-        egui::Frame::new().stroke(Stroke::new(1.0, if current { ACCENT.gamma_multiply(0.8) } else { c.white(0.2) })).corner_radius(CornerRadius::same(3)).show(ui, |ui| {
+        // The card's 1 px edge is drawn outside its content, so the content is 2 px narrower than the panel.
+        let w = ui.available_width() - 2.0;
+        egui::Frame::new().stroke(Stroke::new(1.0, if current { ACCENT.gamma_multiply(0.8) } else { c.white(0.2) })).corner_radius(CornerRadius::same(crate::app::theme::radius::SM)).show(ui, |ui| {
             ui.set_width(w);
             ui.spacing_mut().item_spacing = Vec2::ZERO;
             egui::Frame::new().fill(if current { c.white(0.1) } else { c.white(0.05) }).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
                 ui.set_width(w - 20.0);
-                ui.spacing_mut().item_spacing = vec2(6.0, 4.0);
+                ui.spacing_mut().item_spacing = vec2(crate::app::theme::space::XS, crate::app::theme::space::XS);
                 ui.horizontal(|ui| {
                     if current {
                         let (r, _) = ui.allocate_exact_size(Vec2::splat(15.0), Sense::hover());
@@ -549,8 +554,8 @@ impl App {
                     }
                     let (r, _) = ui.allocate_exact_size(Vec2::splat(13.0), Sense::hover());
                     icons::paint(ui, r, Icon::GitBranch, 13.0, c.fg2);
-                    let name = if wt.branch.is_empty() { "(detached HEAD)" } else { wt.branch.as_str() };
-                    let resp = ui.add(egui::Label::new(RichText::new(name).font(super::fonts::semibold(14.0)).color(c.white(0.9))).truncate().sense(Sense::click())).tip(if current { tr!("agents-view-working-changes") } else { tr!("agents-open-worktree") });
+                    let name = if wt.branch.is_empty() { tr!("agents-detached-head") } else { wt.branch.as_str() };
+                    let resp = ui.add(egui::Label::new(RichText::new(name).font(super::fonts::semibold(text::TITLE)).color(c.white(0.9))).truncate().sense(Sense::click())).tip(if current { tr!("agents-view-working-changes") } else { tr!("agents-open-worktree") });
                     if resp.clicked() {
                         later.push(Box::new(open.clone()));
                     }
@@ -573,9 +578,9 @@ impl App {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(Vec2::splat(13.0), Sense::hover());
                     icons::paint(ui, r, Icon::Folder, 13.0, c.fg2);
-                    ui.add(egui::Label::new(RichText::new(super::folder_name(&wt.path)).size(12.0).color(c.fg2)).truncate()).tip(&wt.path);
+                    ui.add(egui::Label::new(RichText::new(super::folder_name(&wt.path)).size(text::SMALL).color(c.fg2)).truncate()).tip(&wt.path);
                     if wt.locked {
-                        ui.label(RichText::new(tr!("agents-locked")).size(10.0).color(c.fg2));
+                        widgets::badge(ui, tr!("agents-locked"), widgets::Tone::Warn);
                     }
                 });
                 let resp = ui
@@ -583,28 +588,30 @@ impl App {
                         Some(Ok(s)) => {
                             let (total, added, deleted, modified) = super::right::working_changes(s);
                             if added > 0 {
-                                ui.label(RichText::new(format!("+{added}")).size(12.0).color(GOOD));
+                                ui.label(RichText::new(format!("+{added}")).size(text::SMALL).color(GOOD));
                             }
                             if modified > 0 {
-                                ui.label(RichText::new(format!("✎{modified}")).size(12.0).color(WARN));
+                                ui.label(RichText::new(format!("✎{modified}")).size(text::SMALL).color(WARN));
                             }
                             if deleted > 0 {
-                                ui.label(RichText::new(format!("−{deleted}")).size(12.0).color(BAD));
+                                ui.label(RichText::new(format!("−{deleted}")).size(text::SMALL).color(BAD));
                             }
                             if total == 0 {
-                                ui.label(RichText::new(tr!("agents-no-file-changes")).size(12.0).color(c.fg3));
+                                ui.label(RichText::new(tr!("agents-no-file-changes")).size(text::SMALL).color(c.fg3));
                             }
                         }
                         Some(Err(())) => {
-                            ui.label(RichText::new(tr!("agents-changes-unavailable")).size(12.0).color(c.fg3));
+                            ui.label(RichText::new(tr!("agents-changes-unavailable")).size(text::SMALL).color(c.fg3));
                         }
                         None => {
-                            ui.label(RichText::new(tr!("agents-loading-changes")).size(12.0).color(c.fg3));
+                            ui.label(RichText::new(tr!("agents-loading-changes")).size(text::SMALL).color(c.fg3));
                         }
                     })
                     .response
-                    .interact(Sense::click())
-                    .tip(tr!("agents-view-working-changes"));
+                    .interact(Sense::click());
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("agents-view-working-changes")));
+                widgets::focus_ring(ui, &resp, resp.rect, CornerRadius::same(crate::app::theme::radius::SM));
+                let resp = resp.tip(tr!("agents-view-working-changes"));
                 if resp.clicked() {
                     later.push(Box::new(open.clone()));
                 }
@@ -618,26 +625,25 @@ impl App {
                     _ => (tr!("agents-done"), GOOD),
                 };
                 ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing = vec2(6.0, 3.0);
-                    egui::Frame::new().fill(color.gamma_multiply(0.2)).stroke(Stroke::new(1.0, color)).corner_radius(CornerRadius::same(8)).inner_margin(egui::Margin::symmetric(7, 1)).show(ui, |ui| {
-                        ui.label(RichText::new(format!("{} · {label}", agent_label(&state.agent).unwrap_or(tr!("agents-agent")))).size(11.5).color(c.white(0.95)));
-                    });
+                    ui.spacing_mut().item_spacing = vec2(crate::app::theme::space::XS, crate::app::theme::space::XS);
+                    super::widgets::status_badge(ui, &format!("{} · {label}", agent_label(&state.agent).unwrap_or(tr!("agents-agent"))), color);
                     if let Ok(timestamp) = i64::try_from(state.time) {
                         let (when, _) = super::history::time_since(timestamp, chrono::Local::now().timestamp());
                         let recorded = widgets::format_date(timestamp, "MM/DD/YYYY @ h:mm A");
-                        ui.label(RichText::new(tr!("agents-hook-report", when = when)).size(11.5).color(c.fg2))
+                        ui.label(RichText::new(tr!("agents-hook-report", when = when)).size(text::CAPTION).color(c.fg2))
                             .tip(tr!("agents-reported-worktree-working-folder", recorded = recorded, path = wt.path, cwd = state.cwd));
                     }
                     if !state.message.is_empty() && state.request.is_none() {
-                        ui.add(egui::Label::new(RichText::new(&state.message).size(11.5).color(c.fg2)).truncate());
+                        ui.add(egui::Label::new(RichText::new(&state.message).size(text::CAPTION).color(c.fg2)).truncate());
                     }
                 });
                 if let Some(req) = &state.request {
                     let open_cmd = au.expanded_requests.contains(&req.id);
                     ui.horizontal(|ui| {
-                        let (cr, cresp) = ui.allocate_exact_size(vec2(14.0, 18.0), Sense::click());
+                        let (cr, _) = ui.allocate_exact_size(vec2(14.0, 18.0), Sense::hover());
+                        let cresp = widgets::clickable(ui, cr, ui.auto_id_with(("agent_request", &req.id)), egui::Role::DisclosureTriangle, &tr!("agents-wants-to-use", tool = req.tool), CornerRadius::same(crate::app::theme::radius::SM));
                         widgets::chevron(ui, cr, open_cmd, 12.0, c.fg2);
-                        let head = ui.add(egui::Label::new(RichText::new(tr!("agents-wants-to-use", tool = req.tool)).size(12.0).color(c.white(0.9))).sense(Sense::click()));
+                        let head = ui.add(egui::Label::new(RichText::new(tr!("agents-wants-to-use", tool = req.tool)).size(text::SMALL).color(c.white(0.9))).sense(Sense::click()));
                         if cresp.clicked() || head.clicked() {
                             if open_cmd { au.expanded_requests.remove(&req.id) } else { au.expanded_requests.insert(req.id.clone()) };
                         }
@@ -655,8 +661,8 @@ impl App {
                         });
                     });
                     if open_cmd {
-                        egui::Frame::new().fill(c.field).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
-                            ui.add(egui::Label::new(RichText::new(&req.detail).monospace().size(11.5).color(c.fg)).wrap());
+                        egui::Frame::new().fill(c.field).corner_radius(CornerRadius::same(crate::app::theme::radius::MD)).inner_margin(egui::Margin::same(crate::app::theme::space::SM as i8)).show(ui, |ui| {
+                            ui.add(egui::Label::new(RichText::new(&req.detail).monospace().size(text::CODE_SM).color(c.fg)).wrap());
                         });
                     }
                 }
@@ -668,8 +674,8 @@ impl App {
             ui.painter().circle_filled(pos2(row.left() + 14.0, row.center().y), 3.5, dot);
             // The count sits at the right; the status before it ends in an ellipsis when the two would meet.
             let n = sessions.len();
-            let count_left = if n > 0 { ui.painter().text(pos2(row.right() - 10.0, row.center().y), egui::Align2::RIGHT_CENTER, tr!("agents-sessions", count = n), egui::FontId::proportional(11.0), c.fg3).left() - 8.0 } else { row.right() - 10.0 };
-            let mut job = egui::text::LayoutJob::simple_singleline(session_status(sessions.first()).to_owned(), egui::FontId::proportional(12.0), c.fg2);
+            let count_left = if n > 0 { ui.painter().text(pos2(row.right() - 10.0, row.center().y), egui::Align2::RIGHT_CENTER, tr!("agents-sessions", count = n), egui::FontId::proportional(text::CAPTION), c.fg3).left() - 8.0 } else { row.right() - 10.0 };
+            let mut job = egui::text::LayoutJob::simple_singleline(session_status(sessions.first()).to_owned(), egui::FontId::proportional(text::SMALL), c.fg2);
             job.wrap = egui::text::TextWrapping::truncate_at_width((count_left - row.left() - 24.0).max(0.0));
             let galley = ui.fonts_mut(|f| f.layout_job(job));
             ui.painter().galley(pos2(row.left() + 24.0, row.center().y - galley.size().y / 2.0), galley, c.fg2);
@@ -677,22 +683,22 @@ impl App {
             let now = chrono::Local::now().timestamp();
             for a in &shown {
                 let (row, resp) = ui.allocate_exact_size(vec2(w, 48.0), Sense::click());
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ListItem, true, &a.title));
                 if resp.hovered() {
                     ui.painter().rect_filled(row, CornerRadius::ZERO, c.hoverrow);
                 }
+                widgets::focus_ring(ui, &resp, row.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
                 ui.painter().line_segment([row.left_top(), row.right_top()], Stroke::new(1.0, c.white(0.05)));
                 icons::paint(ui, Rect::from_min_size(pos2(row.left() + 10.0, row.top() + 9.0), Vec2::splat(13.0)), Icon::Bot, 13.0, c.fg2);
-                let resume_rect = Rect::from_min_size(pos2(row.right() - 54.0, row.top() + 6.0), vec2(46.0, 18.0));
-                let title = widgets::fit(ui, &a.title, egui::FontId::proportional(12.0), c.white(0.9), resume_rect.left() - row.left() - 34.0);
+                let resume_h = crate::app::theme::size::CONTROL_XS;
+                let resume_w = widgets::button_width(ui, None, tr!("agents-resume"), resume_h);
+                let resume_rect = Rect::from_min_size(pos2(row.right() - crate::app::theme::space::SM - resume_w, row.top() + 15.5 - resume_h / 2.0), vec2(resume_w, resume_h));
+                let title = widgets::fit(ui, &a.title, egui::FontId::proportional(text::SMALL), c.white(0.9), resume_rect.left() - row.left() - 34.0);
                 ui.painter().galley(pos2(row.left() + 28.0, row.top() + 15.5 - title.size().y / 2.0), title, c.white(0.9));
-                let rr = ui.interact(resume_rect, ui.scope_id().with(("resume", &a.agent, &a.id)), Sense::click());
-                ui.painter().text(resume_rect.right_center(), egui::Align2::RIGHT_CENTER, tr!("agents-resume"), egui::FontId::proportional(11.0), c.link);
-                if rr.hovered() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                }
+                let rr = widgets::put(ui, resume_rect, ("resume", &a.agent, &a.id), |ui| widgets::button(ui, widgets::Kind::Default, None, tr!("agents-resume"), resume_h, true));
                 let (time, color) = super::history::time_since(a.modified, now);
                 let mut job = egui::text::LayoutJob::default();
-                let small = |color| egui::TextFormat::simple(egui::FontId::proportional(10.5), color);
+                let small = |color| egui::TextFormat::simple(egui::FontId::proportional(text::MICRO), color);
                 job.append(&format!("{} · {} · ", agent_label(&a.agent).unwrap_or(&a.agent), session_status(Some(a))), 0.0, small(c.fg3));
                 job.append(&time, 0.0, small(color));
                 let g = ui.fonts_mut(|f| f.layout_job(job));
@@ -711,15 +717,15 @@ impl App {
             }
             if matching.len() > 5 {
                 ui.horizontal(|ui| {
-                    ui.add_space(12.0);
+                    ui.add_space(crate::app::theme::space::MD);
                     ui.set_height(30.0);
-                    if widgets::link(ui, &if expanded { tr!("agents-show-recent-sessions").to_owned() } else { tr!("agents-browse-all-sessions", count = matching.len()) }, 12.0).clicked() {
+                    if widgets::link(ui, &if expanded { tr!("agents-show-recent-sessions").to_owned() } else { tr!("agents-browse-all-sessions", count = matching.len()) }, crate::app::theme::text::SMALL).clicked() {
                         au.expanded.insert(wt.path.clone(), !expanded);
                     }
                 });
             }
         });
-        ui.add_space(8.0);
+        ui.add_space(crate::app::theme::space::SM);
     }
 }
 

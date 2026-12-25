@@ -25,10 +25,11 @@ use std::{
 
 const WIDTH: u32 = 1440;
 const HEIGHT: u32 = 900;
-const USAGE: &str = "cargo run --locked --example ui_shot -- REPO OUT [--discard-edits] [click:x,y | rclick:x,y | key:Escape | type:text | wait:ms | view:palette | shot] ...";
+const USAGE: &str = "cargo run --locked --example ui_shot -- REPO OUT [--discard-edits] [--theme dark|light|dark-hc|light-hc] [click:x,y | rclick:x,y | move:x,y | key:Escape | type:text | wait:ms | view:palette | shot] ...";
 
 enum Step {
     Click(Pos2, PointerButton),
+    Move(Pos2),
     Key(Key, Modifiers),
     Type(String),
     Wait(Duration),
@@ -42,11 +43,14 @@ fn parse(s: &str) -> Option<Step> {
     }
     let (verb, arg) = s.split_once(':')?;
     match verb {
-        "click" | "rclick" => {
+        "click" | "rclick" | "move" => {
             let (x, y) = arg.split_once(',')?;
             let p = pos2(x.parse().ok()?, y.parse().ok()?);
             if !(0.0..WIDTH as f32).contains(&p.x) || !(0.0..HEIGHT as f32).contains(&p.y) {
                 return None;
+            }
+            if verb == "move" {
+                return Some(Step::Move(p));
             }
             Some(Step::Click(
                 p,
@@ -151,6 +155,10 @@ impl Driver {
         self.wait(Duration::from_millis(150))?;
         for step in steps {
             match step {
+                Step::Move(pos) => {
+                    let pos = pos / self.app.ctx.pixels_per_point();
+                    self.frame(vec![Event::PointerMoved(pos)], None)?;
+                }
                 Step::Click(pos, button) => {
                     let pos = pos / self.app.ctx.pixels_per_point();
                     self.frame(vec![Event::PointerMoved(pos)], None)?;
@@ -214,6 +222,10 @@ fn main() -> Result<(), String> {
     let dir = PathBuf::from(args.next().ok_or(USAGE)?);
     let mut args = args.peekable();
     let discard = args.next_if(|s| s == "--discard-edits").is_some();
+    let theme = match args.next_if(|s| s == "--theme") {
+        Some(_) => args.next().filter(|t| matches!(t.as_str(), "dark" | "light" | "dark-hc" | "light-hc")).ok_or(USAGE)?,
+        None => "dark".into(),
+    };
     let steps = args
         .map(|s| parse(&s).ok_or_else(|| format!("Invalid step. {USAGE}")))
         .collect::<Result<Vec<_>, _>>()?;
@@ -229,7 +241,7 @@ fn main() -> Result<(), String> {
             path: plain_path(&root.to_string_lossy()),
         }],
         screenshot: Some(dir.clone()),
-        theme: Some("dark".into()),
+        theme: Some(theme),
         ..Default::default()
     };
     let mut prefs = settings::Store::in_memory();

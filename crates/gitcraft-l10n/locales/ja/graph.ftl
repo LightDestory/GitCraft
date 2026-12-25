@@ -38,7 +38,6 @@ graph-reset-column-widths = 列の幅をリセット
 graph-reset-columns-to-default-layout = 列をデフォルトのレイアウトにリセット
 graph-reset-columns-to-compact-layout = 列をコンパクトレイアウトにリセット
 graph-customize-this-repository = このリポジトリをカスタマイズ
-graph-smart-branch-visibility = スマートブランチの可視化
 graph-smart-branch-visibility-2 = スマートブランチの可視化
 graph-save-current-layout = 現在のレイアウトを保存…
 graph-use-profile-defaults = プロファイルのデフォルトを使う

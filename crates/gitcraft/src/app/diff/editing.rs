@@ -1542,7 +1542,7 @@ fn headless_multiple_cursors_edit_unicode_and_crlf_in_document_order() {
     assert_eq!(cursors.others.len(), 2);
     assert_eq!(&text[index.bytes(range(cursors.others[1]))], "match");
     let prefs = EditorPrefs {
-        font: egui::FontId::monospace(12.0),
+        font: egui::FontId::monospace(crate::app::theme::text::CODE),
         tab: 4,
         crlf: true,
         hard_tabs: false,
@@ -1584,7 +1584,7 @@ fn headless_editorconfig_sets_the_indentation_and_new_line_endings() {
     use gitcraft_core::editorconfig::{EditorConfig, IndentStyle};
     use gitcraft_core::files::LineEnding;
     let user = EditorPrefs {
-        font: egui::FontId::monospace(12.0),
+        font: egui::FontId::monospace(crate::app::theme::text::CODE),
         tab: 4,
         crlf: true,
         hard_tabs: false,

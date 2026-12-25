@@ -18,6 +18,7 @@ use alacritty_terminal::vte::ansi::{Color, CursorShape, NamedColor, Processor, R
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use crate::app::theme::text;
 
 /// Output that arrived from the shells, by terminal id, not yet drawn.
 pub type Pending = Arc<Mutex<HashMap<u32, Vec<u8>>>>;
@@ -427,7 +428,7 @@ impl App {
             .show(&mut tabs, |ui| {
                 ui.horizontal(|ui| {
                     for (i, s) in panel.sessions.iter().enumerate() {
-                        let g = ui.painter().layout_no_wrap(s.title.clone(), FontId::proportional(12.0), c.fg);
+                        let g = ui.painter().layout_no_wrap(s.title.clone(), FontId::proportional(text::SMALL), c.fg);
                         let w = (g.size().x + 32.0).min(tabs_rect.width().max(1.0));
                         let (tr, resp) = ui.allocate_exact_size(vec2(w, bar.height()), Sense::click());
                         let on = selected == i;
@@ -436,11 +437,12 @@ impl App {
                             ui.painter().rect_filled(tr, CornerRadius::ZERO, BG);
                             if reveal { resp.scroll_to_me(None); }
                         }
+                        super::widgets::focus_ring(ui, &resp, tr.shrink(2.0), CornerRadius::same(crate::app::theme::radius::SM));
                         let label_bounds = Rect::from_min_max(tr.min, pos2((tr.right() - 20.0).max(tr.left()), tr.bottom()));
                         let label = ui.painter().with_clip_rect(label_bounds);
                         label.galley(pos2(tr.left() + 10.0, tr.center().y - g.size().y / 2.0), g, if on || resp.hovered() { c.white(1.0) } else { c.fg2 });
                         let xr = Rect::from_min_size(pos2(tr.right() - 20.0, tr.center().y - 7.0), Vec2::splat(14.0));
-                        let xresp = ui.interact(xr, ui.scope_id().with(("term_close", i)), Sense::click());
+                        let xresp = super::widgets::clickable(ui, xr, ui.scope_id().with(("term_close", i)), egui::Role::Button, &tr!("app-close-2", title = s.title), CornerRadius::same(crate::app::theme::radius::SM));
                         if resp.hovered() || on || xresp.hovered() {
                             icons::paint(ui, xr, Icon::X, 12.0, if xresp.hovered() { c.white(1.0) } else { c.fg3 });
                         }
@@ -454,34 +456,30 @@ impl App {
                 });
             });
         let plus = Rect::from_min_size(pos2((tabs_left + strip.content_size.x).min(tabs_right) + 2.0, bar.top() + 2.0), Vec2::splat(22.0));
-        let presp = ui.interact(plus, ui.scope_id().with("term_add"), Sense::click()).tip(tr!("agents-new-terminal"));
-        icons::paint(ui, plus, Icon::Plus, 13.0, if presp.hovered() { c.white(1.0) } else { c.fg2 });
+        let presp = super::widgets::icon_button_at(ui, plus, ui.scope_id().with("term_add"), Icon::Plus, tr!("agents-new-terminal"), true);
         if presp.clicked() {
             add = true;
         }
         // Kill the shown session, and minimize the panel to this bar (its sessions keep running).
         let kill = Rect::from_min_size(pos2(bar.right() - 98.0, bar.top() + 2.0), Vec2::splat(22.0));
-        let kresp = ui.interact(kill, ui.scope_id().with("term_kill"), Sense::click()).tip(tr!("agents-kill-this-terminal-session"));
-        icons::paint(ui, kill, Icon::Trash2, 13.0, if kresp.hovered() { c.white(1.0) } else { c.fg2 });
+        let kresp = super::widgets::icon_button_at(ui, kill, ui.scope_id().with("term_kill"), Icon::Trash2, tr!("agents-kill-this-terminal-session"), true);
         if kresp.clicked() {
             close = Some(panel.active.min(panel.sessions.len() - 1));
         }
         let minimized = self.settings.flag("terminalMinimized", false);
         let min = Rect::from_min_size(pos2(bar.right() - 74.0, bar.top() + 2.0), Vec2::splat(22.0));
-        let mresp = ui.interact(min, ui.scope_id().with("term_min"), Sense::click()).tip(if minimized { tr!("agents-restore-the-terminal") } else { tr!("agents-minimize-the-terminal") });
-        icons::paint(ui, min, if minimized { Icon::ChevronUp } else { Icon::Minus }, 13.0, if mresp.hovered() { c.white(1.0) } else { c.fg2 });
+        let min_label = if minimized { tr!("agents-restore-the-terminal") } else { tr!("agents-minimize-the-terminal") };
+        let mresp = super::widgets::icon_button_at(ui, min, ui.scope_id().with("term_min"), if minimized { Icon::ChevronUp } else { Icon::Minus }, min_label, true);
         if mresp.clicked() {
             later.push(Box::new(move |app| app.settings.set("terminalMinimized", !minimized)));
         }
         let find = Rect::from_min_size(pos2(bar.right() - 50.0, bar.top() + 2.0), Vec2::splat(22.0));
-        let fresp = ui.interact(find, ui.scope_id().with("term_find"), Sense::click()).tip(tr!("agents-find-in-terminal-ctrl-shift-f"));
-        icons::paint(ui, find, Icon::Search, 13.0, if fresp.hovered() || panel.find.is_some() { c.white(1.0) } else { c.fg2 });
+        let fresp = super::widgets::put(ui, find, "term_find", |ui| super::widgets::icon_toggle(ui, panel.find.is_some(), Icon::Search, tr!("agents-find-in-terminal-ctrl-shift-f"), crate::app::theme::size::CONTROL_XS));
         if fresp.clicked() {
             panel.find.get_or_insert_with(Find::default).focus = true;
         }
         let hide = Rect::from_min_size(pos2(bar.right() - 26.0, bar.top() + 2.0), Vec2::splat(22.0));
-        let hresp = ui.interact(hide, ui.scope_id().with("term_hide"), Sense::click()).tip(tr!("agents-hide-the-terminal-ctrl"));
-        icons::paint(ui, hide, Icon::ChevronDown, 14.0, if hresp.hovered() { c.white(1.0) } else { c.fg2 });
+        let hresp = super::widgets::icon_button_at(ui, hide, ui.scope_id().with("term_hide"), Icon::ChevronDown, tr!("agents-hide-the-terminal-ctrl"), true);
         if hresp.clicked() {
             later.push(Box::new(|app| app.settings.set("showTerminal", false)));
         }
@@ -781,11 +779,11 @@ impl App {
             }
         }
         if let Some(e) = &s.error {
-            painter.text(screen.left_top() + vec2(4.0, 4.0), Align2::LEFT_TOP, tr!("agents-the-terminal-could-not-start", error = e), FontId::proportional(12.0), super::widgets::REMOVED);
+            painter.text(screen.left_top() + vec2(4.0, 4.0), Align2::LEFT_TOP, tr!("agents-the-terminal-could-not-start", error = e), FontId::proportional(text::SMALL), super::widgets::REMOVED);
         } else if s.exited {
-            painter.text(pos2(screen.left() + 4.0, screen.bottom() - 4.0), Align2::LEFT_BOTTOM, tr!("agents-the-shell-has-exited-open-a"), FontId::proportional(12.0), c.fg3);
+            painter.text(pos2(screen.left() + 4.0, screen.bottom() - 4.0), Align2::LEFT_BOTTOM, tr!("agents-the-shell-has-exited-open-a"), FontId::proportional(text::SMALL), c.fg3);
         } else if let Some(e) = &s.input_error {
-            painter.text(pos2(screen.left() + 4.0, screen.bottom() - 4.0), Align2::LEFT_BOTTOM, tr!("agents-input-not-sent", error = e), FontId::proportional(12.0), super::widgets::REMOVED);
+            painter.text(pos2(screen.left() + 4.0, screen.bottom() - 4.0), Align2::LEFT_BOTTOM, tr!("agents-input-not-sent", error = e), FontId::proportional(text::SMALL), super::widgets::REMOVED);
         }
         // Ctrl+click opens a link.
         if resp.clicked() && ui.input(|i| i.modifiers.command)
@@ -829,12 +827,12 @@ impl App {
         let mut close_find = false;
         if let Some(f) = panel.find.as_mut() {
             let bar_rect = Rect::from_min_size(pos2(screen.right() - 300.0, screen.top() + 2.0), vec2(296.0, 28.0));
-            ui.painter().rect(bar_rect, CornerRadius::same(4), c.panel, Stroke::new(1.0, c.line), egui::StrokeKind::Inside);
+            ui.painter().rect(bar_rect, CornerRadius::same(crate::app::theme::radius::MD), c.panel, Stroke::new(1.0, c.line), egui::StrokeKind::Inside);
             let field = Rect::from_min_size(bar_rect.min + vec2(6.0, 4.0), vec2(if f.missing { 120.0 } else { 186.0 }, 20.0));
-            ui.painter().rect_filled(field, CornerRadius::same(2), c.field);
+            super::widgets::paint_field_frame(ui.painter(), field, ui.memory(|m| m.has_focus(ui.scope_id().with(("term_find_edit", tab)))), ui.rect_contains_pointer(field));
             let edit = ui.put(
                 field.shrink2(vec2(4.0, 0.0)),
-                egui::TextEdit::singleline(&mut f.needle).id(ui.scope_id().with(("term_find_edit", tab))).frame(egui::Frame::NONE).font(FontId::proportional(12.0)).hint_text(tr!("agents-find-in-terminal")).align(Align2::LEFT_CENTER),
+                egui::TextEdit::singleline(&mut f.needle).id(ui.scope_id().with(("term_find_edit", tab))).frame(egui::Frame::NONE).font(FontId::proportional(text::SMALL)).hint_text(tr!("agents-find-in-terminal")).align(Align2::LEFT_CENTER),
             );
             if std::mem::take(&mut f.focus) {
                 edit.request_focus();
@@ -852,13 +850,13 @@ impl App {
                 close_find = true;
             }
             if f.missing {
-                ui.painter().text(pos2(field.right() + 8.0, bar_rect.center().y), Align2::LEFT_CENTER, tr!("agents-no-match"), FontId::proportional(12.0), c.fg3);
+                ui.painter().text(pos2(field.right() + 8.0, bar_rect.center().y), Align2::LEFT_CENTER, tr!("agents-no-match"), FontId::proportional(text::SMALL), c.fg3);
             }
-            let button = |i: f32, icon: Icon, tip: &str| {
+            let mut button = |i: f32, icon: Icon, tip: &str| {
                 let r = Rect::from_min_size(pos2(bar_rect.right() - 6.0 - (3.0 - i) * 24.0, bar_rect.top() + 3.0), Vec2::splat(22.0));
-                let resp = ui.interact(r, ui.scope_id().with(("term_find_button", i as u8)), Sense::click()).tip(tip);
+                let resp = super::widgets::clickable(ui, r, ui.scope_id().with(("term_find_button", i as u8)), egui::Role::Button, tip, CornerRadius::same(crate::app::theme::radius::SM)).tip(tip);
                 if resp.hovered() {
-                    ui.painter().rect_filled(r, CornerRadius::same(3), c.white(0.08));
+                    ui.painter().rect_filled(r, CornerRadius::same(crate::app::theme::radius::SM), c.white(0.08));
                 }
                 icons::paint(ui, r, icon, 14.0, if resp.hovered() { c.white(1.0) } else { c.fg2 });
                 resp.clicked()

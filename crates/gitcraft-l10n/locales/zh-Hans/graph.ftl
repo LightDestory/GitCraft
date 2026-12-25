@@ -41,7 +41,6 @@ graph-reset-column-widths = 重置列宽
 graph-reset-columns-to-default-layout = 将列重置为默认布局
 graph-reset-columns-to-compact-layout = 将列重置为紧凑布局
 graph-customize-this-repository = 自定义此仓库
-graph-smart-branch-visibility = ✓ 智能分支可见性
 graph-smart-branch-visibility-2 = 智能分支可见性
 graph-save-current-layout = 保存当前布局…
 graph-use-profile-defaults = 使用个人资料默认设置

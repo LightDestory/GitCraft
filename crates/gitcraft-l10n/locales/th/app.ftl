@@ -159,7 +159,6 @@ app-edit = แก้ไข
 app-view = มุมมอง
 app-help = วิธีใช้
 app-diagnostics-copied = คัดลอกการวินิจฉัย
-app-version-stage-6 = เวอร์ชัน { $version } · Stage 6
 app-a-graphical-git-client-built-with = ไคลเอนต์ Git แบบกราฟิกที่สร้างด้วย Rust ทุกการดำเนินการทำงานผ่านคำสั่ง Git command line จริง
 app-could-not-save-preferences = ไม่สามารถบันทึกค่าตั้งค่าได้: { $error }
 app-rebased = รีเบส { $branch } แล้ว

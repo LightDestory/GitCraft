@@ -38,7 +38,6 @@ graph-reset-column-widths = Sütun genişliğini geri ayarla
 graph-reset-columns-to-default-layout = Sütunları varsayılan düzenine sıfırla
 graph-reset-columns-to-compact-layout = Sütunları kompakt düzene sıfırla
 graph-customize-this-repository = Bu depoyu özelleştir
-graph-smart-branch-visibility = ✓ Akıllı Dalı Görünürlüğü
 graph-smart-branch-visibility-2 = Akıllı Dalı Görünürlüğü
 graph-save-current-layout = Mevcut düzeni kaydet…
 graph-use-profile-defaults = Profil varsayılanlarını kullan

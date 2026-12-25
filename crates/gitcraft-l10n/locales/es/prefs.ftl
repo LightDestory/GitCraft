@@ -416,7 +416,6 @@ prefs-author-email = Correo del autor
 prefs-author-name = Nombre del autor
 prefs-profile-name = Nombre del perfil ▴
 # Beside the profile in use, in the list of profiles.
-prefs-current-profile-marker = actual
 prefs-edit-profile = Editar perfil
 prefs-switch-to-this-profile = Cambiar a este perfil
 prefs-delete-profile = Eliminar perfil

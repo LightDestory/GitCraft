@@ -1,6 +1,6 @@
 # GitCraft code map
 
-See the [architecture and dependency policy](ARCHITECTURE_POLICY.md) for how GitCraft evaluates changes to this architecture.
+See the [architecture and dependency policy](ARCHITECTURE_POLICY.md) for how GitCraft evaluates changes to this architecture. See the [design language](DESIGN_LANGUAGE.md) for how the interface looks and which shared components to use.
 
 GitCraft is a native Rust desktop app. [crates/gitcraft](../crates/gitcraft) draws the interface with egui and handles windows, launches, updates and packaging. [crates/gitcraft-core](../crates/gitcraft-core) is the back end: it runs the configured Git executable, reads repositories, talks to hosting services and AI providers, and runs terminals, independent of the interface. [crates/gitcraft-l10n](../crates/gitcraft-l10n) holds the interface text of both in Fluent catalogs and shows it in the chosen language. Shared Craft libraries (craft-window, craft-menu, craft-keymap, craft-dialogs, craft-ipc and others) provide the window frame, menus, key bindings, file dialogs and the single-instance hand-off.
 

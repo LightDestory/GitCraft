@@ -38,7 +38,6 @@ graph-reset-column-widths = Сброс ширины столбцов
 graph-reset-columns-to-default-layout = Сброс столбцов в расположение по умолчанию
 graph-reset-columns-to-compact-layout = Сбросить столбцы в компактный макет
 graph-customize-this-repository = Настроить этот репозиторий
-graph-smart-branch-visibility = ✓ Видимость умной ветки
 graph-smart-branch-visibility-2 = Умная видимость филиала
 graph-save-current-layout = Сохранить текущую схему…
 graph-use-profile-defaults = Использовать параметры профиля по умолчанию

@@ -98,7 +98,7 @@ pub(super) fn show(ui: &Ui, folds: &mut Folds, view: View<'_>) -> (Option<usize>
     let mut clicked = None;
     for (k, &header) in shown.iter().enumerate() {
         let slot = Rect::from_min_size(pos2(band.left(), band.top() + k as f32 * height), vec2(band.width(), height));
-        let response = ui.interact(slot, view.id.with(("sticky", k)), Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let response = ui.interact(slot, view.id.with(("sticky", k)), Sense::click_and_drag());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("diff-go-to-sticky-line", line = header + 1)));
         if response.hovered() {
             painter.rect_filled(slot, 0.0, c.hoverrow);

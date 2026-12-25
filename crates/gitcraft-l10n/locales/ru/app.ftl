@@ -159,7 +159,6 @@ app-edit = Правка
 app-view = Вид
 app-help = Справка
 app-diagnostics-copied = Диагностика скопирована
-app-version-stage-6 = Версия { $version } · Stage 6
 app-a-graphical-git-client-built-with = Графический клиент Git, построенный на Rust. Каждое действие выполняется в реальной командной строке Git.
 app-could-not-save-preferences = Не удалось сохранить настройки: { $error }
 app-rebased = Перебазировано { $branch }

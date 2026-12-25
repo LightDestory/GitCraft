@@ -1,0 +1,1 @@
+Preferences → UI Customization has a UI Scale setting with common sizes from 75% to 300%. It is the same setting as the zoom: Increase and Decrease Zoom and the zoom level in the status bar now step through these sizes (125% replaces 120%, 130% and 140%), and a size saved before keeps working.

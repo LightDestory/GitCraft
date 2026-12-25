@@ -8,6 +8,7 @@ use egui::{Color32, ImageSource, Rect, Response, Sense, Ui, Vec2, include_image}
 #[allow(dead_code)] // the full set the interface draws from
 pub enum Icon {
     AlertTriangle,
+    AppWindow,
     Archive,
     ArrowBigDown,
     ArrowBigRight,
@@ -63,6 +64,7 @@ pub enum Icon {
     Globe,
     GripVertical,
     History,
+    Info,
     House,
     Keyboard,
     Laptop,
@@ -71,6 +73,7 @@ pub enum Icon {
     ListTodo,
     Loader2,
     LoaderCircle,
+    LogOut,
     Lock,
     Map,
     MessageSquare,
@@ -86,6 +89,7 @@ pub enum Icon {
     Play,
     GitCompare,
     Plug,
+    Power,
     Plus,
     Redo2,
     Rocket,
@@ -119,6 +123,7 @@ impl Icon {
     fn source(self) -> ImageSource<'static> {
         match self {
             Icon::AlertTriangle => include_image!("../../assets/icons/alert-triangle.svg"),
+            Icon::AppWindow => include_image!("../../assets/icons/app-window.svg"),
             Icon::Archive => include_image!("../../assets/icons/archive.svg"),
             Icon::ArrowBigDown => include_image!("../../assets/icons/arrow-big-down.svg"),
             Icon::ArrowBigRight => include_image!("../../assets/icons/arrow-big-right.svg"),
@@ -174,6 +179,7 @@ impl Icon {
             Icon::Globe => include_image!("../../assets/icons/globe.svg"),
             Icon::GripVertical => include_image!("../../assets/icons/grip-vertical.svg"),
             Icon::History => include_image!("../../assets/icons/history.svg"),
+            Icon::Info => include_image!("../../assets/icons/info.svg"),
             Icon::House => include_image!("../../assets/icons/house.svg"),
             Icon::Keyboard => include_image!("../../assets/icons/keyboard.svg"),
             Icon::Laptop => include_image!("../../assets/icons/laptop.svg"),
@@ -182,6 +188,7 @@ impl Icon {
             Icon::ListTodo => include_image!("../../assets/icons/list-todo.svg"),
             Icon::Loader2 => include_image!("../../assets/icons/loader-2.svg"),
             Icon::LoaderCircle => include_image!("../../assets/icons/loader-circle.svg"),
+            Icon::LogOut => include_image!("../../assets/icons/log-out.svg"),
             Icon::Lock => include_image!("../../assets/icons/lock.svg"),
             Icon::Map => include_image!("../../assets/icons/map.svg"),
             Icon::MessageSquare => include_image!("../../assets/icons/message-square.svg"),
@@ -197,6 +204,7 @@ impl Icon {
             Icon::Play => include_image!("../../assets/icons/play.svg"),
             Icon::GitCompare => include_image!("../../assets/icons/git-compare.svg"),
             Icon::Plug => include_image!("../../assets/icons/plug.svg"),
+            Icon::Power => include_image!("../../assets/icons/power.svg"),
             Icon::Plus => include_image!("../../assets/icons/plus.svg"),
             Icon::Redo2 => include_image!("../../assets/icons/redo-2.svg"),
             Icon::Rocket => include_image!("../../assets/icons/rocket.svg"),

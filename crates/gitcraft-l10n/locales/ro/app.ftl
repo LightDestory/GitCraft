@@ -159,7 +159,6 @@ app-edit = Editare
 app-view = Vizualizare
 app-help = Ajutor
 app-diagnostics-copied = Diagnoze copiate
-app-version-stage-6 = Versiunea { $version } · Stage 6
 app-a-graphical-git-client-built-with = Un client grafic Git construit cu Rust. Fiecare acțiune rulează linia de comandă Git reală.
 app-could-not-save-preferences = Nu am putut salva preferințele: { $error }
 app-rebased = Rebase-ul { $branch }

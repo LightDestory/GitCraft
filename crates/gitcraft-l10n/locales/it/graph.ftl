@@ -38,7 +38,6 @@ graph-reset-column-widths = Reset delle larghezze delle colonne
 graph-reset-columns-to-default-layout = Ripristina colonne layout predefinito
 graph-reset-columns-to-compact-layout = Ripristina colonne layout compatto
 graph-customize-this-repository = Personalizza questo repository
-graph-smart-branch-visibility = ✓ Smart Visibilità del ramo
 graph-smart-branch-visibility-2 = Visibilità intelligente dei rami
 graph-save-current-layout = Salvare il layout corrente…
 graph-use-profile-defaults = Utilizzare i profili predefiniti

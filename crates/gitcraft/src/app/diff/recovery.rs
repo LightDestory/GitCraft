@@ -329,7 +329,7 @@ impl Recovery {
         }
         if self.failed {
             ui.label(tr!("diff-recovery-unavailable"));
-            if ui.button(tr!("diff-recovery-retry")).clicked() {
+            if crate::app::widgets::small(ui, crate::app::widgets::Kind::Default, tr!("diff-recovery-retry")).clicked() {
                 self.retry();
                 ui.ctx().request_repaint();
                 return true;
@@ -347,11 +347,11 @@ impl Recovery {
             ui.horizontal_wrapped(|ui| {
                 if matches {
                     ui.label(tr!("diff-recovery-found"));
-                    restore = ui.button(tr!("diff-recovery-restore")).clicked();
+                    restore = crate::app::widgets::small(ui, crate::app::widgets::Kind::Primary, tr!("diff-recovery-restore")).clicked();
                 } else {
                     ui.label(tr!("diff-recovery-conflict"));
                 }
-                remove = ui.button(tr!("diff-recovery-remove")).clicked();
+                remove = crate::app::widgets::small(ui, crate::app::widgets::Kind::Default, tr!("diff-recovery-remove")).clicked();
             });
             if !matches {
                 egui::ScrollArea::both().show(ui, |ui| {

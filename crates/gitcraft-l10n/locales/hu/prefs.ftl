@@ -419,7 +419,6 @@ prefs-default-profile = Alapértelmezett profil
 prefs-author-email = Autora e-mail
 prefs-author-name = A szerző neve
 prefs-profile-name = Profil neve ▴
-prefs-current-profile-marker = jelenlegi
 prefs-edit-profile = Profil szerkesztése »
 prefs-switch-to-this-profile = Váltás erre a profilra
 prefs-delete-profile = Profil törlése »

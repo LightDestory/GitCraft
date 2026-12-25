@@ -419,7 +419,6 @@ prefs-default-profile = Προεπιλεγμένο προφίλ
 prefs-author-email = Ηλεκτρονικό ταχυδρομείο συγγραφέα
 prefs-author-name = Όνομα του συγγραφέα
 prefs-profile-name = Όνομα προφίλ ▴
-prefs-current-profile-marker = τρέχουσα
 prefs-edit-profile = Επεξεργασία προφίλ
 prefs-switch-to-this-profile = Μεταβείτε σε αυτό το προφίλ
 prefs-delete-profile = Διαγραφή προφίλ

@@ -1,0 +1,1 @@
+The commit button, the Commit, Stash and Patch tabs and the "⋮" actions button on list rows now show the keyboard focus ring and tell screen readers what they are, and the commit button follows the shared button style.

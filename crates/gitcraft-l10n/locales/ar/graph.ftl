@@ -38,7 +38,6 @@ graph-reset-column-widths = إعادة تعيين عرض الأعمدة
 graph-reset-columns-to-default-layout = إعادة تعيين الأعمدة إلى التخطيط الافتراضي
 graph-reset-columns-to-compact-layout = إعادة تعيين الأعمدة إلى التخطيط المضغوط
 graph-customize-this-repository = تخصيص هذا المستودع
-graph-smart-branch-visibility = ✓ رؤية الفرع الذكي
 graph-smart-branch-visibility-2 = الرؤية الذكية للفرع
 graph-save-current-layout = حفظ التخطيط الحالي…
 graph-use-profile-defaults = استخدام إعدادات الملف الشخصي الافتراضية

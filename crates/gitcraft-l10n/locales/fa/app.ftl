@@ -159,7 +159,6 @@ app-edit = ویرایش
 app-view = نمایش
 app-help = راهنما
 app-diagnostics-copied = تشخیص‌ها کپی شدند
-app-version-stage-6 = نسخه { $version } · استیج 6
 app-a-graphical-git-client-built-with = یک کارگزار گرافیکی Git با Rust ساخته شده است. هر عمل خط فرمان واقعی Git را اجرا می‌کند.
 app-could-not-save-preferences = ترجیحات را نمی‌توان ذخیره کرد: { $error }
 app-rebased = ریبیس { $branch }

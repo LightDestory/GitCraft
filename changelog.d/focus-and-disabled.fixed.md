@@ -1,0 +1,1 @@
+Buttons, toggles, links, list rows, section headers and the status bar's buttons show the keyboard focus ring and tell screen readers what they are, disabled controls fade the same way everywhere, text fields light up under the pointer, and buttons that were 22 px tall now match the 24 px controls beside them. Only links show the pointing-hand cursor.

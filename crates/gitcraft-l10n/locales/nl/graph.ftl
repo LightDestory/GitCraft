@@ -38,7 +38,6 @@ graph-reset-column-widths = Kolombreedtes opnieuw instellen
 graph-reset-columns-to-default-layout = Kolommen opnieuw instellen op de standaardindeling
 graph-reset-columns-to-compact-layout = Kolommen opnieuw instellen op compacte indeling
 graph-customize-this-repository = Deze repository aanpassen
-graph-smart-branch-visibility = ✓ Slimme zichtbaarheid van filialen
 graph-smart-branch-visibility-2 = Slimme zichtbaarheid van filialen
 graph-save-current-layout = Huidige lay-out opslaan…
 graph-use-profile-defaults = Gebruik profielstandaarden

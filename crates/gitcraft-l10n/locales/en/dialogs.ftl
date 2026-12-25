@@ -17,8 +17,17 @@ dialogs-url = URL
 dialogs-folder-name = Folder name
 dialogs-suggested-from-the-repository-url = Suggested from the repository URL
 dialogs-destination = Destination
+# The grid label over the check boxes of a form, such as Clone's.
+dialogs-options = Options
+dialogs-browse-for-a-folder = Choose a folder on this computer
+dialogs-clone-url-help = The repository's HTTPS or SSH address, as its host shows it.
+dialogs-clone-folder-name-help = Leave it empty to use the repository's name.
+dialogs-clone-destination-help = GitCraft creates this folder and clones the repository into it.
+dialogs-clone-submodules-help = Also clone the repositories this one includes as submodules.
+dialogs-clone-shallow-help = Download only recent history, for a faster clone of a large repository.
+dialogs-clone-sparse-help = Check out only the folders you choose; the rest stay out of the working copy.
 dialogs-initialize-submodules = Initialize submodules
-dialogs-shallow-clone = Shallow Clone
+dialogs-shallow-clone = Shallow clone
 dialogs-commit-depth = Commit depth
 dialogs-limit-history-by = Limit history by
 dialogs-since-date = Since date
@@ -32,7 +41,7 @@ dialogs-any-additional-flags-for-git-clone = Any additional flags for git clone,
 dialogs-custom-flags = Custom flags
 dialogs-blobless-clone = Blobless clone
 dialogs-fetch-file-contents-as-git-needs = Fetch file contents as Git needs them.
-dialogs-sparse-checkout = Sparse Checkout
+dialogs-sparse-checkout = Sparse checkout
 dialogs-one-path-per-line-only-these = One path per line. Only these paths are checked out; with none, only the files in the top folder.
 dialogs-paths-to-include = Paths to include
 # Placeholder in the box for the paths a sparse checkout includes, one per line. Translate only "e.g.".

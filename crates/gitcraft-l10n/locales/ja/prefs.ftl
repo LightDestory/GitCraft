@@ -401,7 +401,6 @@ prefs-default-profile = 既定のプロファイル
 prefs-author-email = 著者メール
 prefs-author-name = 作者名
 prefs-profile-name = プロファイル名 ▴
-prefs-current-profile-marker = 現行
 prefs-edit-profile = プロファイルを編集
 prefs-switch-to-this-profile = このプロファイルに切り替え
 prefs-delete-profile = プロファイルを削除

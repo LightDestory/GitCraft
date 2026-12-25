@@ -419,7 +419,6 @@ prefs-default-profile = Varsayılan profil
 prefs-author-email = Yazar E- posta
 prefs-author-name = Yazar Adı
 prefs-profile-name = Profil Adı ▴
-prefs-current-profile-marker = şu anki
 prefs-edit-profile = Profili Düzenle
 prefs-switch-to-this-profile = Bu profile geçin
 prefs-delete-profile = Profili sil

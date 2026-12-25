@@ -159,7 +159,6 @@ app-edit = Chỉnh sửa
 app-view = Xem
 app-help = Trợ giúp
 app-diagnostics-copied = Chẩn đoán đã được sao chép
-app-version-stage-6 = Phiên bản { $version } · Stage 6
 app-a-graphical-git-client-built-with = Một trình khách Git đồ họa được xây dựng bằng Rust. Mỗi hành động chạy dòng lệnh Git thật.
 app-could-not-save-preferences = Không thể lưu tùy chọn: { $error }
 app-rebased = Rebase { $branch }

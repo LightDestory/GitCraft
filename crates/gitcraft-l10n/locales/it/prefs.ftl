@@ -419,7 +419,6 @@ prefs-default-profile = Profilo predefinito
 prefs-author-email = Email dell'autore
 prefs-author-name = Nome dell'autore
 prefs-profile-name = Nome del profilo ▴
-prefs-current-profile-marker = corrente
 prefs-edit-profile = Modifica profilo »
 prefs-switch-to-this-profile = Passa a questo profilo
 prefs-delete-profile = Elimina il profilo

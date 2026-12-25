@@ -38,7 +38,6 @@ graph-reset-column-widths = Spaltenbreiten zurücksetzen
 graph-reset-columns-to-default-layout = Spalten auf Standardlayout zurücksetzen
 graph-reset-columns-to-compact-layout = Spalten auf kompaktes Layout zurücksetzen
 graph-customize-this-repository = Dieses Repository anpassen
-graph-smart-branch-visibility = ✓ Smarte Branch-Sichtbarkeit
 graph-smart-branch-visibility-2 = Smart Branch Sichtbarkeit
 graph-save-current-layout = Aktuelles Layout speichern…
 graph-use-profile-defaults = Profilstandarde verwenden

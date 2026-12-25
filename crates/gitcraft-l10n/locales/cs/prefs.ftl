@@ -422,7 +422,6 @@ prefs-default-profile = Výchozí profil
 prefs-author-email = E-mail autora:
 prefs-author-name = Jméno autora
 prefs-profile-name = Jméno profilu ▴
-prefs-current-profile-marker = aktuální
 prefs-edit-profile = Upravit profil
 prefs-switch-to-this-profile = Přepnout na tento profil
 prefs-delete-profile = Vymazat profil

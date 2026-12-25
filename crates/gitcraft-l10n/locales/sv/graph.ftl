@@ -38,7 +38,6 @@ graph-reset-column-widths = Återställ kolumnbredd
 graph-reset-columns-to-default-layout = Återställ kolumner till standardlayout
 graph-reset-columns-to-compact-layout = Återställ kolumner till kompaktlayout
 graph-customize-this-repository = Anpassa detta arkiv
-graph-smart-branch-visibility = ✓ Smart synlighet för filialer
 graph-smart-branch-visibility-2 = Smart filialsynlighet
 graph-save-current-layout = Spara aktuell layout…
 graph-use-profile-defaults = Använd profilstandarder

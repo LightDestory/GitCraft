@@ -9,6 +9,7 @@ use gitcraft_core::actions::Action;
 use gitcraft_core::git::Commit;
 use gitcraft_core::rewrite::{PlanState, Step, TodoItem};
 use gitcraft_core::session::RepoView;
+use crate::app::theme::text;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct RebaseItem {
@@ -384,13 +385,17 @@ impl App {
     }
 }
 
+/// Fixup and Edit have no status colour of their own; these two sit apart from the others.
+const FIXUP: egui::Color32 = egui::Color32::from_rgb(0xb1, 0x7b, 0xcb);
+const EDIT: egui::Color32 = egui::Color32::from_rgb(0x17, 0x8b, 0x8f);
+
 const STEPS: [(Step, &str, &str, egui::Color32); 6] = [
-    (Step::Pick, msg!("repo-pick"), "P", egui::Color32::from_rgb(0x5c, 0xb8, 0x5c)),
-    (Step::Reword, msg!("repo-reword"), "R", egui::Color32::from_rgb(0x4d, 0x88, 0xff)),
-    (Step::Squash, msg!("repo-squash"), "S", egui::Color32::from_rgb(0xde, 0x9b, 0x43)),
-    (Step::Fixup, msg!("repo-fixup"), "F", egui::Color32::from_rgb(0xb1, 0x7b, 0xcb)),
-    (Step::Edit, msg!("repo-edit"), "E", egui::Color32::from_rgb(0x17, 0x8b, 0x8f)),
-    (Step::Drop, msg!("repo-drop"), "D", egui::Color32::from_rgb(0xd9, 0x41, 0x3d)),
+    (Step::Pick, msg!("repo-pick"), "P", crate::app::theme::GOOD),
+    (Step::Reword, msg!("repo-reword"), "R", crate::app::theme::ACCENT),
+    (Step::Squash, msg!("repo-squash"), "S", crate::app::theme::WARN),
+    (Step::Fixup, msg!("repo-fixup"), "F", FIXUP),
+    (Step::Edit, msg!("repo-edit"), "E", EDIT),
+    (Step::Drop, msg!("repo-drop"), "D", crate::app::theme::BAD),
 ];
 
 impl App {
@@ -437,7 +442,7 @@ impl App {
         let (bar, _) = ui.allocate_exact_size(vec2(w, 34.0), Sense::hover());
         ui.painter().rect_filled(bar, CornerRadius::ZERO, c.toolbar.gamma_multiply(0.6));
         ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0, c.black(0.3)));
-        let title = ui.painter().text(pos2(bar.left() + 12.0, bar.center().y), Align2::LEFT_CENTER, if cherry { tr!("repo-interactive-cherry-pick") } else { tr!("repo-interactive-rebase") }, super::fonts::semibold(13.5), c.white(1.0));
+        let title = ui.painter().text(pos2(bar.left() + 12.0, bar.center().y), Align2::LEFT_CENTER, if cherry { tr!("repo-interactive-cherry-pick") } else { tr!("repo-interactive-rebase") }, super::fonts::semibold(text::BODY), c.white(1.0));
         let detail = if cherry {
             tr!("repo-cherry-picking-commits-onto", count = n, onto = plan.onto)
         } else if plan.onto == "--root" {
@@ -445,19 +450,18 @@ impl App {
         } else {
             tr!("repo-rebasing-commits-onto", count = n, onto = plan.onto)
         };
-        let g = widgets::fit(ui, &detail, FontId::proportional(12.5), c.fg2, bar.right() - title.right() - 50.0);
+        let g = widgets::fit(ui, &detail, FontId::proportional(text::ROW), c.fg2, bar.right() - title.right() - 50.0);
         ui.painter().galley(pos2(title.right() + 8.0, bar.center().y - g.size().y / 2.0), g, c.fg2);
         let xr = Rect::from_min_size(pos2(bar.right() - 32.0, bar.center().y - 12.0), Vec2::splat(24.0));
-        let xresp = ui.interact(xr, ui.scope_id().with("rebase_close"), Sense::click()).tip(tr!("repo-cancel-esc"));
-        icons::paint(ui, xr, Icon::X, 16.0, if xresp.hovered() { c.white(1.0) } else { c.fg2 });
+        let xresp = widgets::icon_button_at(ui, xr, ui.scope_id().with("rebase_close"), Icon::X, tr!("repo-cancel-esc"), true);
         if xresp.clicked() {
             close = true;
         }
         egui::Frame::new().inner_margin(egui::Margin::symmetric(12, 6)).show(ui, |ui| {
             ui.set_width(w - 24.0);
-            ui.add(egui::Label::new(egui::RichText::new(tr!("repo-newest-at-the-top-drag-rows")).size(11.5).color(c.fg3)).wrap());
+            ui.add(egui::Label::new(egui::RichText::new(tr!("repo-newest-at-the-top-drag-rows")).size(text::CAPTION).color(c.fg3)).wrap());
             if plan.items.iter().any(|i| i.action == Step::Reword) {
-                widgets::checkbox(ui, &mut plan.skip_hooks, tr!("repo-skip-checks-that-git-allows-rewording"), 11.5);
+                widgets::checkbox(ui, &mut plan.skip_hooks, tr!("repo-skip-checks-that-git-allows-rewording"), crate::app::theme::text::CAPTION);
             }
         });
         let (line, _) = ui.allocate_exact_size(vec2(w, 1.0), Sense::hover());
@@ -478,7 +482,9 @@ impl App {
                 let editing = plan.editing == Some(i);
                 let extra = if !cherry && !dropped && selected { 30.0 } else if !cherry && !dropped && !it.command.trim().is_empty() { 22.0 } else { 0.0 } + if editing { 130.0 } else { 0.0 };
                 let (row, resp) = ui.allocate_exact_size(vec2(w, 34.0 + extra), Sense::click_and_drag());
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListItem, true, selected, &it.summary));
                 ui.painter().rect_filled(row, CornerRadius::ZERO, if selected { c.selrow } else if resp.hovered() { c.hoverrow } else { egui::Color32::TRANSPARENT });
+                widgets::focus_ring(ui, &resp, row.shrink(3.0), CornerRadius::same(crate::app::theme::radius::SM));
                 ui.painter().line_segment([row.left_bottom(), row.right_bottom()], Stroke::new(1.0, c.white(0.05)));
                 if resp.clicked() {
                     plan.focus = i;
@@ -500,32 +506,42 @@ impl App {
                 icons::paint(ui, Rect::from_min_size(pos2(x, top.center().y - 7.0), Vec2::splat(14.0)), Icon::GripVertical, 14.0, c.fg3);
                 x += 20.0;
                 let seg = Rect::from_min_size(pos2(x, top.center().y - 10.0), vec2(22.0 * steps.len() as f32, 20.0));
-                ui.painter().rect_stroke(seg, CornerRadius::same(3), Stroke::new(1.0, c.white(0.1)), StrokeKind::Inside);
+                ui.painter().rect_stroke(seg, CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(1.0, c.white(0.1)), StrokeKind::Inside);
                 for (k, (step, label, key, color)) in steps.iter().enumerate() {
                     let br = Rect::from_min_size(pos2(seg.left() + k as f32 * 22.0, seg.top()), vec2(22.0, 20.0));
                     let on = it.action == *step;
-                    let b = ui.interact(br, ui.scope_id().with(("step", i, k)), Sense::click()).tip(format!("{} ({key})", gitcraft_l10n::text(label)));
+                    let step_label = format!("{} ({key})", gitcraft_l10n::text(label));
+                    let b = ui.interact(br, ui.scope_id().with(("step", i, k)), Sense::click());
+                    b.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, &step_label));
+                    let corner = CornerRadius::same(crate::app::theme::radius::SM);
+                    widgets::focus_ring(ui, &b, br, corner);
+                    let b = b.tip(step_label);
+                    // A status tint with the letter in the full colour, as the guide asks of status colours.
                     if on {
-                        ui.painter().rect_filled(br.shrink(1.0), CornerRadius::ZERO, *color);
+                        ui.painter().rect(br.shrink(1.0), corner, color.gamma_multiply(0.22), Stroke::new(1.0, color.gamma_multiply(0.7)), StrokeKind::Inside);
+                    } else if b.hovered() {
+                        ui.painter().rect_filled(br.shrink(1.0), corner, c.white(0.05));
                     }
-                    ui.painter().text(br.center(), Align2::CENTER_CENTER, *key, super::fonts::bold(11.0), if on || b.hovered() { c.white(1.0) } else { c.fg3 });
+                    ui.painter().text(br.center(), Align2::CENTER_CENTER, *key, super::fonts::bold(text::CAPTION), if on { *color } else if b.hovered() { c.fg } else { c.fg3 });
                     if b.clicked() {
                         plan.focus = i;
                         set_action = Some((i, step.clone()));
                     }
                 }
-                x = seg.right() + 8.0;
+                x = seg.right() + crate::app::theme::space::SM;
                 let (_, slabel, _, scolor) = STEPS.iter().find(|s| s.0 == it.action).cloned().unwrap_or(STEPS[0].clone());
-                ui.painter().text(pos2(x, top.center().y), Align2::LEFT_CENTER, gitcraft_l10n::text(slabel), super::fonts::semibold(11.0), scolor);
-                x += 58.0;
+                ui.painter().text(pos2(x, top.center().y), Align2::LEFT_CENTER, gitcraft_l10n::text(slabel), super::fonts::semibold(text::CAPTION), scolor);
+                // The step names share a column as wide as the longest translated name.
+                let step_column = STEPS.iter().map(|s| ui.painter().layout_no_wrap(gitcraft_l10n::text(s.1).to_owned(), super::fonts::semibold(text::CAPTION), scolor).size().x).fold(0.0, f32::max);
+                x += step_column + crate::app::theme::space::SM;
                 widgets::paint_avatar_source(ui, pos2(x + 10.0, top.center().y), 20.0, &it.author, &it.email, avatar_source, &it.sha);
                 x += 28.0;
                 let arrows_w = 40.0;
                 let sha: String = it.sha.chars().take(6).collect();
-                let shag = ui.painter().layout_no_wrap(sha, FontId::monospace(11.0), c.fg3);
+                let shag = ui.painter().layout_no_wrap(sha, FontId::monospace(text::CODE_SM), c.fg3);
                 let sha_x = top.right() - 12.0 - arrows_w - shag.size().x;
                 let shown = if it.action == Step::Reword { it.message.lines().next().unwrap_or("").to_owned() } else { it.summary.clone() };
-                let g = widgets::fit(ui, &shown, FontId::proportional(13.0), if dropped { c.fg3 } else { c.white(0.9) }, sha_x - x - 8.0);
+                let g = widgets::fit(ui, &shown, FontId::proportional(text::BODY), if dropped { c.fg3 } else { c.white(0.9) }, sha_x - x - 8.0);
                 let gw = g.size().x;
                 ui.painter().galley(pos2(x, top.center().y - g.size().y / 2.0), g, c.fg);
                 if dropped {
@@ -533,10 +549,10 @@ impl App {
                 }
                 ui.painter().galley(pos2(sha_x, top.center().y - shag.size().y / 2.0), shag, c.fg3);
                 for (k, (icon, dir, tip)) in [(Icon::ArrowUp, -1isize, tr!("repo-move-up-ctrl")), (Icon::ArrowDown, 1, tr!("repo-move-down-ctrl"))].into_iter().enumerate() {
-                    let ar = Rect::from_min_size(pos2(top.right() - 12.0 - arrows_w + k as f32 * 20.0, top.center().y - 8.0), Vec2::splat(16.0));
-                    let a = ui.interact(ar, ui.scope_id().with(("mv", i, k)), if locked { Sense::hover() } else { Sense::click() }).tip(if locked { tr!("repo-finish-editing-the-message-first") } else { tip });
-                    icons::paint(ui, ar, icon, 13.0, if locked { c.fg3.gamma_multiply(0.4) } else if a.hovered() { c.white(1.0) } else { c.fg3 });
-                    if a.clicked() && !locked {
+                    let ar = Rect::from_min_size(pos2(top.right() - 12.0 - arrows_w + k as f32 * 20.0, top.center().y - 10.0), Vec2::splat(20.0));
+                    let tip = if locked { tr!("repo-finish-editing-the-message-first") } else { tip };
+                    let a = ui.add_enabled_ui(!locked, |ui| widgets::icon_button_at(ui, ar, ui.scope_id().with(("mv", i, k)), icon, tip, true)).inner;
+                    if a.clicked() {
                         moves = Some((i, dir));
                     }
                 }
@@ -544,12 +560,12 @@ impl App {
                 if !cherry && !dropped && selected {
                     let rr = Rect::from_min_size(pos2(row.left() + 38.0, y), vec2(w - 50.0, 26.0));
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rr).layout(egui::Layout::left_to_right(egui::Align::Center)));
-                    child.label(egui::RichText::new(tr!("repo-run-after-this-commit")).size(11.5).color(c.fg3));
+                    child.label(egui::RichText::new(tr!("repo-run-after-this-commit")).size(text::CAPTION).color(c.fg3));
                     let fw = child.available_width();
-                    widgets::field(&mut child, &mut plan.items[i].command, tr!("repo-optional-shell-command"), fw, 24.0, 12.0);
+                    widgets::field(&mut child, &mut plan.items[i].command, tr!("repo-optional-shell-command"), fw, crate::app::theme::size::CONTROL_SM, crate::app::theme::text::SMALL);
                     y += 30.0;
                 } else if !cherry && !dropped && !it.command.trim().is_empty() {
-                    ui.painter().text(pos2(row.left() + 38.0, y + 9.0), Align2::LEFT_CENTER, tr!("repo-run", command = it.command), FontId::monospace(11.5), c.fg3);
+                    ui.painter().text(pos2(row.left() + 38.0, y + 9.0), Align2::LEFT_CENTER, tr!("repo-run", command = it.command), FontId::monospace(text::CODE_SM), c.fg3);
                     y += 22.0;
                 }
                 if editing {
@@ -559,13 +575,12 @@ impl App {
                     // carry its text to another commit.
                     let draft_id = child.scope_id().with(("reword_draft", it.sha.clone()));
                     let mut draft: String = child.data(|d| d.get_temp(draft_id)).unwrap_or_else(|| it.message.clone());
-                    egui::Frame::new().fill(c.field).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::symmetric(8, 6)).show(&mut child, |ui| {
-                        ui.add(egui::TextEdit::multiline(&mut draft).frame(egui::Frame::NONE).font(FontId::proportional(13.0)).desired_rows(4).desired_width(f32::INFINITY));
-                    });
-                    child.add_space(6.0);
+let width = child.available_width();
+                    widgets::text_area_with_id(&mut child, draft_id.with("edit"), &mut draft, "", width, 4, false);
+                    child.add_space(crate::app::theme::space::SM);
                     let mut done_editing = false;
                     child.horizontal(|ui| {
-                        if widgets::button(ui, super::widgets::Kind::Primary, None, tr!("repo-update-message"), 24.0, !draft.trim().is_empty()).clicked() {
+                        if widgets::button(ui, super::widgets::Kind::Primary, None, tr!("repo-update-message"), crate::app::theme::size::CONTROL_SM, !draft.trim().is_empty()).clicked() {
                             plan.items[i].message = draft.trim().to_owned();
                             plan.editing = None;
                             done_editing = true;
@@ -623,9 +638,9 @@ impl App {
         ui.painter().rect_filled(foot, CornerRadius::ZERO, c.panel);
         ui.painter().line_segment([foot.left_top(), foot.right_top()], Stroke::new(1.0, c.white(0.1)));
         let mut fr = ui.new_child(egui::UiBuilder::new().max_rect(foot.shrink2(vec2(12.0, 0.0))).layout(egui::Layout::right_to_left(egui::Align::Center)));
-        fr.spacing_mut().item_spacing.x = 8.0;
+        fr.spacing_mut().item_spacing.x = crate::app::theme::space::SM;
         let busy = self.repo(tab).is_some_and(|t| t.running.is_some());
-        if widgets::button(&mut fr, super::widgets::Kind::Success, None, if busy { tr!("repo-working") } else if cherry { tr!("repo-start-cherry-pick") } else { tr!("repo-start-rebase") }, 24.0, !busy && kept > 0 && plan.editing.is_none()).clicked() {
+        if widgets::button(&mut fr, super::widgets::Kind::Success, None, if busy { tr!("repo-working") } else if cherry { tr!("repo-start-cherry-pick") } else { tr!("repo-start-rebase") }, crate::app::theme::size::CONTROL_SM, !busy && kept > 0 && plan.editing.is_none()).clicked() {
             later.push(Box::new(move |app| app.run_plan(tab)));
         }
         if widgets::small(&mut fr, super::widgets::Kind::Danger, if cherry { tr!("repo-cancel-cherry-pick") } else { tr!("repo-cancel-rebase") }).clicked() {
@@ -636,13 +651,13 @@ impl App {
         }
         if !cherry {
             let can = !busy && plan.editing.is_none() && plan.items.iter().any(|i| i.summary.starts_with("fixup! ") || i.summary.starts_with("squash! "));
-            if widgets::button(&mut fr, super::widgets::Kind::Default, None, tr!("repo-autosquash"), 24.0, can).clicked() {
+            if widgets::button(&mut fr, super::widgets::Kind::Default, None, tr!("repo-autosquash"), crate::app::theme::size::CONTROL_SM, can).clicked() {
                 plan.items = autosquash(&plan.items);
             }
         }
         let note = if bottom_squash { tr!("repo-commits-kept-first-picked", kept = kept, total = n) } else { tr!("repo-commits-kept", kept = kept, total = n) };
         let room = fr.available_width();
-        let g = widgets::fit(ui, &note, FontId::proportional(12.0), c.fg3, room);
+        let g = widgets::fit(ui, &note, FontId::proportional(text::SMALL), c.fg3, room);
         ui.painter().galley(pos2(foot.left() + 12.0, foot.center().y - g.size().y / 2.0), g, c.fg3);
         if close {
             r.ui.rebase = None;

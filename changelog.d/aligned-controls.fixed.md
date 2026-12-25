@@ -1,0 +1,1 @@
+Checkboxes, drop-down menus and labels now line up in Preferences and in dialogs such as Clone, drop-down menus are as tall as the text fields beside them, the diff toolbar's buttons and view switches share one height and style, and the branch menu's filter box spans the menu and lines up with the branches under it.

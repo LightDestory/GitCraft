@@ -9,6 +9,8 @@ use super::right::WorkTab;
 use super::theme::p;
 use super::widgets;
 use egui::{Align2, CornerRadius, FontId, Rect, Ui, pos2, vec2};
+use crate::app::theme::text;
+use crate::app::widgets::Tip as _;
 
 const DETAILS_MIN_WIDTH: f32 = 300.0;
 
@@ -144,19 +146,19 @@ impl App {
         let title = if branch.is_empty() { tr!("app-rebased-detached-head").to_owned() } else { tr!("app-rebased", branch = branch) };
         let full = format!("{title}\n{} → {}", review.before, review.after);
         let mut dismiss = false;
-        egui::Frame::new().fill(c.panel).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
+        egui::Frame::new().fill(c.panel).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     dismiss = widgets::icon_button(ui, Icon::X, 16.0, tr!("app-dismiss-rebase-result")).clicked();
-                    if widgets::small(ui, widgets::Kind::Default, tr!("app-compare")).on_hover_text(tr!("app-compare-the-tips-before-and-after")).clicked() {
+                    if widgets::small(ui, widgets::Kind::Default, tr!("app-compare")).tip(tr!("app-compare-the-tips-before-and-after")).clicked() {
                         let pair = vec![review.before.clone(), review.after.clone()];
                         r.ui.set_graph_selection(super::repo::Selection::Commit(review.after.clone()), pair);
                         r.ui.comparison_order = Some([review.before.clone(), review.after.clone()]);
                         later.push(Box::new(|app| app.settings.set("showRight", true)));
                     }
                     ui.vertical(|ui| {
-                        ui.add(egui::Label::new(egui::RichText::new(title).size(12.5).strong()).truncate()).on_hover_text(&full);
-                        ui.add(egui::Label::new(egui::RichText::new(format!("{before} → {after}")).size(11.5).color(c.fg2)).truncate()).on_hover_text(&full);
+                        ui.add(egui::Label::new(egui::RichText::new(title).font(crate::app::fonts::semibold(text::SMALL))).truncate()).tip(&full);
+                        ui.add(egui::Label::new(egui::RichText::new(format!("{before} → {after}")).size(text::CAPTION).color(c.fg2)).truncate()).tip(&full);
                     });
                 });
             });
@@ -176,29 +178,33 @@ impl App {
                 ui.add_space(rect.height() * 0.35);
                 ui.vertical_centered(|ui| {
                     ui.spacing_mut().item_spacing.y = 12.0;
-                    ui.label(egui::RichText::new(if filtered { tr!("app-history-filters-could-not-be-applied") } else { tr!("app-this-repository-could-not-be-opened") }).size(15.0).color(c.white(1.0)));
-                    if filtered && widgets::link(ui, tr!("app-clear-history-filters"), 13.0).clicked() {
+                    ui.label(egui::RichText::new(if filtered { tr!("app-history-filters-could-not-be-applied") } else { tr!("app-this-repository-could-not-be-opened") }).font(crate::app::fonts::semibold(text::TITLE)).color(c.white(1.0)));
+                    if filtered && widgets::button(ui, widgets::Kind::Default, None, tr!("app-clear-history-filters"), crate::app::theme::size::CONTROL, true).clicked() {
                         later.push(Box::new(move |app| app.set_history_filter(tab, None)));
                     }
-                    ui.add(egui::Label::new(egui::RichText::new(&e).size(12.5).color(c.fg2)).wrap());
-                    ui.label(egui::RichText::new(&r.path).size(12.0).color(c.fg3));
+                    ui.add(egui::Label::new(egui::RichText::new(&e).size(text::SMALL).color(c.fg2)).wrap());
+                    ui.label(egui::RichText::new(&r.path).size(text::SMALL).color(c.fg3));
                     ui.horizontal(|ui| {
-                        let w = 270.0;
-                        ui.add_space((ui.available_width() - w) / 2.0);
-                        ui.spacing_mut().item_spacing.x = 16.0;
-                        if widgets::link(ui, tr!("app-try-again"), 13.0).clicked() {
+                        let height = crate::app::theme::size::CONTROL;
+                        let gap = crate::app::theme::space::SM;
+                        let labels = [tr!("app-try-again"), tr!("app-locate-folder"), tr!("app-close-tab-2")];
+                        // Centre the buttons by their measured widths, which follow the translation.
+                        let w: f32 = labels.iter().map(|l| widgets::button_width(ui, None, l, height)).sum::<f32>() + gap * (labels.len() - 1) as f32;
+                        ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
+                        ui.spacing_mut().item_spacing.x = gap;
+                        if widgets::button(ui, widgets::Kind::Primary, None, labels[0], height, true).clicked() {
                             later.push(Box::new(move |app| app.load_repo(tab)));
                         }
-                        if widgets::link(ui, tr!("app-locate-folder"), 13.0).clicked() {
+                        if widgets::button(ui, widgets::Kind::Default, None, labels[1], height, true).clicked() {
                             later.push(Box::new(move |app| app.pick_folder(tr!("app-locate-the-repository-folder"), super::dialogs::Pick::Locate(tab))));
                         }
-                        if widgets::link(ui, tr!("app-close-tab-2"), 13.0).clicked() {
+                        if widgets::button(ui, widgets::Kind::Default, None, labels[2], height, true).clicked() {
                             later.push(Box::new(move |app| app.close_tab(tab)));
                         }
                     });
                 });
             } else {
-                ui.painter().text(rect.center(), Align2::CENTER_CENTER, tr!("app-loading-repository"), FontId::proportional(13.0), c.fg3);
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, tr!("app-loading-repository"), FontId::proportional(text::BODY), c.fg3);
             }
             return;
         }

@@ -17,6 +17,7 @@ use gitcraft_core::files::{FileVersions, PatchOp};
 use gitcraft_core::git::{DiffAlgorithm, DiffLine, DiffLineKind, DiffOptions, DiffSource, WORKDIR, Whitespace};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, mpsc};
+use crate::app::theme::text;
 
 mod clipboard;
 mod collapse;
@@ -266,7 +267,7 @@ pub fn source_label(src: &DiffSource) -> String {
 
 pub(super) fn rename_paths(ui: &mut Ui, previous: &str, current: &str, later: &mut Vec<Later>) {
     let c = p();
-    egui::Frame::new().fill(c.panel).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
+    egui::Frame::new().fill(c.panel).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
         ui.set_min_width(ui.available_width());
         ui.spacing_mut().item_spacing.y = 2.0;
         for (label, path, copy_tip) in [
@@ -274,14 +275,14 @@ pub(super) fn rename_paths(ui: &mut Ui, previous: &str, current: &str, later: &m
             (tr!("diff-current-path"), current, tr!("diff-copy-current-path")),
         ] {
             ui.horizontal(|ui| {
-                ui.add_sized([85.0, 20.0], egui::Label::new(egui::RichText::new(label).size(11.5).color(c.fg3)));
+                ui.add_sized([85.0, 20.0], egui::Label::new(egui::RichText::new(label).size(text::CAPTION).color(c.fg3)));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if widgets::icon_button(ui, Icon::Copy, 13.0, copy_tip).clicked() {
                         let path = path.to_owned();
                         later.push(Box::new(move |app| app.copy(&path)));
                     }
                     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width().max(0.0), 20.0), Sense::hover());
-                    let path_text = widgets::fit_path(ui, path, FontId::monospace(12.0), c.fg, rect.width());
+                    let path_text = widgets::fit_path(ui, path, FontId::monospace(text::CODE), c.fg, rect.width());
                     ui.painter().galley(pos2(rect.left(), rect.center().y - path_text.size().y / 2.0), path_text, c.fg);
                     response.tip(path);
                 });
@@ -322,18 +323,18 @@ fn lfs_file_details(ui: &mut Ui, tab: u64, target: &DiffTarget, file: &FileVersi
         Some(false) => (tr!("diff-download-required"), super::theme::WARN),
         None => (tr!("diff-git-lfs-status-unavailable"), super::theme::WARN),
     };
-    ui.add_space(8.0);
-    egui::Frame::new().fill(c.panel).corner_radius(CornerRadius::same(5)).inner_margin(egui::Margin::same(11))
+    ui.add_space(crate::app::theme::space::SM);
+    egui::Frame::new().fill(c.panel).corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(egui::Margin::same(11))
         .outer_margin(egui::Margin::symmetric(8, 0)).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                ui.label(egui::RichText::new(tr!("diff-git-lfs-object")).strong().size(13.5));
-                ui.label(egui::RichText::new(format_file_size(lfs.object_size)).size(12.0).color(c.fg2));
-                ui.label(egui::RichText::new(status).size(12.0).color(ink));
+                ui.label(egui::RichText::new(tr!("diff-git-lfs-object")).font(crate::app::fonts::semibold(text::BODY)));
+                ui.label(egui::RichText::new(format_file_size(lfs.object_size)).size(text::SMALL).color(c.fg2));
+                ui.label(egui::RichText::new(status).size(text::SMALL).color(ink));
             });
             let oid = &lfs.oid[..12];
             let object = lfs.previous_oid.as_ref().map_or_else(|| tr!("diff-object", oid = oid), |old| tr!("diff-object-2", old = &old[..12], oid = oid));
-            ui.add(egui::Label::new(egui::RichText::new(object).monospace().size(11.5).color(c.fg2)).truncate()).tip(&lfs.oid);
+            ui.add(egui::Label::new(egui::RichText::new(object).monospace().size(text::CODE_SM).color(c.fg2)).truncate()).tip(&lfs.oid);
             let message = match (lfs.cached, lfs.matching_worktree_pointer, lfs.restore_eligible) {
                 (None, _, _) => tr!("diff-install-or-enable-git-lfs-to"),
                 (Some(false), true, _) => tr!("diff-the-working-file-contains-a-pointer"),
@@ -342,19 +343,19 @@ fn lfs_file_details(ui: &mut Ui, tab: u64, target: &DiffTarget, file: &FileVersi
                 (Some(false), false, _) => tr!("diff-download-this-revisions-object-to-the"),
                 (Some(true), false, _) => tr!("diff-the-object-is-available-in-the"),
             };
-            ui.add(egui::Label::new(egui::RichText::new(message).size(12.0).color(c.fg2)).wrap());
-            if lfs.cached == Some(false) && widgets::button(ui, Kind::Primary, Some(Icon::Download), tr!("diff-download-object"), 24.0, !busy).clicked() {
+            ui.add(egui::Label::new(egui::RichText::new(message).size(text::SMALL).color(c.fg2)).wrap());
+            if lfs.cached == Some(false) && widgets::button(ui, Kind::Primary, Some(Icon::Download), tr!("diff-download-object"), crate::app::theme::size::CONTROL_SM, !busy).clicked() {
                 let action = Action::LfsFetchObject { file: lfs.source_path.clone(), revision: lfs.source_revision.clone(), oid: lfs.oid.clone() };
                 later.push(Box::new(move |app| app.act(tab, action)));
             }
             if lfs.restore_eligible
-                && widgets::button(ui, Kind::Primary, None, tr!("diff-restore-working-file"), 24.0, !busy).clicked()
+                && widgets::button(ui, Kind::Primary, None, tr!("diff-restore-working-file"), crate::app::theme::size::CONTROL_SM, !busy).clicked()
             {
                 let action = Action::LfsCheckoutObject { file: target.file.clone(), oid: lfs.oid.clone() };
                 later.push(Box::new(move |app| app.act(tab, action)));
             }
             if file.worktree_copy && !lfs.matching_worktree_pointer
-                && widgets::link(ui, tr!("diff-reveal-working-file"), 12.5).clicked()
+                && widgets::link(ui, tr!("diff-reveal-working-file"), crate::app::theme::text::SMALL).clicked()
             {
                 let path = target.file.clone();
                 later.push(Box::new(move |app| app.reveal_file(tab, &path)));
@@ -364,8 +365,8 @@ fn lfs_file_details(ui: &mut Ui, tab: u64, target: &DiffTarget, file: &FileVersi
 
 fn binary_file_details(ui: &mut Ui, tab: u64, target: &DiffTarget, file: &FileVersions, allow_large: &mut bool, later: &mut Vec<Later>) {
     let c = p();
-    ui.add_space(8.0);
-    egui::Frame::new().fill(c.panel).corner_radius(CornerRadius::same(5)).inner_margin(egui::Margin::same(11))
+    ui.add_space(crate::app::theme::space::SM);
+    egui::Frame::new().fill(c.panel).corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(egui::Margin::same(11))
         .outer_margin(egui::Margin::symmetric(8, 0)).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             let title = if file.too_large {
@@ -373,22 +374,22 @@ fn binary_file_details(ui: &mut Ui, tab: u64, target: &DiffTarget, file: &FileVe
             } else {
                 tr!("diff-binary-file").into()
             };
-            ui.add(egui::Label::new(egui::RichText::new(title).strong().size(13.5)).wrap());
+            ui.add(egui::Label::new(egui::RichText::new(title).font(crate::app::fonts::semibold(text::BODY))).wrap());
             ui.horizontal_wrapped(|ui| {
                 for (label, size) in [(tr!("diff-before"), file.old_size), (tr!("diff-after"), file.new_size)] {
                     if let Some(size) = size {
-                        ui.label(egui::RichText::new(format!("{label}  {}", format_file_size(size))).size(12.0).color(c.fg2))
+                        ui.label(egui::RichText::new(format!("{label}  {}", format_file_size(size))).size(text::SMALL).color(c.fg2))
                             .tip(tr!("diff-size-bytes", count = size));
-                        ui.add_space(10.0);
+                        ui.add_space(crate::app::theme::space::SM);
                     }
                 }
             });
             ui.horizontal_wrapped(|ui| {
-                if file.too_large && !*allow_large && widgets::link(ui, tr!("diff-load-preview-up-to-20-mib"), 12.5).clicked() {
+                if file.too_large && !*allow_large && widgets::button(ui, widgets::Kind::Default, None, tr!("diff-load-preview-up-to-20-mib"), crate::app::theme::size::CONTROL_SM, true).clicked() {
                     *allow_large = true;
                 }
                 if file.worktree_copy && !file.lfs.as_ref().is_some_and(|info| info.matching_worktree_pointer)
-                    && widgets::link(ui, tr!("diff-reveal-working-file"), 12.5).clicked()
+                    && widgets::link(ui, tr!("diff-reveal-working-file"), crate::app::theme::text::SMALL).clicked()
                 {
                     let path = target.file.clone();
                     later.push(Box::new(move |app| app.reveal_file(tab, &path)));
@@ -892,12 +893,12 @@ impl App {
         let editable = v.is_some_and(|v| v.editable && !v.binary) && can_edit_locked && !self.update.installing();
         let w = ui.available_width();
         if v.is_some_and(|v| v.decoding_loss) {
-            let (bar, _) = ui.allocate_exact_size(vec2(w, 30.0), Sense::hover());
+            let (bar, _) = ui.allocate_exact_size(vec2(w, crate::app::theme::size::BAR), Sense::hover());
             ui.painter().rect_filled(bar, CornerRadius::ZERO, super::theme::WARN.gamma_multiply(0.1));
-            ui.painter().text(pos2(bar.left() + 12.0, bar.center().y), Align2::LEFT_CENTER, tr!("diff-some-bytes-could-not-be-decoded"), FontId::proportional(12.0), super::theme::WARN);
+            ui.painter().text(pos2(bar.left() + 12.0, bar.center().y), Align2::LEFT_CENTER, tr!("diff-some-bytes-could-not-be-decoded"), FontId::proportional(text::SMALL), super::theme::WARN);
         }
         // Path bar.
-        let (bar, _) = ui.allocate_exact_size(vec2(w, 30.0), Sense::hover());
+        let (bar, _) = ui.allocate_exact_size(vec2(w, crate::app::theme::size::BAR), Sense::hover());
         ui.painter().rect_filled(bar, CornerRadius::ZERO, c.toolbar.gamma_multiply(0.6));
         ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0, c.black(0.3)));
         let path_icon = Rect::from_min_size(pos2(bar.left() + 12.0, bar.center().y - 7.0), Vec2::splat(14.0));
@@ -913,16 +914,14 @@ impl App {
             DiffSource::Range(..) => tr!("diff-back-to-comparison-esc"),
             _ => tr!("diff-back-to-working-changes-esc"),
         };
-        let return_button = ui.interact(back, ui.scope_id().with("diff_close"), Sense::click()).tip(return_label);
-        return_button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), return_label));
-        icons::paint(ui, back, Icon::ArrowLeft, 16.0, if return_button.hovered() { c.white(1.0) } else { c.fg2 });
+        let return_button = widgets::icon_button_at(ui, back, ui.scope_id().with("diff_close"), Icon::ArrowLeft, return_label, true);
         if return_button.clicked() {
             r.ui.diff = None;
         }
         right -= 30.0;
         let mut bar_ui = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(bar.left() + 32.0, bar.top()), pos2(right, bar.bottom()))).layout(egui::Layout::right_to_left(egui::Align::Center)));
-        bar_ui.spacing_mut().item_spacing.x = 8.0;
-        if can_unstage && widgets::small(&mut bar_ui, Kind::Danger, tr!("diff-unstage-file")).clicked() {
+        bar_ui.spacing_mut().item_spacing.x = crate::app::theme::space::SM;
+        if can_unstage && widgets::small(&mut bar_ui, Kind::Default, tr!("diff-unstage-file")).clicked() {
             let f = target.file.clone();
             later.push(Box::new(move |app| app.act_quiet(tab, Action::Unstage { paths: vec![f] }, true)));
         }
@@ -933,7 +932,7 @@ impl App {
         let spare_metadata = w >= 320.0 || !(can_stage || can_unstage);
         if let Some(v) = v && spare_metadata {
             let encoding = if v.binary { tr!("diff-binary") } else { v.encoding.as_str() };
-            bar_ui.label(egui::RichText::new(encoding).size(11.0).color(c.fg3));
+            bar_ui.label(egui::RichText::new(encoding).size(text::CAPTION).color(c.fg3));
         }
         // Lines removed and added: from the hunks, or from the whole-file comparison in the
         // Inline and Split views.
@@ -943,13 +942,13 @@ impl App {
             cache.and_then(|c| c.comparison.as_ref()).filter(|(matched, _)| *matched == matching).map(|(_, cmp)| (cmp.removed, cmp.added))
         };
         if let Some((removed, added)) = counts.filter(|_| !r.diff_ui.file_view && spare_metadata) {
-            bar_ui.label(egui::RichText::new(format!("−{removed}")).size(11.5).color(REMOVED));
-            bar_ui.label(egui::RichText::new(format!("+{added}")).size(11.5).color(GOOD));
+            bar_ui.label(egui::RichText::new(format!("−{removed}")).size(text::CAPTION).color(REMOVED));
+            bar_ui.label(egui::RichText::new(format!("+{added}")).size(text::CAPTION).color(GOOD));
         }
         let rest = bar_ui.available_width();
         let mut job = egui::text::LayoutJob::default();
-        job.append(dir, 0.0, egui::TextFormat::simple(FontId::proportional(13.0), c.fg2));
-        job.append(name, 0.0, egui::TextFormat::simple(FontId::proportional(13.0), c.white(1.0)));
+        job.append(dir, 0.0, egui::TextFormat::simple(FontId::proportional(text::BODY), c.fg2));
+        job.append(name, 0.0, egui::TextFormat::simple(FontId::proportional(text::BODY), c.white(1.0)));
         job.wrap = egui::text::TextWrapping::truncate_at_width(rest);
         let g = ui.painter().layout_job(job);
         ui.painter().galley(pos2(bar.left() + 34.0, bar.center().y - g.size().y / 2.0), g, c.fg);
@@ -959,22 +958,14 @@ impl App {
         let compact = w < 550.0;
         let popup_was_open = egui::Popup::is_any_open(ui.ctx());
         let toggle = |ui: &mut Ui, icon: Icon, tip: &str, on: bool| -> bool {
-            let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 22.0), Sense::click());
-            resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), on, tip));
-            if on {
-                ui.painter().rect_filled(rect, CornerRadius::same(3), ACCENT.gamma_multiply(0.3));
-            } else if resp.hovered() {
-                ui.painter().rect_filled(rect, CornerRadius::same(3), c.white(0.1));
-            }
-            icons::paint(ui, rect, icon, 14.0, if on || resp.hovered() { c.white(1.0) } else { c.fg2 });
-            resp.tip(tip).clicked()
+            widgets::icon_toggle(ui, on, icon, tip, super::theme::size::CONTROL_SM).clicked()
         };
         let (next, prev) = egui::Frame::new()
             .fill(c.toolbar)
-            .inner_margin(egui::Margin::symmetric(8, 5))
+            .inner_margin(egui::Margin::symmetric(8, 4))
             .show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
-                ui.spacing_mut().item_spacing = vec2(5.0, 4.0);
+                ui.spacing_mut().item_spacing = vec2(crate::app::theme::space::XS, crate::app::theme::space::XS);
                 let show_diff_controls = !r.diff_ui.file_view;
                 let show_collapse = show_diff_controls && !r.diff_ui.editing && mode != "hunk" && !(mode == "split" && r.diff_ui.split_unsynced);
                 let (next, prev) = ui.horizontal_wrapped(|ui| {
@@ -986,8 +977,10 @@ impl App {
                     let next_tip = tip("repo:nextChange", tr!("diff-next-change"), |keys| tr!("diff-next-change-shortcut", shortcut = keys));
                     let prev = show_diff_controls && toggle(ui, Icon::ArrowUp, &previous_tip, false);
                     let next = show_diff_controls && toggle(ui, Icon::ArrowDown, &next_tip, false);
-                    for (label, file_view) in [(tr!("diff-file-view"), true), (tr!("diff-diff-view"), false)] {
-                        if ui.selectable_label(r.diff_ui.file_view == file_view, label).clicked() && r.diff_ui.file_view != file_view {
+                    let views = [(None, tr!("diff-file-view")), (None, tr!("diff-diff-view"))];
+                    if let Some(i) = widgets::segmented(ui, ui.scope_id().with("file_or_diff"), None, super::theme::size::CONTROL_SM, &views, usize::from(!r.diff_ui.file_view)) {
+                        let file_view = i == 0;
+                        if r.diff_ui.file_view != file_view {
                             r.diff_ui.find.source_changed();
                             r.diff_ui.file_view = file_view;
                         }
@@ -996,26 +989,27 @@ impl App {
                     let modes = if decoded { &modes[1..] } else { &modes[..] };
                     let selected_mode = if decoded { mode } else { requested_mode.as_str() };
                     if compact {
-                        let display = widgets::button(ui, Kind::Default, Some(Icon::Settings2), tr!("diff-display"), 22.0, true).tip(tr!("diff-diff-display-settings"));
+                        let display = widgets::button(ui, Kind::Default, Some(Icon::Settings2), tr!("diff-display"), super::theme::size::CONTROL_SM, true).tip(tr!("diff-diff-display-settings"));
                         egui::Popup::menu(&display).show(|ui| {
-                            if ui.selectable_label(wrap, tr!("diff-word-wrap")).clicked() {
+                            use super::ctxmenu::{check_row, check_sub};
+                            if check_row(ui, tr!("diff-word-wrap"), Some(wrap), false).clicked() {
                                 later.push(Box::new(move |app| app.settings.set("wordWrap", !wrap)));
                                 ui.close();
                             }
-                            if show_collapse && ui.selectable_label(collapse, tr!("diff-collapse-unchanged-lines")).clicked() {
+                            if show_collapse && check_row(ui, tr!("diff-collapse-unchanged-lines"), Some(collapse), false).clicked() {
                                 later.push(Box::new(move |app| app.settings.set("diffCollapseUnchanged", !collapse)));
                                 ui.close();
                             }
                             if show_diff_controls {
-                                ui.menu_button(tr!("diff-diff-options"), |ui| diff_options_menu(ui, options, self.settings.flag("diffCharacters",false), later));
+                                check_sub(ui, tr!("diff-diff-options"), |ui| diff_options_menu(ui, options, self.settings.flag("diffCharacters",false), later));
                                 ui.separator();
                                 for &(mode, _, label) in modes {
-                                    if ui.selectable_label(selected_mode == mode, label).clicked() {
+                                    if check_row(ui, label, Some(selected_mode == mode), true).clicked() {
                                         later.push(Box::new(move |app| app.settings.set("diffMode", mode)));
                                         ui.close();
                                     }
                                 }
-                                if mode == "split" && ui.selectable_label(!r.diff_ui.split_unsynced, tr!("diff-synchronize-scrolling")).clicked() {
+                                if mode == "split" && check_row(ui, tr!("diff-synchronize-scrolling"), Some(!r.diff_ui.split_unsynced), false).clicked() {
                                     r.diff_ui.split_unsynced = !r.diff_ui.split_unsynced;
                                     ui.close();
                                 }
@@ -1029,16 +1023,9 @@ impl App {
                             later.push(Box::new(move |app| app.settings.set("diffCollapseUnchanged", !collapse)));
                         }
                         if show_diff_controls {
-                            let (rect, button) = ui.allocate_exact_size(vec2(24.0, 22.0), Sense::click());
+                            // Shown "on" while any option differs from the defaults, like the toggles beside it.
                             let changed = options != DiffOptions::default();
-                            button.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), changed, tr!("diff-diff-options")));
-                            if changed {
-                                ui.painter().rect_filled(rect, CornerRadius::same(3), ACCENT.gamma_multiply(0.3));
-                            } else if button.hovered() {
-                                ui.painter().rect_filled(rect, CornerRadius::same(3), c.white(0.1));
-                            }
-                            icons::paint(ui, rect, Icon::Pilcrow, 14.0, if changed || button.hovered() { c.white(1.0) } else { c.fg2 });
-                            let button = button.tip(tr!("diff-diff-options"));
+                            let button = widgets::icon_toggle(ui, changed, Icon::Pilcrow, tr!("diff-diff-options"), super::theme::size::CONTROL_SM);
                             egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                                 .show(|ui| diff_options_menu(ui, options, self.settings.flag("diffCharacters",false), later));
                             for &(mode, icon, label) in modes {
@@ -1064,7 +1051,7 @@ impl App {
                 }).inner;
                 ui.horizontal_wrapped(|ui| {
                     if r.diff_ui.file_view && v.is_some_and(|v| !v.binary && !v.too_large)
-                        && ui.selectable_label(r.diff_ui.outline.open, tr!("diff-outline")).clicked()
+                        && widgets::toggle_chip(ui, r.diff_ui.outline.open, None, tr!("diff-outline"), super::theme::size::CONTROL_SM).clicked()
                     {
                         r.diff_ui.outline.open = !r.diff_ui.outline.open;
                         r.diff_ui.md_preview = false;
@@ -1077,7 +1064,7 @@ impl App {
                             (None, None) => tr!("diff-checking-lfs-lock").into(),
                             (None, Some(Ok(_))) => tr!("diff-lfs-read-only").into(),
                         };
-                        ui.label(egui::RichText::new(text).size(11.0).color(c.fg3));
+                        ui.label(egui::RichText::new(text).size(text::CAPTION).color(c.fg3));
                         if lock.is_none() && matches!(r.side.locks, Some(Ok(_))) && widgets::small(ui, Kind::Default, tr!("diff-lock-file")).clicked() {
                             let f = target.file.clone();
                             later.push(Box::new(move |app| app.act(tab, Action::LfsLock { path: f })));
@@ -1114,7 +1101,7 @@ impl App {
                     }
                     if editable && !r.diff_ui.editing {
                         let label = if target.source == DiffSource::Staged { tr!("diff-edit-in-working-directory") } else { tr!("diff-edit-this-file") };
-                        if widgets::button(ui, Kind::Primary, Some(Icon::Pencil), label, 22.0, true).tip(tr!("diff-edit-the-working-folder-copy-of")).clicked() {
+                        if widgets::button(ui, Kind::Primary, Some(Icon::Pencil), label, super::theme::size::CONTROL_SM, true).tip(tr!("diff-edit-the-working-folder-copy-of")).clicked() {
                             r.diff_ui.token = v.and_then(|v| v.new_token.clone());
                             r.diff_ui.editor = super::unique_id();
                             r.diff_ui.cursors.clear();
@@ -1127,12 +1114,12 @@ impl App {
                         }
                     }
                     if r.diff_ui.editing && !self.update.installing() {
-                        if widgets::button(ui, Kind::Success, Some(Icon::Save), tr!("diff-save-changes"), 22.0, r.diff_ui.draft.is_some()).tip(tr!("diff-save-ctrl-s")).clicked() {
+                        if widgets::button(ui, Kind::Success, Some(Icon::Save), tr!("diff-save-changes"), super::theme::size::CONTROL_SM, r.diff_ui.draft.is_some()).tip(tr!("diff-save-ctrl-s")).clicked() {
                             later.push(Box::new(move |app| {
                                 app.save_draft(tab, false);
                             }));
                         }
-                        if widgets::button(ui, Kind::Default, None, tr!("diff-cancel"), 22.0, true).clicked() {
+                        if widgets::button(ui, Kind::Default, None, tr!("diff-cancel"), super::theme::size::CONTROL_SM, true).clicked() {
                             if r.diff_ui.draft.is_none() {
                                 r.diff_ui.recovery = Default::default();
                                 r.diff_ui.editing = false;
@@ -1146,7 +1133,7 @@ impl App {
                     // Format tools can replace the draft. Wait for the recovery decision first.
                     if r.diff_ui.editing && !self.update.installing() && r.diff_ui.recovery.ready() {
                         if !self.settings.string("formatterPath", "").is_empty()
-                            && widgets::button(ui, Kind::Default, None, tr!("diff-format-buffer"), 22.0, !r.diff_ui.saving && r.diff_ui.formatting_editor != Some(r.diff_ui.editor)).clicked()
+                            && widgets::button(ui, Kind::Default, None, tr!("diff-format-buffer"), super::theme::size::CONTROL_SM, !r.diff_ui.saving && r.diff_ui.formatting_editor != Some(r.diff_ui.editor)).clicked()
                             && let Some(source) = r.diff_ui.draft.as_ref().or_else(|| v.and_then(|v| v.new.as_ref()))
                         {
                             let (source, editor, edits) = (source.clone(), r.diff_ui.editor, r.diff_ui.edits);
@@ -1160,13 +1147,14 @@ impl App {
                         }
                     }
                     let src = source_label(&target.source);
-                    ui.label(egui::RichText::new(src).size(12.0).monospace().color(c.fg2));
-                    ui.add_space(6.0);
+                    ui.label(egui::RichText::new(src).size(text::SMALL).color(c.fg3));
+                    ui.add_space(crate::app::theme::space::SM);
                     if !target.untracked && !matches!(target.source, DiffSource::Staged)
                         && (r.diff_ui.file_view || mode != "hunk")
                         && v.is_some_and(|v| !v.binary && !v.too_large && v.new.is_some())
+                        && widgets::toggle_chip(ui, r.diff_ui.inline_blame.enabled, None, tr!("diff-inline-blame"), super::theme::size::CONTROL_SM).clicked()
                     {
-                        ui.toggle_value(&mut r.diff_ui.inline_blame.enabled, tr!("diff-inline-blame"));
+                        r.diff_ui.inline_blame.enabled = !r.diff_ui.inline_blame.enabled;
                     }
                     if !r.diff_ui.editing {
                         let historical = match &target.source {
@@ -1250,10 +1238,10 @@ impl App {
             && r.diff_ui.disk_watch.changed(ui.ctx(), &r.path, &target.file,token) {
             ui.horizontal_wrapped(|ui|{
                 ui.colored_label(REMOVED,tr!("diff-external-update"));
-                if let Some(draft)=&r.diff_ui.draft && ui.button(tr!("diff-copy-unsaved")).clicked() {
+                if let Some(draft)=&r.diff_ui.draft && widgets::small(ui, widgets::Kind::Default, tr!("diff-copy-unsaved")).clicked() {
                     ui.ctx().copy_text(draft.clone());
                 }
-                if r.diff_ui.draft.is_none() && ui.button(tr!("diff-reload-working")).clicked() {
+                if r.diff_ui.draft.is_none() && widgets::small(ui, widgets::Kind::Default, tr!("diff-reload-working")).clicked() {
                     r.diff_ui.editing=false;
                     later.push(Box::new(move|app|app.diff_changed(tab)));
                 }
@@ -1261,10 +1249,10 @@ impl App {
         }
         // Body.
         let note = |ui: &mut Ui, text: &str, error: bool| {
-            ui.add_space(16.0);
+            ui.add_space(crate::app::theme::space::LG);
             ui.horizontal(|ui| {
-                ui.add_space(16.0);
-                ui.add(egui::Label::new(egui::RichText::new(text).size(13.0).color(if error { REMOVED } else { c.fg3 })).wrap());
+                ui.add_space(crate::app::theme::space::LG);
+                ui.add(egui::Label::new(egui::RichText::new(text).size(text::BODY).color(if error { REMOVED } else { c.fg3 })).wrap());
             });
         };
         let Some(v) = v else {
@@ -1321,7 +1309,7 @@ impl App {
         if r.diff_ui.file_view && r.diff_ui.md_preview && !editing && r.diff_ui.draft.is_none() && is_markdown(&target.file) {
             let text = v.new.as_deref().or(v.old.as_deref()).unwrap_or("");
             egui::ScrollArea::vertical().id_salt(("md_preview", &key)).auto_shrink([false, false]).show(ui, |ui| {
-                egui::Frame::new().inner_margin(egui::Margin::same(16)).show(ui, |ui| {
+                egui::Frame::new().inner_margin(egui::Margin::same(crate::app::theme::space::LG as i8)).show(ui, |ui| {
                     if let Some(link) = super::markdown::show(ui, text, "") {
                         later.push(Box::new(move |app| app.open_url(&link)));
                     }
@@ -1375,7 +1363,7 @@ impl App {
             // Lines that differ only by CRLF and LF compare as unchanged; this says what changed.
             if let Some([old, new]) = comparison.and_then(|cmp| cmp.line_endings) {
                 ui.horizontal(|ui| {
-                    ui.add_space(8.0);
+                    ui.add_space(crate::app::theme::space::SM);
                     ui.add(egui::Label::new(egui::RichText::new(tr!("diff-only-the-line-endings-changed", old = old.key(), new = new.key())).color(c.fg3)).wrap());
                 });
             }
@@ -1514,7 +1502,7 @@ impl App {
         }
         let revealed_runs = context.current_runs(c.dark, super::vs_themes::revision());
         let pairs: Vec<HashMap<usize, usize>> = shown.iter().map(|h| textdiff::replacement_lines(&h.lines)).collect();
-        let font = FontId::monospace(12.0);
+        let font = FontId::monospace(text::CODE);
         let compose_emoji = super::fonts::use_emoji_font(ui.ctx());
         let id = ui.scope_id().with(("hunks", &r.diff_ui.key));
         let wrap_width = wrap.then(|| (ui.available_width() - GUTTER * 2.0 - 30.0).max(1.0));
@@ -1581,7 +1569,7 @@ impl App {
                 let origin = ui.min_rect().min;
                 let painter = ui.painter().clone();
                 for (i, l) in pre.iter().enumerate() {
-                    painter.text(origin + vec2(12.0, i as f32 * 26.0 + 13.0), Align2::LEFT_CENTER, &l.text, FontId::proportional(12.5), c.fg3);
+                    painter.text(origin + vec2(12.0, i as f32 * 26.0 + 13.0), Align2::LEFT_CENTER, &l.text, FontId::proportional(text::SMALL), c.fg3);
                 }
                 for (hi, h) in shown.iter().enumerate() {
                     let top = tops[hi];
@@ -1674,22 +1662,27 @@ impl App {
                             } else {
                                 (tr!("diff-moved-from-line", line = moved.old + 1), (true, moved.old + 1))
                             };
-                            let galley = painter.layout_no_wrap(label.to_string(), FontId::proportional(11.5), c.link);
+                            let galley = painter.layout_no_wrap(label.to_string(), FontId::proportional(text::CAPTION), c.link);
                             let right = row.right().min(ui.clip_rect().right()) - 6.0;
                             let pill = Rect::from_min_size(pos2(right - galley.size().x - 10.0, row.top() + (LINE - galley.size().y - 4.0) / 2.0), galley.size() + vec2(10.0, 4.0));
                             if pill.left() < text_right {
                                 let marker = Rect::from_min_size(row.min, vec2(GUTTER * 2.0, LINE));
                                 let marker = marker.translate(vec2(if old { GUTTER } else { 0.0 }, 0.0));
                                 let marker = Rect::from_min_size(marker.min, vec2(GUTTER, LINE));
-                                let response = ui.interact(marker, ui.scope_id().with(("moved", hi, li)), Sense::click()).on_hover_text(label);
+                                let response = ui.interact(marker, ui.scope_id().with(("moved", hi, li)), Sense::click());
+                                response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &label));
+                                widgets::focus_ring(ui, &response, marker.shrink(2.0), CornerRadius::same(crate::app::theme::radius::SM));
+                                let response = response.tip(label);
                                 super::ctxmenu::attach(&response, later, || hunk_menu(tab, target, actions, options, &expected, hi, &hunks[hi], &mine, original(li)));
                                 icons::paint(ui, Rect::from_center_size(marker.center(), Vec2::splat(14.0)), if line.1 < (if old { moved.old } else { moved.new }) + 1 { Icon::ArrowUp } else { Icon::ArrowDown }, 14.0, c.link);
                                 if response.clicked() { go_to = Some(line); }
                                 continue;
                             }
                             let response = ui.interact(pill, ui.scope_id().with(("moved", hi, li)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                            response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &label));
+                            widgets::focus_ring(ui, &response, pill, CornerRadius::same(crate::app::theme::radius::SM));
                             super::ctxmenu::attach(&response, later, || hunk_menu(tab, target, actions, options, &expected, hi, &hunks[hi], &mine, original(li)));
-                            painter.rect_filled(pill, CornerRadius::same(4), if response.hovered() { c.panel2 } else { c.panel });
+                            painter.rect_filled(pill, CornerRadius::same(crate::app::theme::radius::SM), if response.hovered() { c.panel2 } else { c.panel });
                             painter.galley(pill.min + vec2(5.0, 2.0), galley, c.link);
                             if response.clicked() {
                                 go_to = Some(line);
@@ -1704,31 +1697,31 @@ impl App {
                     painter.line_segment([head.left_top(), head.right_top()], Stroke::new(1.0, c.white(0.05)));
                     painter.line_segment([head.left_bottom(), head.right_bottom()], Stroke::new(1.0, c.white(0.05)));
                     let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(head.shrink2(vec2(12.0, 0.0))).layout(egui::Layout::right_to_left(egui::Align::Center)));
-                    bar.spacing_mut().item_spacing.x = 6.0;
+                    bar.spacing_mut().item_spacing.x = crate::app::theme::space::XS;
                     if actions {
                         match &target.source {
                             DiffSource::Unstaged => {
                                 let stage = if n > 0 { tr!("diff-stage-lines", count = n) } else { tr!("diff-stage-hunk").into() };
-                                if widgets::button(&mut bar, Kind::Success, None, &stage, 20.0, true).clicked() {
+                                if widgets::button(&mut bar, Kind::Success, None, &stage, crate::app::theme::size::CONTROL_XS, true).clicked() {
                                     chosen = Some((HunkAction::Patch(PatchOp::Stage), hi, lines_arg.clone()));
                                 }
                                 let discard = if n > 0 { tr!("diff-discard-lines", count = n) } else { tr!("diff-discard-hunk").into() };
-                                if widgets::button(&mut bar, Kind::Danger, None, &discard, 20.0, true).clicked() {
+                                if widgets::button(&mut bar, Kind::Danger, None, &discard, crate::app::theme::size::CONTROL_XS, true).clicked() {
                                     chosen = Some((HunkAction::Patch(PatchOp::Discard), hi, lines_arg.clone()));
                                 }
-                                if !target.untracked && widgets::button(&mut bar, Kind::Default, None, if n > 0 { tr!("diff-stash-selected-lines") } else { tr!("diff-stash-hunk") }, 20.0, true).clicked() {
+                                if !target.untracked && widgets::button(&mut bar, Kind::Default, None, if n > 0 { tr!("diff-stash-selected-lines") } else { tr!("diff-stash-hunk") }, crate::app::theme::size::CONTROL_XS, true).clicked() {
                                     chosen = Some((HunkAction::Stash, hi, lines_arg.clone()));
                                 }
                             }
                             DiffSource::Staged => {
                                 let unstage = if n > 0 { tr!("diff-unstage-lines", count = n) } else { tr!("diff-unstage-hunk").into() };
-                                if widgets::button(&mut bar, Kind::Danger, None, &unstage, 20.0, true).clicked() {
+                                if widgets::button(&mut bar, Kind::Default, None, &unstage, crate::app::theme::size::CONTROL_XS, true).clicked() {
                                     chosen = Some((HunkAction::Patch(PatchOp::Unstage), hi, lines_arg.clone()));
                                 }
                             }
                             DiffSource::Commit(_) => {
                                 let label = if n > 0 { tr!("diff-revert-lines-in-working-tree", count = n) } else { tr!("diff-revert-hunk-in-working-tree").into() };
-                                if widgets::button(&mut bar, Kind::Default, None, &label, 20.0, true).tip(tr!("diff-apply-the-inverse-of-this-hunk")).clicked() {
+                                if widgets::button(&mut bar, Kind::Default, None, &label, crate::app::theme::size::CONTROL_XS, true).tip(tr!("diff-apply-the-inverse-of-this-hunk")).clicked() {
                                     chosen = Some((HunkAction::Revert, hi, lines_arg.clone()));
                                 }
                             }
@@ -1740,14 +1733,14 @@ impl App {
                         expand = Some(Some(hi));
                     }
                     let room = bar.available_width();
-                    let g = widgets::fit(ui, &h.header, FontId::monospace(11.5), c.fg2, room);
+                    let g = widgets::fit(ui, &h.header, FontId::monospace(text::CODE_SM), c.fg2, room);
                     painter.galley(pos2(head.left() + 12.0, head.center().y - g.size().y / 2.0), g, c.fg2);
                 }
                 if tail_hidden > 0 {
                     let row = Rect::from_min_size(origin + vec2(viewport.left() + 12.0, tail_top), vec2(viewport.width() - 24.0, HUNK_HEAD));
                     let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::left_to_right(egui::Align::Center)));
                     let label = tr!("diff-show-unchanged-lines-below", count = tail_hidden.min(hunk_context::STEP));
-                    if widgets::button(&mut bar, Kind::Default, Some(Icon::ArrowDownToLine), &label, 20.0, true).clicked() {
+                    if widgets::button(&mut bar, Kind::Default, Some(Icon::ArrowDownToLine), &label, crate::app::theme::size::CONTROL_XS, true).clicked() {
                         expand = Some(None);
                     }
                 }
@@ -1941,11 +1934,14 @@ fn hunk_menu(tab: u64, target: &DiffTarget, actions: bool, options: DiffOptions,
 /// The diff options: which whitespace changes show, how lines are matched and how many
 /// unchanged lines surround each change. They apply to every diff view.
 fn diff_options_menu(ui: &mut Ui, options: DiffOptions, mut characters:bool, later: &mut Vec<Later>) {
-    let heading = |ui: &mut Ui, text: &str| ui.label(egui::RichText::new(text).size(11.0).color(p().fg3));
-    if ui.checkbox(&mut characters,tr!("diff-character-marks")).changed() {
+    use super::ctxmenu::check_row;
+    ui.set_min_width(220.0);
+    if check_row(ui, tr!("diff-character-marks"), Some(characters), false).clicked() {
+        characters = !characters;
         later.push(Box::new(move|app|app.settings.set("diffCharacters",characters)));
     }
-    heading(ui, tr!("diff-whitespace"));
+    ui.separator();
+    widgets::menu_heading(ui, tr!("diff-whitespace"));
     for (whitespace, label) in [
         (Whitespace::Exact, tr!("diff-show-all-whitespace-changes")),
         (Whitespace::LineEnd, tr!("diff-ignore-whitespace-at-line-ends")),
@@ -1953,12 +1949,12 @@ fn diff_options_menu(ui: &mut Ui, options: DiffOptions, mut characters:bool, lat
         (Whitespace::BlankLines, tr!("diff-ignore-blank-lines")),
         (Whitespace::All, tr!("diff-ignore-all-whitespace")),
     ] {
-        if ui.selectable_label(options.whitespace == whitespace, label).clicked() {
+        if check_row(ui, label, Some(options.whitespace == whitespace), true).clicked() {
             later.push(Box::new(move |app| app.settings.set("diffWhitespace", whitespace)));
         }
     }
     ui.separator();
-    heading(ui, tr!("diff-line-matching"));
+    widgets::menu_heading(ui, tr!("diff-line-matching"));
     for (algorithm, label) in [
         (DiffAlgorithm::Configured, tr!("diff-algorithm-git-default")),
         (DiffAlgorithm::Myers, tr!("diff-algorithm-myers")),
@@ -1966,7 +1962,7 @@ fn diff_options_menu(ui: &mut Ui, options: DiffOptions, mut characters:bool, lat
         (DiffAlgorithm::Patience, tr!("diff-algorithm-patience")),
         (DiffAlgorithm::Histogram, tr!("diff-algorithm-histogram")),
     ] {
-        if ui.selectable_label(options.algorithm == algorithm, label).clicked() {
+        if check_row(ui, label, Some(options.algorithm == algorithm), true).clicked() {
             later.push(Box::new(move |app| app.settings.set("diffAlgorithm", algorithm)));
         }
     }
@@ -2343,7 +2339,7 @@ fn headless_wrapped_hunks_reserve_height_for_each_logical_diff_line() {
     let lines = ["First line is deliberately wide.".repeat(12), "Second line".into()]
         .map(|text| DiffLine { kind: DiffLineKind::Added, old_no: None, new_no: None, text });
     let mut outcome = ctx.run_ui(egui::RawInput::default(), |ui| {
-        let tops = hunk_row_tops(ui, &lines, &FontId::monospace(12.0), 120.0, false);
+        let tops = hunk_row_tops(ui, &lines, &FontId::monospace(text::CODE), 120.0, false);
         assert!(tops[1] > 3.0 * LINE);
         assert_eq!(tops[2] - tops[1], LINE);
         assert_eq!(visible_rows(&tops, tops[1], tops[2]), 1..2);
@@ -2634,19 +2630,24 @@ pub(super) fn compare_view(ui: &mut Ui, id: egui::Id, revision: (u64, Matching),
                 } else {
                     (tr!("diff-moved-from-line", line = moved.old + 1), moved.old)
                 };
-                let galley = painter.layout_no_wrap(label.to_string(), FontId::proportional(11.5), c.link);
+                let galley = painter.layout_no_wrap(label.to_string(), FontId::proportional(text::CAPTION), c.link);
                 let right = rect.right().min(ui.clip_rect().right()) - 6.0;
                 let pill = Rect::from_min_size(pos2(right - galley.size().x - 10.0, rect.top() + (height - galley.size().y - 4.0) / 2.0), galley.size() + vec2(10.0, 4.0));
                 if pill.left() < pos.x + g.size().x + 4.0 {
                     // Use the gutter as a jump target when the label would hide text or a Unicode mark.
                     let marker = Rect::from_min_size(rect.min, vec2(gutter.max(8.0), height));
-                    let response = ui.interact(marker, id.with(("moved", old, i)), Sense::click()).on_hover_text(label);
+                    let response = ui.interact(marker, id.with(("moved", old, i)), Sense::click());
+                    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &label));
+                    widgets::focus_ring(ui, &response, marker, CornerRadius::same(crate::app::theme::radius::SM));
+                    let response = response.tip(label);
                     if response.clicked() { go_to = Some((!old, line)); }
                     ui.painter().vline(marker.left() + 2.0, marker.y_range(), Stroke::new(3.0, c.link));
                     return;
                 }
                 let response = ui.interact(pill, id.with(("moved", old, i)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-                painter.rect_filled(pill, CornerRadius::same(4), if response.hovered() { c.panel2 } else { c.panel });
+                response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &label));
+                widgets::focus_ring(ui, &response, pill, CornerRadius::same(crate::app::theme::radius::SM));
+                painter.rect_filled(pill, CornerRadius::same(crate::app::theme::radius::SM), if response.hovered() { c.panel2 } else { c.panel });
                 painter.galley(pill.min + vec2(5.0, 2.0), galley, c.link);
                 if response.clicked() {
                     go_to = Some((!old, line));
@@ -2667,13 +2668,14 @@ pub(super) fn compare_view(ui: &mut Ui, id: egui::Id, revision: (u64, Matching),
                     let hidden = folds.region(row).map_or(0, |region| region.len());
                     visible.start = row + hidden.max(1);
                     let rect = Rect::from_min_size(pos2(origin.x + viewport.left(), y), vec2(viewport.width(), h));
-                    let response = ui.interact(rect, id.with(("fold", row)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                    let response = ui.interact(rect, id.with(("fold", row)), Sense::click());
                     let label = tr!("diff-show-hidden-unchanged-lines", count = hidden);
                     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
                     painter.rect_filled(rect, CornerRadius::ZERO, if response.hovered() { c.hoverrow } else { c.panel2 });
+                    widgets::focus_ring(ui, &response, rect.shrink(2.0), CornerRadius::same(crate::app::theme::radius::SM));
                     let icon = Rect::from_center_size(pos2(rect.left() + 14.0, rect.center().y), Vec2::splat(14.0));
                     icons::paint(ui, icon, Icon::FoldVertical, 14.0, c.fg3);
-                    painter.text(pos2(icon.right() + 8.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::proportional(12.0), c.fg2);
+                    painter.text(pos2(icon.right() + 8.0, rect.center().y), Align2::LEFT_CENTER, label, FontId::proportional(text::SMALL), c.fg2);
                     if response.clicked() {
                         open = Some(row);
                     }
@@ -2771,15 +2773,20 @@ fn comparison_find(ui: &mut Ui, d: &mut DiffUi, v: &FileVersions, comparison: &C
     let both = v.old.is_some() && v.new.is_some();
     if d.find.open && both {
         ui.horizontal_wrapped(|ui| {
-            ui.add_space(8.0);
+            ui.add_space(crate::app::theme::space::SM);
             let previous = (d.find_original, d.search_changed);
-            ui.selectable_value(&mut d.find_original, false, tr!("diff-find-in-modified"));
-            ui.selectable_value(&mut d.find_original, true, tr!("diff-find-in-original"));
-            ui.separator();
-            ui.selectable_value(&mut d.search_changed, None, tr!("diff-search-every-line"));
+            let h = crate::app::theme::size::CONTROL_SM;
+            let sides = [(None, tr!("diff-find-in-modified")), (None, tr!("diff-find-in-original"))];
+            if let Some(i) = widgets::segmented(ui, ui.scope_id().with("find_side"), None, h, &sides, usize::from(d.find_original)) {
+                d.find_original = i == 1;
+            }
             let changed = if d.find_original { tr!("diff-search-deletions") } else { tr!("diff-search-additions") };
-            ui.selectable_value(&mut d.search_changed, Some(true), changed);
-            ui.selectable_value(&mut d.search_changed, Some(false), tr!("diff-search-context"));
+            let lines = [(None, tr!("diff-search-every-line")), (None, changed), (None, tr!("diff-search-context"))];
+            let which = [None, Some(true), Some(false)];
+            let selected = which.iter().position(|w| *w == d.search_changed).unwrap_or(0);
+            if let Some(i) = widgets::segmented(ui, ui.scope_id().with("find_lines"), None, h, &lines, selected) {
+                d.search_changed = which[i];
+            }
             if previous != (d.find_original, d.search_changed) {
                 d.find.source_changed();
             }
@@ -2840,7 +2847,7 @@ fn headless_unchanged_lines_fold_in_inline_and_split_until_clicked() {
     let old: String = (1..=100).map(|n| format!("line {n}\n")).collect();
     let new = old.replace("line 50\n", "line fifty\n");
     let cmp = textdiff::compare(&old, &new, false);
-    let prefs = EditorPrefs { font: FontId::monospace(12.0), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
+    let prefs = EditorPrefs { font: FontId::monospace(text::CODE), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
     let run = |split, collapse, events| {
         let mut out = ctx.run_ui(
             RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 460.0))), events, ..Default::default() },
@@ -2884,7 +2891,7 @@ fn headless_overview_paints_both_layouts_and_navigates_at_high_dpi() {
     let id = egui::Id::unique("comparison_overview_test");
     let text: String = (0..900).map(|i| format!("Line {i} stays the same.\n")).collect();
     let cmp = textdiff::compare(&format!("Removed\n{text}"), &format!("{text}Added\n"), false);
-    let prefs = EditorPrefs { font: FontId::monospace(12.0), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
+    let prefs = EditorPrefs { font: FontId::monospace(text::CODE), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
     let run = |split, events| {
         let mut out = ctx.run_ui(
             RawInput {
@@ -2943,7 +2950,7 @@ fn headless_inline_overview_marks_moved_code_in_its_own_colour() {
     let new = format!("fn main() {{}}\n{others}{block}");
     let cmp = textdiff::compare(&old, &new, false);
     assert!(cmp.moved.of_old(1).is_some(), "fixture has a moved block");
-    let prefs = EditorPrefs { font: FontId::monospace(12.0), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
+    let prefs = EditorPrefs { font: FontId::monospace(text::CODE), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
     let mut out = ctx.run_ui(
         RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(710.0, 460.0))), ..Default::default() },
         |ui| compare_view(ui, id, (1, Matching::default()), None, &cmp, &prefs, false, true, &(true, Vec::new(), Vec::new()), ComparisonSource { characters: false, blame: None, texts: [&old, &new], unicode: None, collapse: false }, false, false, &mut None, None, None),
@@ -2967,7 +2974,7 @@ fn headless_unicode_decorations_cover_original_and_modified_comparisons() {
     let new = "café 👩🏽‍💻\nmodified payp\u{430}l\n";
     let cmp = textdiff::compare(old, new, false);
     let data = [old, new].map(|text| Arc::new(unicode_highlight::Report::scan("fixture.txt", text)));
-    let prefs = EditorPrefs { font: FontId::monospace(12.0), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
+    let prefs = EditorPrefs { font: FontId::monospace(text::CODE), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
     let color = unicode_highlight::ink(p().dark);
     for split in [false, true] {
         let mut outcome = ctx.run_ui(
@@ -3001,7 +3008,7 @@ fn headless_read_only_split_selects_and_copies_each_source() {
     let old = "old first\r\ncafé 👩🏽‍💻\r\nold third\r\n";
     let new = "new first\ncafé 👩🏽‍💻\nnew third\n";
     let cmp = textdiff::compare(old, new, false);
-    let prefs = EditorPrefs { font: FontId::monospace(12.0), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
+    let prefs = EditorPrefs { font: FontId::monospace(text::CODE), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
     let run = |events| {
         let mut outcome = ctx.run_ui(
             RawInput {
@@ -3049,7 +3056,7 @@ fn headless_moved_blocks_are_labelled_and_jump_to_their_other_place() {
     let new = format!("{}{block}{}", lines(1..=100), lines(101..=120));
     let cmp = textdiff::compare(&old, &new, false);
     assert_eq!(cmp.moved.of_old(10).map(|moved| (moved.new, moved.len)), Some((100, 4)));
-    let prefs = EditorPrefs { font: FontId::monospace(12.0), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, sticky: false, whitespace: Default::default(), minimap: false };
+    let prefs = EditorPrefs { font: FontId::monospace(text::CODE), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, sticky: false, whitespace: Default::default(), minimap: false };
     for split in [false, true] {
         let mut jump = None;
         let mut run = |events| {
@@ -3089,7 +3096,7 @@ fn headless_read_only_copy_uses_the_draft_after_a_disk_view() {
     let draft: String = (0..70).map(|_| "x\n").collect();
     let cmp_disk = textdiff::compare(old, &disk, false);
     let cmp_draft = textdiff::compare(old, &draft, false);
-    let prefs = EditorPrefs { font: FontId::monospace(12.0), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
+    let prefs = EditorPrefs { font: FontId::monospace(text::CODE), tab: 4, crlf: false, hard_tabs: false, syntax: false, numbers: true, guides: false, whitespace: Default::default(), sticky: false, minimap: false };
     for (n, split) in [false, true].into_iter().enumerate() {
         let id = egui::Id::unique(("draft_copy", n));
         let editor = 10 + n as u64;
@@ -3341,6 +3348,7 @@ fn file_lines(ui: &mut Ui, file: &str, text: &str, wrap: bool, dark: bool, prefs
                     egui::Role::Button, ui.is_enabled(), tr!("diff-fold-line", action = action, line = i + 1)
                 ));
                 widgets::chevron(ui, rect, !collapsed, 12.0, if response.hovered() || collapsed { c.fg } else { c.fg3 });
+                widgets::focus_ring(ui, &response, rect.shrink(2.0), CornerRadius::same(crate::app::theme::radius::SM));
                 if response.clicked() {
                     toggle = Some(i);
                 }
@@ -3454,20 +3462,17 @@ fn image_diff(ui: &mut Ui, tab: u64, key: &str, images: &[Option<ImageSide>; 2])
     view.overlay &= both;
     ui.horizontal_wrapped(|ui| {
         if both {
-            for (label, overlay) in [(tr!("diff-side-by-side"), false), (tr!("diff-overlay"), true)] {
-                let kind = if view.overlay == overlay { Kind::Primary } else { Kind::Default };
-                if widgets::button(ui, kind, None, label, 24.0, true).clicked() {
-                    view.overlay = overlay;
-                }
+            let items = [(None, tr!("diff-side-by-side")), (None, tr!("diff-overlay"))];
+            if let Some(i) = widgets::segmented(ui, id.with("layout"), None, crate::app::theme::size::CONTROL_SM, &items, usize::from(view.overlay)) {
+                view.overlay = i == 1;
             }
-            ui.separator();
+            ui.add_space(crate::app::theme::space::SM);
         }
-        let fit_kind = if view.zoom_percent.is_none() { Kind::Primary } else { Kind::Default };
-        if widgets::button(ui, fit_kind, None, tr!("diff-fit"), 24.0, true).clicked() {
+        if widgets::toggle_chip(ui, view.zoom_percent.is_none(), None, tr!("diff-fit"), crate::app::theme::size::CONTROL_SM).clicked() {
             view.zoom_percent = None;
             view.pan = Vec2::ZERO;
         }
-        if widgets::button(ui, Kind::Default, None, tr!("diff-actual-size"), 24.0, true).on_hover_text(tr!("diff-show-one-image-pixel-per-screen")).clicked() {
+        if widgets::button(ui, Kind::Default, None, tr!("diff-actual-size"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("diff-show-one-image-pixel-per-screen")).clicked() {
             view.zoom_percent = Some(100);
             view.pan = Vec2::ZERO;
         }
@@ -3477,11 +3482,11 @@ fn image_diff(ui: &mut Ui, tab: u64, key: &str, images: &[Option<ImageSide>; 2])
             view.zoom_percent = Some(zoom);
         }
         if view.overlay {
-            ui.separator();
+            ui.add_space(crate::app::theme::space::SM);
             ui.add(egui::Slider::new(&mut view.opacity, 0..=100).suffix("%").text(tr!("diff-after-opacity")));
         }
     });
-    ui.add_space(8.0);
+    ui.add_space(crate::app::theme::space::SM);
 
     // Resolve cached textures at a bounded SVG raster size. Raster image sizes use the file
     // headers, so fit and 100% are independent of the panel width and desktop scaling.
@@ -3517,12 +3522,12 @@ fn image_diff(ui: &mut Ui, tab: u64, key: &str, images: &[Option<ImageSide>; 2])
             ui.vertical(|ui| {
                 ui.allocate_ui_with_layout(vec2(canvas_width, 20.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     let heading = if view.overlay { format!("{}     /     {}", label(0), label(1)) } else { label(index) };
-                    ui.add(egui::Label::new(egui::RichText::new(&heading).size(12.0).color(p().fg2)).truncate()).on_hover_text(heading);
+                    ui.add(egui::Label::new(egui::RichText::new(&heading).size(text::SMALL).color(p().fg2)).truncate()).tip(heading);
                 });
                 let (rect, response) = ui.allocate_exact_size(canvas, Sense::drag());
                 if pan_limit != Vec2::ZERO {
                     view.pan += response.drag_delta();
-                    response.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(tr!("diff-drag-to-pan-both-images"));
+                    response.on_hover_cursor(egui::CursorIcon::Grab).tip(tr!("diff-drag-to-pan-both-images"));
                 }
                 rectangles.push(rect);
             });
@@ -3547,18 +3552,20 @@ fn image_diff(ui: &mut Ui, tab: u64, key: &str, images: &[Option<ImageSide>; 2])
                         Some(Ok(_)) => tr!("diff-loading-image"),
                         Some(Err(_)) => tr!("diff-could-not-preview-this-image"),
                     };
-                    painter.text(rect.center(), Align2::CENTER_CENTER, message, FontId::proportional(12.0), p().fg3);
+                    painter.text(rect.center(), Align2::CENTER_CENTER, message, FontId::proportional(text::SMALL), p().fg3);
                 }
             }
         }
-        painter.rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0, p().white(0.1)), StrokeKind::Inside);
+        painter.rect_stroke(rect, CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(1.0, p().white(0.1)), StrokeKind::Inside);
     }
     ui.data_mut(|data| data.insert_temp(id, view));
 }
 
 fn paint_image_backdrop(painter: &egui::Painter, rect: Rect) {
     let cell = 16.0;
-    let (a, b) = (Color32::from_rgb(0x2a, 0x2d, 0x34), Color32::from_rgb(0x22, 0x25, 0x2b));
+    // A checkerboard behind transparent images, one shade either side of the canvas.
+    let c = crate::app::theme::p();
+    let (a, b) = (c.app.lerp_to_gamma(c.white(1.0), 0.06), c.app.lerp_to_gamma(c.white(1.0), 0.02));
     painter.rect_filled(rect, CornerRadius::ZERO, b);
     for row in 0..(rect.height() / cell).ceil() as usize {
         for col in (row % 2..(rect.width() / cell).ceil() as usize).step_by(2) {

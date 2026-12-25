@@ -6,7 +6,7 @@ use super::widgets::Tip;
 use super::App;
 use super::icons::{self, Icon};
 use super::repo::Loaded;
-use super::theme::{ACCENT, GOOD, WARN, p};
+use super::theme::{ACCENT, GOOD, WARN, p, radius, size, space};
 use super::widgets::{self, Kind, REMOVED};
 use egui::{Align2, Color32, CornerRadius, FontId, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 use gitcraft_core::actions::Action;
@@ -15,6 +15,7 @@ use gitcraft_core::hosting::SecretStatus;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::Path;
+use crate::app::theme::text;
 
 /// Where a preference is kept.
 #[derive(Clone, Debug, PartialEq)]
@@ -246,8 +247,8 @@ fn default_of(key: &str) -> Value {
 
 fn effective_preference(ui: &mut Ui, value: &str, source: &str) {
     ui.horizontal_wrapped(|ui| {
-        ui.label(egui::RichText::new(tr!("prefs-effective", value = value)).size(11.5).strong());
-        ui.label(egui::RichText::new(source).size(11.5).color(p().fg2));
+        ui.label(egui::RichText::new(tr!("prefs-effective", value = value)).font(crate::app::fonts::semibold(text::CAPTION)));
+        ui.label(egui::RichText::new(source).size(text::CAPTION).color(p().fg2));
     });
 }
 
@@ -302,7 +303,7 @@ impl App {
     fn profile_preference_details(&mut self, ui: &mut Ui, key: &str, value: &str) {
         let source = self.profile_preference_source(key);
         effective_preference(ui, value, source);
-        if self.profile_sets(key) && widgets::link(ui, tr!("prefs-use-application-default"), 11.5).clicked() {
+        if self.profile_sets(key) && widgets::button(ui, widgets::Kind::Default, None, tr!("prefs-use-application-default"), crate::app::theme::size::CONTROL_XS, true).clicked() {
             self.settings.clear(key);
         }
     }
@@ -585,7 +586,7 @@ impl App {
                             app.editor_samples.push(sample);
                         });
                 }
-                if widgets::link(ui, tr!("prefs-check-again"), 12.0).clicked() {
+                if widgets::button(ui, widgets::Kind::Default, None, tr!("prefs-check-again"), crate::app::theme::size::CONTROL_SM, true).clicked() {
                     prefs.editor_launcher = None;
                 }
             });
@@ -617,19 +618,19 @@ impl App {
             let mut enter = false;
             egui::ScrollArea::vertical().id_salt("prefs_nav").auto_shrink([false, false]).show(&mut nui, |ui| {
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
-                let (exit, resp) = ui.allocate_exact_size(vec2(250.0, 40.0), Sense::click());
-                if resp.hovered() {
-                    ui.painter().rect_filled(exit, CornerRadius::ZERO, c.hoverrow);
-                }
+                let (exit, _) = ui.allocate_exact_size(vec2(250.0, 40.0), Sense::hover());
+                let resp = widgets::clickable(ui, exit.shrink2(vec2(6.0, 1.0)), ui.auto_id_with("prefs_exit"), egui::Role::Button, tr!("prefs-exit-preferences"), CornerRadius::same(radius::MD));
+                widgets::nav_row_bg(ui, exit, false, resp.hovered());
                 icons::paint(ui, Rect::from_min_size(pos2(exit.left() + 12.0, exit.center().y - 8.0), Vec2::splat(16.0)), Icon::ArrowLeft, 16.0, c.white(1.0));
-                ui.painter().text(pos2(exit.left() + 36.0, exit.center().y), Align2::LEFT_CENTER, tr!("prefs-exit-preferences"), FontId::proportional(15.0), c.white(1.0));
+                let g = widgets::fit(ui, tr!("prefs-exit-preferences"), FontId::proportional(text::TITLE), c.white(1.0), exit.right() - crate::app::theme::space::MD - (exit.left() + 36.0));
+                ui.painter().galley(pos2(exit.left() + 36.0, exit.center().y - g.size().y / 2.0), g, c.white(1.0));
                 if resp.tip(tr!("prefs-exit-preferences-esc")).clicked() {
                     close = true;
                 }
-                ui.add_space(8.0);
+                ui.add_space(crate::app::theme::space::SM);
                 ui.horizontal(|ui| {
-                    ui.add_space(12.0);
-                    let search = widgets::field(ui, &mut pui.search, tr!("prefs-search-preferences"), 224.0, 30.0, 13.0);
+                    ui.add_space(crate::app::theme::space::MD);
+                    let search = widgets::field(ui, &mut pui.search, tr!("prefs-search-preferences"), 226.0, size::CONTROL, crate::app::theme::text::BODY);
                     if search.has_focus() || search.lost_focus() {
                         enter = ctx.input(|input| input.key_pressed(egui::Key::Enter));
                         if !pui.search.is_empty() && ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
@@ -638,31 +639,32 @@ impl App {
                         }
                     }
                 });
-                ui.add_space(8.0);
+                ui.add_space(crate::app::theme::space::SM);
                 let heading = |ui: &mut Ui, t: &str, top: f32| {
                     ui.add_space(top);
                     ui.horizontal(|ui| {
-                        ui.add_space(12.0);
-                        ui.label(egui::RichText::new(t).size(12.0).color(c.fg2));
+                        ui.add_space(crate::app::theme::space::MD);
+                        ui.label(egui::RichText::new(t).size(text::SMALL).color(c.fg2));
                     });
-                    ui.add_space(4.0);
+                    ui.add_space(crate::app::theme::space::XS);
                 };
                 heading(ui, tr!("prefs-current-profile"), 4.0);
                 let (prow, _) = ui.allocate_exact_size(vec2(250.0, 32.0), Sense::hover());
-                ui.painter().rect_filled(prow, CornerRadius::ZERO, c.white(0.04));
+                ui.painter().rect_filled(prow.shrink2(vec2(6.0, 1.0)), CornerRadius::same(radius::MD), c.white(0.04));
                 icons::paint(ui, Rect::from_min_size(pos2(prow.left() + 16.0, prow.center().y - 7.5), Vec2::splat(15.0)), Icon::Users, 15.0, c.white(0.7));
-                ui.painter().text(pos2(prow.left() + 42.0, prow.center().y), Align2::LEFT_CENTER, self.settings.active_profile().0, FontId::proportional(13.0), c.white(1.0));
+                let g = widgets::fit(ui, &self.settings.active_profile().0, FontId::proportional(text::BODY), c.white(1.0), prow.right() - crate::app::theme::space::MD - (prow.left() + 42.0));
+                ui.painter().galley(pos2(prow.left() + 42.0, prow.center().y - g.size().y / 2.0), g, c.white(1.0));
                 heading(ui, tr!("prefs-preferences"), 16.0);
                 let item = |ui: &mut Ui, id: &str, label: &str, icon: Icon, pui: &mut PrefsUi| {
                     let (r, resp) = ui.allocate_exact_size(vec2(250.0, 32.0), Sense::click());
                     let on = pui.section == id;
-                    if on {
-                        ui.painter().rect_filled(r, CornerRadius::ZERO, c.selrow);
-                    } else if resp.hovered() {
-                        ui.painter().rect_filled(r, CornerRadius::ZERO, c.hoverrow);
-                    }
+                    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, label));
+                    widgets::nav_row_bg(ui, r, on, resp.hovered());
+                    widgets::focus_ring(ui, &resp, r.shrink2(vec2(8.0, 3.0)), CornerRadius::same(radius::SM));
                     icons::paint(ui, Rect::from_min_size(pos2(r.left() + 16.0, r.center().y - 7.5), Vec2::splat(15.0)), icon, 15.0, c.white(0.7));
-                    ui.painter().text(pos2(r.left() + 42.0, r.center().y), Align2::LEFT_CENTER, label, FontId::proportional(13.0), if on { c.white(1.0) } else { c.fg });
+                    let ink = if on { c.white(1.0) } else { c.fg };
+                    let g = widgets::fit(ui, label, FontId::proportional(text::BODY), ink, r.right() - crate::app::theme::space::MD - (r.left() + 42.0));
+                    ui.painter().galley(pos2(r.left() + 42.0, r.center().y - g.size().y / 2.0), g, ink);
                     if resp.clicked() {
                         pui.section = id.to_owned();
                         pui.search.clear();
@@ -674,17 +676,18 @@ impl App {
                 if tab_path.is_some() {
                     heading(ui, tr!("prefs-repo-specific-preferences"), 20.0);
                     ui.horizontal(|ui| {
-                        ui.add_space(12.0);
-                        let (r, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
-                        icons::paint(ui, r, Icon::Folder, 12.0, c.fg2);
-                        ui.label(egui::RichText::new(tr!("prefs-repo", name = tab_title)).size(12.0).color(c.fg2));
+                        ui.add_space(crate::app::theme::space::LG);
+                        let (r, _) = ui.allocate_exact_size(Vec2::splat(15.0), Sense::hover());
+                        icons::paint(ui, r, Icon::Folder, 13.0, c.fg2);
+                        ui.add_space(space::SM);
+                        ui.label(egui::RichText::new(tr!("prefs-repo", name = tab_title)).size(text::SMALL).color(c.fg2));
                     });
-                    ui.add_space(4.0);
+                    ui.add_space(crate::app::theme::space::XS);
                     for PrefSection { id, label, icon, .. } in REPO_SECTIONS {
                         item(ui, id, gitcraft_l10n::text(label), icon, &mut pui);
                     }
                 }
-                ui.add_space(16.0);
+                ui.add_space(crate::app::theme::space::LG);
             });
             // Edits in the section left are saved, as a click elsewhere would save them.
             if pui.section != section_before {
@@ -721,17 +724,17 @@ impl App {
                                 jump = Some(section.id);
                             }
                             egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.line))
-                                .corner_radius(5.0).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+                                .corner_radius(crate::app::theme::radius::LG).inner_margin(egui::Margin::same(crate::app::theme::space::MD as i8)).show(ui, |ui| {
                                     ui.horizontal_wrapped(|ui| {
-                                        if widgets::link(ui, gitcraft_l10n::text(section.label), 14.0).clicked() {
+                                        if widgets::link(ui, gitcraft_l10n::text(section.label), crate::app::theme::text::TITLE).clicked() {
                                             jump = Some(section.id);
                                         }
-                                        ui.label(egui::RichText::new(scope).size(11.5).color(c.fg3));
+                                        ui.label(egui::RichText::new(scope).size(text::CAPTION).color(c.fg3));
                                     });
-                                    ui.add_space(4.0);
-                                    ui.add(egui::Label::new(egui::RichText::new(gitcraft_l10n::text(section.tasks)).size(12.5).color(c.fg2)).wrap());
+                                    ui.add_space(crate::app::theme::space::XS);
+                                    ui.add(egui::Label::new(egui::RichText::new(gitcraft_l10n::text(section.tasks)).size(text::SMALL).color(c.fg2)).wrap());
                                 });
-                            ui.add_space(8.0);
+                            ui.add_space(crate::app::theme::space::SM);
                         }
                         return;
                     }
@@ -765,19 +768,19 @@ impl App {
 
 /// Section title.
 fn h(ui: &mut Ui, text: &str) {
-    ui.label(egui::RichText::new(text).font(super::fonts::semibold(18.0)).color(p().white(0.95)));
-    ui.add_space(16.0);
+    ui.label(egui::RichText::new(text).font(super::fonts::semibold(text::PAGE)).color(p().white(0.95)));
+    ui.add_space(crate::app::theme::space::LG);
 }
 
 fn sub(ui: &mut Ui, text: &str) {
-    ui.add_space(24.0);
-    ui.label(egui::RichText::new(text).font(super::fonts::semibold(14.0)).color(p().white(0.95)));
-    ui.add_space(8.0);
+    ui.add_space(crate::app::theme::space::XL);
+    ui.label(egui::RichText::new(text).font(super::fonts::semibold(text::TITLE)).color(p().white(0.95)));
+    ui.add_space(crate::app::theme::space::SM);
 }
 
 fn note(ui: &mut Ui, text: &str) {
-    ui.add(egui::Label::new(egui::RichText::new(text).size(12.5).color(p().fg2)).wrap());
-    ui.add_space(12.0);
+    ui.add(egui::Label::new(egui::RichText::new(text).size(text::SMALL).color(p().fg2)).wrap());
+    ui.add_space(crate::app::theme::space::MD);
 }
 
 /// One setting row: label on the left (260 px), the control on the right, help under it.
@@ -821,14 +824,16 @@ fn row(ui: &mut Ui, label: &str, help: &str, warning: Option<&str>, error: Optio
         ui.vertical(|ui| {
             ui.set_width(cw);
             ui.horizontal_wrapped(|ui| {
-                ui.set_min_height(28.0);
+                ui.set_min_height(size::CONTROL);
                 ui.set_max_width(cw);
-                ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
+                ui.spacing_mut().item_spacing = vec2(space::SM, 6.0);
+                // Combo boxes and egui buttons take the form height, so they line up with the fields.
+                ui.spacing_mut().interact_size.y = size::CONTROL;
                 add(ui);
             });
             let tiny = |ui: &mut Ui, t: &str, color: Color32| {
-                ui.add_space(4.0);
-                ui.add(egui::Label::new(egui::RichText::new(t).size(12.0).color(color)).wrap());
+                ui.add_space(crate::app::theme::space::XS);
+                ui.add(egui::Label::new(egui::RichText::new(t).size(text::SMALL).color(color)).wrap());
             };
             if !help.is_empty() {
                 tiny(ui, help, c.fg3);
@@ -841,8 +846,12 @@ fn row(ui: &mut Ui, label: &str, help: &str, warning: Option<&str>, error: Optio
             }
         });
     };
-    let label_galley = ui.painter().layout(label.to_owned(), FontId::proportional(13.0), c.fg, label_w - 10.0);
-    let label_h = if stacked { label_galley.size().y + 6.0 } else { (label_galley.size().y + 10.0).max(28.0) };
+    let label_font = FontId::proportional(text::BODY);
+    let line_h = ui.fonts_mut(|f| f.row_height(&label_font));
+    let label_galley = ui.painter().layout(label.to_owned(), label_font, c.fg, label_w - 10.0);
+    // The label's first line is centred on the first line of controls, which is one control tall.
+    let label_top = ((size::CONTROL - line_h) / 2.0).max(0.0);
+    let label_h = if stacked { label_galley.size().y + 6.0 } else { (label_galley.size().y + 2.0 * label_top).max(size::CONTROL) };
     if stacked {
         let (lr, _) = ui.allocate_exact_size(vec2(w, label_h), Sense::hover());
         ui.painter().galley(lr.left_top(), label_galley, c.fg);
@@ -853,15 +862,15 @@ fn row(ui: &mut Ui, label: &str, help: &str, warning: Option<&str>, error: Optio
             // the page (which would push every following row further right).
             ui.spacing_mut().item_spacing.x = 0.0;
             let (lr, _) = ui.allocate_exact_size(vec2(label_w, label_h), Sense::hover());
-            ui.painter().galley(pos2(lr.left(), lr.top() + 5.0), label_galley, c.fg);
-            ui.add_space(16.0);
+            ui.painter().galley(pos2(lr.left(), lr.top() + label_top), label_galley, c.fg);
+            ui.add_space(crate::app::theme::space::LG);
             controls(ui);
         });
     }
-    ui.add_space(8.0);
+    ui.add_space(crate::app::theme::space::SM);
     let (line, _) = ui.allocate_exact_size(vec2(w, 1.0), Sense::hover());
     ui.painter().rect_filled(line, CornerRadius::ZERO, c.white(0.04));
-    ui.add_space(8.0);
+    ui.add_space(crate::app::theme::space::SM);
 }
 
 // Reserve the actual translated button width. On narrow rows let the action
@@ -872,8 +881,14 @@ fn field_before_button(ui: &Ui, icon: Option<Icon>, text: &str) -> f32 {
     if remaining >= 140.0 { remaining } else { available }
 }
 
+/// One control line, `size::CONTROL` tall, with its contents centred on it: a checkbox in a stacked
+/// column stays level with the row's label instead of rising to the top of the line.
+fn control_line<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.allocate_ui_with_layout(vec2(size::CHECK, size::CONTROL), egui::Layout::left_to_right(egui::Align::Center), add).inner
+}
+
 fn pbutton(ui: &mut Ui, text: &str, kind: Kind, enabled: bool) -> bool {
-    widgets::button(ui, kind, None, text, 28.0, enabled).clicked()
+    widgets::button(ui, kind, None, text, crate::app::theme::size::CONTROL, enabled).clicked()
 }
 
 impl App {
@@ -883,7 +898,7 @@ impl App {
             Value::String(s) => matches!(s.to_lowercase().as_str(), "true" | "yes" | "on" | "1"),
             _ => false,
         };
-        let resp = ui.add_enabled_ui(enabled, |ui| widgets::checkbox(ui, &mut on, "", 13.0)).inner;
+        let resp = control_line(ui, |ui| ui.add_enabled_ui(enabled, |ui| widgets::checkbox(ui, &mut on, "", crate::app::theme::text::BODY)).inner);
         if resp.clicked() && enabled {
             let v = match &t {
                 Target::Config(..) => Value::String(if on { "true".into() } else { "false".into() }),
@@ -903,7 +918,7 @@ impl App {
         };
         let buf = pui.buffers.entry(id.clone()).or_insert_with(|| current.clone());
         let w = ui.available_width();
-        let font = if mono { FontId::monospace(12.5) } else { FontId::proportional(13.0) };
+        let font = if mono { FontId::monospace(text::CODE) } else { FontId::proportional(text::BODY) };
         let resp = field(ui, buf, placeholder, w, TextVisibility::Visible, font, &id);
         let commit = resp.lost_focus() || (resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
         if !resp.has_focus() && !commit && *buf != current {
@@ -931,18 +946,12 @@ impl App {
     }
 
     fn area(&mut self, ui: &mut Ui, pui: &mut PrefsUi, t: Target, placeholder: &str, rows: usize, mono: bool) {
-        let c = p();
         let id = format!("{t:?}");
         let current = self.pref(&t).as_str().unwrap_or("").to_owned();
         let buf = pui.buffers.entry(id.clone()).or_insert_with(|| current.clone());
-        let mut lost = false;
-        let mut focused = false;
-        egui::Frame::new().fill(c.field).stroke(Stroke::new(1.0, c.white(0.1))).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::symmetric(8, 6)).show(ui, |ui| {
-            let font = if mono { FontId::monospace(12.5) } else { FontId::proportional(13.0) };
-            let r = ui.add(egui::TextEdit::multiline(buf).id(egui::Id::NULL.with(("pref_area", &id))).frame(egui::Frame::NONE).font(font).hint_text(egui::RichText::new(placeholder).color(c.fg3)).desired_rows(rows).desired_width(f32::INFINITY));
-            lost = r.lost_focus();
-            focused = r.has_focus();
-        });
+        let width = ui.available_width();
+        let r = widgets::text_area_with_id(ui, egui::Id::NULL.with(("pref_area", &id)), buf, placeholder, width, rows, mono);
+        let (lost, focused) = (r.lost_focus(), r.has_focus());
         if !focused && !lost && *buf != current {
             *buf = current.clone();
         }
@@ -964,7 +973,7 @@ impl App {
         let current = self.pref(&t).as_f64().unwrap_or(0.0);
         let shown = if current.fract() == 0.0 { format!("{}", current as i64) } else { format!("{current}") };
         let buf = pui.buffers.entry(id.clone()).or_insert_with(|| shown.clone());
-        let resp = field(ui, buf, "", width, TextVisibility::Visible, FontId::proportional(13.0), &id);
+        let resp = field(ui, buf, "", width, TextVisibility::Visible, FontId::proportional(text::BODY), &id);
         let commit = resp.lost_focus() || (resp.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
         if !resp.has_focus() && !commit && *buf != shown {
             *buf = shown.clone();
@@ -992,7 +1001,7 @@ impl App {
         let shown = options.iter().find(|(v, _)| *v == current).map(|(_, l)| l.to_string()).unwrap_or_else(|| if current.is_empty() { options.first().map(|o| o.1.to_owned()).unwrap_or_default() } else { current.clone() });
         let mut chosen: Option<String> = None;
         let w = ui.available_width();
-        egui::ComboBox::from_id_salt(format!("{t:?}")).selected_text(shown).width(w - 8.0).show_ui(ui, |ui| {
+        crate::app::widgets::combo(format!("{t:?}")).selected_text(shown).width(w - 8.0).show_ui(ui, |ui| {
             for (v, l) in options {
                 if ui.selectable_label(*v == current, *l).clicked() {
                     chosen = Some(v.to_string());
@@ -1015,7 +1024,7 @@ impl App {
     fn path(&mut self, ui: &mut Ui, pui: &mut PrefsUi, t: Target, placeholder: &str, folder: bool, title: &str) {
         let w = field_before_button(ui, Some(Icon::FolderOpen), tr!("prefs-browse"));
         ui.allocate_ui(vec2(w, 28.0), |ui| self.text(ui, pui, t.clone(), placeholder, true));
-        if widgets::button(ui, Kind::Default, Some(Icon::FolderOpen), tr!("prefs-browse"), 28.0, true).clicked() {
+        if widgets::button(ui, Kind::Default, Some(Icon::FolderOpen), tr!("prefs-browse"), crate::app::theme::size::CONTROL, true).clicked() {
             let dialog = if folder { craft_dialogs::FileDialog::folder() } else { craft_dialogs::FileDialog::open() }.title(title);
             self.pickers.ask(dialog, super::dialogs::Pick::Pref(t));
         }
@@ -1043,7 +1052,7 @@ impl App {
             let target = Target::Setting("gitPath".into());
             let dropdown_w = (ui.available_width() - 100.0).max(60.0);
             ui.allocate_ui(vec2(dropdown_w, 28.0), |ui| self.select(ui, target.clone(), &options));
-            if widgets::button(ui, Kind::Default, Some(Icon::FolderOpen), tr!("prefs-browse"), 28.0, true).clicked() {
+            if widgets::button(ui, Kind::Default, Some(Icon::FolderOpen), tr!("prefs-browse"), crate::app::theme::size::CONTROL, true).clicked() {
                 let dialog = craft_dialogs::FileDialog::open().title(tr!("prefs-git-executable-2")).filter(tr!("prefs-executable"), &["exe"]);
                 self.pickers.ask(dialog, super::dialogs::Pick::Pref(target));
             }
@@ -1104,7 +1113,7 @@ impl App {
                 });
                 self.credential_cleanup(ui, pui);
                 row(ui, tr!("prefs-usage-data-and-bug-reports"), tr!("prefs-gitcraft-doesnt-send-usage-data-or"), None, None, false, |ui| {
-                    ui.label(egui::RichText::new(tr!("prefs-nothing-is-sent")).size(12.5).color(c.fg3));
+                    ui.label(egui::RichText::new(tr!("prefs-nothing-is-sent")).size(text::SMALL).color(c.fg3));
                 });
             }
             "profiles" => self.profiles_section(ui, pui),
@@ -1128,7 +1137,7 @@ impl App {
                 row(ui, tr!("prefs-use-default-git-credential-manager"), tr!("prefs-select-this-to-have-git-use"), None, None, false, |ui| {
                     let mut on = acc.as_ref().is_some_and(|a| a.2 == "manager");
                     let enabled = acc.as_ref().is_some_and(|a| a.1);
-                    if ui.add_enabled_ui(enabled, |ui| widgets::checkbox(ui, &mut on, "", 13.0)).inner.clicked() && enabled {
+                    if ui.add_enabled_ui(enabled, |ui| widgets::checkbox(ui, &mut on, "", crate::app::theme::text::BODY)).inner.clicked() && enabled {
                         self.set_pref(&Target::Config("global".into(), None, "credential.helper".into()), json!(if on { "manager" } else { "" }));
                     }
                 });
@@ -1137,8 +1146,8 @@ impl App {
                         ui.vertical(|ui| {
                             for (path, kind, public) in keys {
                                 ui.horizontal(|ui| {
-                                    ui.label(egui::RichText::new(&path).monospace().size(12.5).color(c.fg));
-                                    ui.label(egui::RichText::new(kind).size(12.5).color(c.fg3));
+                                    ui.label(egui::RichText::new(&path).monospace().size(text::CODE).color(c.fg));
+                                    ui.label(egui::RichText::new(kind).size(text::SMALL).color(c.fg3));
                                     if pbutton(ui, tr!("prefs-copy-public-key"), Kind::Default, true) {
                                         self.ctx.copy_text(public.clone());
                                         self.toast(true, tr!("prefs-public-key-copied"));
@@ -1163,6 +1172,28 @@ impl App {
                 let themes: Vec<(&str, &str)> = super::theme::Theme::ALL.iter().map(|t| (t.id(), t.label())).collect();
                 row(ui, tr!("prefs-theme"), "", None, None, false, |ui| self.select(ui, s("theme"), &themes));
                 theme_preview(ui, &mut pui.theme_preview);
+                // The same setting as View > Increase and Decrease Zoom and the zoom level in the status bar.
+                row(ui, tr!("prefs-ui-scale"), tr!("prefs-ui-scale-help"), None, None, false, |ui| {
+                    let now = self.settings.zoom();
+                    let steps = super::App::zoom_steps();
+                    let shown = if steps.iter().any(|z| super::App::is_zoom(now, *z)) {
+                        super::App::zoom_label(now)
+                    } else {
+                        tr!("prefs-ui-scale-custom", percent = (now * 100.0).round() as i64)
+                    };
+                    let mut pick = None;
+                    crate::app::widgets::combo("ui_scale").selected_text(shown).width(ui.available_width().min(220.0)).show_ui(ui, |ui| {
+                        for z in steps {
+                            if ui.selectable_label(super::App::is_zoom(now, z), super::App::zoom_label(z)).clicked() {
+                                pick = Some(z);
+                            }
+                        }
+                    });
+                    if let Some(z) = pick {
+                        let ctx = ui.ctx().clone();
+                        self.set_zoom(&ctx, z);
+                    }
+                });
                 if self.vs_themes.entries.is_none() {
                     self.scan_vs_themes();
                 }
@@ -1203,7 +1234,7 @@ impl App {
                     let smart = self.settings.flag("smartBranches", false);
                     let mut chosen = None;
                     let w = ui.available_width();
-                    egui::ComboBox::from_id_salt("smart").selected_text(if smart { tr!("prefs-smart-branch-visibility") } else { tr!("prefs-all") }).width(w - 8.0).show_ui(ui, |ui| {
+                    crate::app::widgets::combo("smart").selected_text(if smart { tr!("prefs-smart-branch-visibility") } else { tr!("prefs-all") }).width(w - 8.0).show_ui(ui, |ui| {
                         if ui.selectable_label(!smart, tr!("prefs-all")).clicked() {
                             chosen = Some(false);
                         }
@@ -1220,7 +1251,7 @@ impl App {
                     row(ui, label, "", None, None, false, |ui| {
                         let mut cols: Value = serde_json::to_value(self.settings.get::<super::graph::Columns>("columns").unwrap_or_default()).unwrap_or_default();
                         let mut on = cols[k].as_bool().unwrap_or(false);
-                        if widgets::checkbox(ui, &mut on, "", 13.0).clicked() {
+                        if widgets::checkbox(ui, &mut on, "", crate::app::theme::text::BODY).clicked() {
                             cols[k] = json!(on);
                             self.settings.set("columns", cols);
                         }
@@ -1269,7 +1300,7 @@ impl App {
                     if let Some(key) = category.preference() {
                         row(ui, label, help, None, None, false, |ui| {
                             let mut enabled = self.notice_enabled(category);
-                            if widgets::checkbox(ui, &mut enabled, "", 13.0).clicked() {
+                            if widgets::checkbox(ui, &mut enabled, "", crate::app::theme::text::BODY).clicked() {
                                 self.settings.set(key, enabled);
                             }
                         });
@@ -1483,21 +1514,21 @@ impl App {
         h(ui, tr!("prefs-profiles"));
         note(ui, tr!("prefs-profiles-store-preferences-and-git-author"));
         self.want_account();
-        egui::Frame::new().fill(c.white(0.04)).corner_radius(CornerRadius::same(4)).inner_margin(egui::Margin::symmetric(16, 12)).show(ui, |ui| {
+        egui::Frame::new().fill(c.white(0.04)).corner_radius(CornerRadius::same(crate::app::theme::radius::SM)).inner_margin(egui::Margin::symmetric(16, 12)).show(ui, |ui| {
             ui.set_width(750.0_f32.min(ui.available_width()));
-            ui.label(egui::RichText::new(tr!("prefs-my-profiles")).size(15.0).color(c.white(1.0)));
-            ui.add_space(4.0);
+            ui.label(egui::RichText::new(tr!("prefs-my-profiles")).font(crate::app::fonts::semibold(text::TITLE)).color(c.white(1.0)));
+            ui.add_space(crate::app::theme::space::XS);
             let mut keep = self.settings.flag("keepGitconfigUpdated", true);
-            if widgets::checkbox(ui, &mut keep, tr!("prefs-keep-my-gitconfig-updated-with-my"), 12.5).clicked() {
+            if widgets::checkbox(ui, &mut keep, tr!("prefs-keep-my-gitconfig-updated-with-my"), crate::app::theme::text::SMALL).clicked() {
                 self.settings.set("keepGitconfigUpdated", keep);
             }
-            ui.label(egui::RichText::new(tr!("prefs-when-enabled-switching-to-a-profile")).size(11.0).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("prefs-when-enabled-switching-to-a-profile")).size(text::CAPTION).color(c.fg3));
         });
-        ui.add_space(16.0);
+        ui.add_space(crate::app::theme::space::LG);
         if pbutton(ui, tr!("prefs-add-a-profile"), Kind::Default, true) {
             self.add_profile_dialog();
         }
-        ui.add_space(16.0);
+        ui.add_space(crate::app::theme::space::LG);
         let mut profiles: Vec<Value> = self.settings.get_root("profiles").unwrap_or_default();
         let active = self.settings.active_profile_index();
         if profiles.is_empty() {
@@ -1514,7 +1545,7 @@ impl App {
         let (head, _) = ui.allocate_exact_size(vec2(w, 26.0), Sense::hover());
         let mut x = head.left() + 12.0;
         for (i, t) in [tr!("prefs-profile-name"), tr!("prefs-author-name"), tr!("prefs-author-email")].iter().enumerate() {
-            ui.painter().text(pos2(x, head.center().y), Align2::LEFT_CENTER, *t, FontId::proportional(12.0), c.fg2);
+            ui.painter().text(pos2(x, head.center().y), Align2::LEFT_CENTER, *t, FontId::proportional(text::SMALL), c.fg2);
             x += cols[i];
         }
         ui.painter().line_segment([head.left_bottom(), head.right_bottom()], Stroke::new(1.0, c.white(0.1)));
@@ -1531,20 +1562,30 @@ impl App {
             let color = super::tabs::profile_color(prof["icon"].as_u64().unwrap_or(0) as usize);
             super::tabs::profile_mark(ui, Rect::from_min_size(pos2(x, r.center().y - 9.0), Vec2::splat(18.0)), color);
             let name = prof["name"].as_str().unwrap_or(tr!("prefs-profile")).to_owned();
-            let ng = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.0), c.fg);
+            // Each cell ends with an ellipsis inside its column, so long names and emails never run into
+            // the next column or the options button.
+            let gap = crate::app::theme::space::MD;
+            let badge = is_active.then(|| crate::app::widgets::badge_galley(ui, tr!("app-profile-in-use-badge"), crate::app::widgets::Tone::Accent));
+            let badge_w = badge.as_ref().map_or(0.0, |b| crate::app::widgets::badge_width(b) + crate::app::theme::space::SM);
+            let name_x = x + 24.0;
+            let ng = crate::app::widgets::fit(ui, &name, FontId::proportional(text::BODY), c.fg, (x + cols[0] - gap - badge_w - name_x).max(0.0));
             let nw = ng.size().x;
-            ui.painter().galley(pos2(x + 24.0, r.center().y - ng.size().y / 2.0), ng, c.fg);
-            if is_active {
-                ui.painter().text(pos2(x + 30.0 + nw, r.center().y), Align2::LEFT_CENTER, tr!("prefs-current-profile-marker"), FontId::proportional(11.0), p().good_text());
+            ui.painter().galley(pos2(name_x, r.center().y - ng.size().y / 2.0), ng, c.fg);
+            if let Some(badge) = badge {
+                crate::app::widgets::paint_badge(ui.painter(), pos2(name_x + nw + crate::app::theme::space::SM, r.center().y), badge, crate::app::widgets::Tone::Accent);
             }
             x += cols[0];
             let (gn, ge) = if is_active && account.is_some() { account.clone().unwrap_or_default() } else { (prof["gitName"].as_str().unwrap_or("").to_owned(), prof["gitEmail"].as_str().unwrap_or("").to_owned()) };
-            ui.painter().text(pos2(x, r.center().y), Align2::LEFT_CENTER, gn, FontId::proportional(13.0), c.fg2);
+            let g = crate::app::widgets::fit(ui, &gn, FontId::proportional(text::BODY), c.fg2, (cols[1] - gap).max(0.0));
+            ui.painter().galley(pos2(x, r.center().y - g.size().y / 2.0), g, c.fg2);
             x += cols[1];
-            ui.painter().text(pos2(x, r.center().y), Align2::LEFT_CENTER, ge, FontId::proportional(13.0), c.fg2);
+            let email_right = r.right() - 32.0 - crate::app::theme::space::SM;
+            let g = crate::app::widgets::fit(ui, &ge, FontId::proportional(text::BODY), c.fg2, (email_right - x).max(0.0));
+            ui.painter().galley(pos2(x, r.center().y - g.size().y / 2.0), g, c.fg2);
             let mr = Rect::from_min_size(pos2(r.right() - 32.0, r.center().y - 12.0), Vec2::splat(24.0));
-            let m = ui.interact(mr, ui.scope_id().with(("profile_menu", index)), Sense::click());
-            icons::paint(ui, mr, Icon::EllipsisVertical, 15.0, if m.hovered() { c.white(1.0) } else { c.fg2 });
+            // A detached child, so the button doesn't move the table's cursor and the next row starts below this one.
+            let mut menu_ui = ui.new_child(egui::UiBuilder::new().max_rect(mr).id_salt(("profile_menu", index)));
+            let m = crate::app::widgets::icon_button(&mut menu_ui, Icon::EllipsisVertical, crate::app::theme::size::ICON, tr!("prefs-profile-options"));
             egui::Popup::menu(&m).show(|ui| {
                 if ui.button(tr!("prefs-edit-profile")).clicked() {
                     self.edit_profile_dialog(index);
@@ -1557,9 +1598,9 @@ impl App {
                 }
             });
         }
-        ui.add_space(24.0);
-        ui.label(egui::RichText::new(tr!("prefs-current-profile-identity-global-git-config")).size(12.0).color(c.fg2));
-        ui.add_space(8.0);
+        ui.add_space(crate::app::theme::space::XL);
+        ui.label(egui::RichText::new(tr!("prefs-current-profile-identity-global-git-config")).size(text::SMALL).color(c.fg2));
+        ui.add_space(crate::app::theme::space::SM);
         self.want_config("global", None, &["user.name", "user.email"]);
         row(ui, tr!("prefs-author-name"), "", None, None, false, |ui| self.text(ui, pui, Target::Config("global".into(), None, "user.name".into()), "", false));
         row(ui, tr!("prefs-author-email"), "", None, None, false, |ui| self.text(ui, pui, Target::Config("global".into(), None, "user.email".into()), "", false));
@@ -1578,19 +1619,21 @@ impl App {
         let loading = matches!(self.prefs_data.statuses, Some(Loaded::Loading));
         ui.horizontal_top(|ui| {
             let (list, _) = ui.allocate_exact_size(vec2(230.0, 520.0), Sense::hover());
-            ui.painter().rect(list, CornerRadius::same(4), c.white(0.02), Stroke::new(1.0, c.white(0.08)), StrokeKind::Inside);
+            ui.painter().rect(list, CornerRadius::same(crate::app::theme::radius::MD), c.white(0.02), Stroke::new(1.0, c.white(0.08)), StrokeKind::Inside);
             let mut y = list.top() + 4.0;
             for kind in [true, false] {
-                ui.painter().text(pos2(list.left() + 12.0, y + 12.0), Align2::LEFT_CENTER, if kind { tr!("prefs-hosting-services-heading") } else { tr!("prefs-issue-trackers-heading") }, super::fonts::semibold(11.0), c.fg3);
+                ui.painter().text(pos2(list.left() + 12.0, y + 12.0), Align2::LEFT_CENTER, if kind { tr!("prefs-hosting-services-heading") } else { tr!("prefs-issue-trackers-heading") }, super::fonts::semibold(text::CAPTION), c.fg3);
                 y += 24.0;
                 for s in SERVICES.iter().filter(|s| s.hosting == kind) {
                     let r = Rect::from_min_size(pos2(list.left() + 1.0, y), vec2(228.0, 30.0));
                     let resp = ui.interact(r, ui.scope_id().with(("svc", s.id)), Sense::click());
+                    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, pui.service == s.id, s.label));
                     if pui.service == s.id {
                         ui.painter().rect_filled(r, CornerRadius::ZERO, c.selrow);
                     } else if resp.hovered() {
                         ui.painter().rect_filled(r, CornerRadius::ZERO, c.hoverrow);
                     }
+                    widgets::focus_ring(ui, &resp, r.shrink(2.0), CornerRadius::same(radius::SM));
                     let st = statuses.iter().find(|x| x.id == s.id);
                     let (icon, color) = match st {
                         Some(x) if x.connected && x.error.is_some() => (Icon::TriangleAlert, WARN),
@@ -1598,14 +1641,14 @@ impl App {
                         _ => (Icon::CircleDashed, c.fg3),
                     };
                     icons::paint(ui, Rect::from_min_size(pos2(r.left() + 12.0, r.center().y - 6.5), Vec2::splat(13.0)), icon, 13.0, color);
-                    ui.painter().text(pos2(r.left() + 32.0, r.center().y), Align2::LEFT_CENTER, s.label, FontId::proportional(13.0), if pui.service == s.id { c.white(1.0) } else { c.fg });
+                    ui.painter().text(pos2(r.left() + 32.0, r.center().y), Align2::LEFT_CENTER, s.label, FontId::proportional(text::BODY), if pui.service == s.id { c.white(1.0) } else { c.fg });
                     if resp.clicked() {
                         pui.service = s.id.into();
                     }
                     y += 30.0;
                 }
             }
-            ui.add_space(16.0);
+            ui.add_space(crate::app::theme::space::LG);
             let detail_w = ui.available_width();
             ui.vertical(|ui| {
                 ui.set_width(detail_w);
@@ -1619,7 +1662,7 @@ impl App {
                     && svc.needs.iter().all(|k| !integrations.get(*k).and_then(Value::as_str).unwrap_or("").trim().is_empty());
                 let connection_error = st.as_ref().and_then(|status| status.error.as_deref());
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(egui::RichText::new(svc.label).font(super::fonts::semibold(16.0)).color(c.white(1.0)));
+                    ui.label(egui::RichText::new(svc.label).font(super::fonts::semibold(text::PAGE)).color(c.white(1.0)));
                     if connection_error.is_some() { return; }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let (t, color) = if loading {
@@ -1630,13 +1673,13 @@ impl App {
                                 _ => (tr!("prefs-is-not-connected", service = svc.label), c.fg3),
                             }
                         };
-                        ui.label(egui::RichText::new(t).size(12.0).color(color));
+                        ui.label(egui::RichText::new(t).size(text::SMALL).color(color));
                     });
                 });
                 if let Some(error) = connection_error {
-                    ui.label(egui::RichText::new(error).size(12.0).color(WARN));
+                    ui.label(egui::RichText::new(error).size(text::SMALL).color(WARN));
                 }
-                ui.add_space(12.0);
+                ui.add_space(crate::app::theme::space::MD);
                 for (k, label, placeholder, help) in svc.fields {
                     let error = (*k == "forgejoHost" && invalid_forgejo_address).then_some(tr!("prefs-enter-an-https-url-without-credentials"));
                     let (label, placeholder, help) = (gitcraft_l10n::text(label), gitcraft_l10n::text(placeholder), gitcraft_l10n::text(help));
@@ -1661,7 +1704,7 @@ impl App {
                 row(ui, if connected { tr!("prefs-replace-token") } else { tr!("prefs-personal-access-token") }, gitcraft_l10n::text(svc.token_help), None, None, false, |ui| {
                     let buf = pui.buffers.entry(token_id.clone()).or_default();
                     let w = ui.available_width() - 110.0;
-                    field(ui, buf, tr!("prefs-paste-token"), w, TextVisibility::Masked, FontId::proportional(13.0), &token_id);
+                    field(ui, buf, tr!("prefs-paste-token"), w, TextVisibility::Masked, FontId::proportional(text::BODY), &token_id);
                     let token = buf.trim().to_owned();
                     if pbutton(ui, tr!("prefs-save-token"), Kind::Default, !token.is_empty() && ready && !busy) {
                         pui.buffers.remove(&token_id);
@@ -1671,11 +1714,11 @@ impl App {
                 });
                 ui.horizontal(|ui| {
                     ui.add_space(controls_indent(ui.available_width()));
-                    if ui.add_enabled(ready, egui::Label::new(egui::RichText::new(tr!("prefs-generate-a-token-here")).size(12.0).color(c.link)).sense(Sense::click())).clicked() {
+                    if ui.add_enabled_ui(ready, |ui| widgets::link(ui, tr!("prefs-generate-a-token-here"), text::SMALL)).inner.clicked() {
                         self.open_url(&url);
                     }
                 });
-                ui.add_space(12.0);
+                ui.add_space(crate::app::theme::space::MD);
                 if connected {
                     row(ui, tr!("prefs-connection"), "", None, None, false, |ui| {
                         if pbutton(ui, tr!("prefs-disconnect"), Kind::Danger, !busy) {
@@ -1779,7 +1822,7 @@ impl App {
         row(ui, tr!("prefs-gpg-format"), "", None, None, false, |ui| {
             let mut chosen = None;
             let w = ui.available_width();
-            egui::ComboBox::from_id_salt("gpg_format").selected_text(if ssh { "SSH" } else { "OPENPGP" }).width(w - 8.0).show_ui(ui, |ui| {
+            crate::app::widgets::combo("gpg_format").selected_text(if ssh { "SSH" } else { "OPENPGP" }).width(w - 8.0).show_ui(ui, |ui| {
                 if ui.selectable_label(!ssh, "OPENPGP").clicked() {
                     chosen = Some("");
                 }
@@ -1806,7 +1849,7 @@ impl App {
                 let shown = options.iter().find(|(v, _)| *v == signing).map(|(_, l)| l.clone()).unwrap_or_default();
                 let mut chosen = None;
                 let w = ui.available_width() - 130.0;
-                egui::ComboBox::from_id_salt("signing_key").selected_text(shown).width(w).show_ui(ui, |ui| {
+                crate::app::widgets::combo("signing_key").selected_text(shown).width(w).show_ui(ui, |ui| {
                     for (v, l) in &options {
                         if ui.selectable_label(*v == signing, l).clicked() {
                             chosen = Some(v.clone());
@@ -1831,7 +1874,7 @@ impl App {
             });
             row(ui, tr!("prefs-generate-new-gpg-key"), tr!("prefs-this-will-create-a-4096-bit"), None, None, false, |ui| {
                 let buf = pui.buffers.entry("gpg_pass".into()).or_default();
-                field(ui, buf, tr!("prefs-passphrase-optional"), 200.0, TextVisibility::Masked, FontId::proportional(13.0), "gpg_pass");
+                field(ui, buf, tr!("prefs-passphrase-optional"), 200.0, TextVisibility::Masked, FontId::proportional(text::BODY), "gpg_pass");
                 let busy = self.prefs_data.busy.iter().any(|b| b == "gpg");
                 if pbutton(ui, if busy { tr!("prefs-generating") } else { tr!("prefs-generate") }, Kind::Default, !busy && acc.as_ref().is_some_and(|a| a.0)) {
                     let pass = pui.buffers.remove("gpg_pass").unwrap_or_default();
@@ -1893,7 +1936,7 @@ impl App {
             ];
             let shown = options.iter().find(|(v, _)| *v == selected).map(|(_, l)| *l).unwrap_or("");
             let w = ui.available_width();
-            egui::ComboBox::from_id_salt("ai_provider").selected_text(shown).width(w.min(460.0) - 8.0).show_ui(ui, |ui| {
+            crate::app::widgets::combo("ai_provider").selected_text(shown).width(w.min(460.0) - 8.0).show_ui(ui, |ui| {
                 for (v, l) in options {
                     if ui.selectable_label(v == selected, l).clicked() && v != selected {
                         chosen = Some(if v == "custom" { self.last_endpoint() } else { v });
@@ -1904,12 +1947,12 @@ impl App {
         if let Some(current) = preset {
             sub(ui, tr!("prefs-ai-endpoint-setup"));
             row(ui, tr!("prefs-ai-server"), tr!("prefs-ai-server-help"), None, None, true, |ui| {
-                for server in ENDPOINT_PRESETS {
-                    let name = server.product.unwrap_or_else(|| tr!("prefs-ai-custom-url"));
-                    let active = current.id == server.id;
-                    if ui.selectable_label(active, name).clicked() && !active {
-                        chosen = Some(server.id);
-                    }
+                let names: Vec<(Option<crate::app::icons::Icon>, &str)> = ENDPOINT_PRESETS.iter().map(|server| (None, server.product.unwrap_or_else(|| tr!("prefs-ai-custom-url")))).collect();
+                let selected = ENDPOINT_PRESETS.iter().position(|server| server.id == current.id).unwrap_or(0);
+                if let Some(i) = crate::app::widgets::segmented(ui, ui.scope_id().with("ai_server"), None, crate::app::theme::size::CONTROL, &names, selected)
+                    && i != selected
+                {
+                    chosen = Some(ENDPOINT_PRESETS[i].id);
                 }
             });
         } else {
@@ -2022,7 +2065,7 @@ impl App {
                 };
                 let buf = pui.buffers.entry("ai_key".into()).or_default();
                 let saving = self.prefs_data.busy.iter().any(|b| b == "key");
-                field(ui, buf, placeholder, w, TextVisibility::Masked, FontId::proportional(13.0), "ai_key");
+                field(ui, buf, placeholder, w, TextVisibility::Masked, FontId::proportional(text::BODY), "ai_key");
                 let ready = provider != "custom" || !self.ai_config().endpoint.trim().is_empty();
                 if pbutton(ui, save_label, Kind::Default, ready && !buf.trim().is_empty() && !saving) {
                     key_edit = Some(buf.trim().to_owned());
@@ -2047,11 +2090,11 @@ impl App {
             if let Some(page) = key_page {
                 ui.horizontal(|ui| {
                     ui.add_space(controls_indent(ui.available_width()));
-                    if widgets::link(ui, &tr!("prefs-get-an-api-key-for", service = label), 12.0).clicked() {
+                    if widgets::link(ui, &tr!("prefs-get-an-api-key-for", service = label), crate::app::theme::text::SMALL).clicked() {
                         self.open_url(page);
                     }
                 });
-                ui.add_space(8.0);
+                ui.add_space(crate::app::theme::space::SM);
             }
         }
         // Models.
@@ -2099,7 +2142,7 @@ impl App {
         };
         row(ui, tr!("prefs-connection"), &help, None, err, true, |ui| {
             let testing = self.prefs_data.busy.iter().any(|b| b == "test");
-            if pbutton(ui, if testing { tr!("prefs-testing") } else { tr!("prefs-test-connection") }, Kind::Primary, !testing && ai.enabled) {
+            if pbutton(ui, if testing { tr!("prefs-testing") } else { tr!("prefs-test-connection") }, Kind::Default, !testing && ai.enabled) {
                 let config = self.ai_config();
                 let sig = signature.clone();
                 self.prefs_task("test", move || Ok(gitcraft_core::ai::with_config(config, gitcraft_core::ai::test_connection)), move |app, r: Result<String, String>| {
@@ -2169,7 +2212,7 @@ impl App {
             let shown = options.iter().find(|(v, _)| *v == current).map(|(_, l)| l.clone()).unwrap_or_default();
             let mut chosen = None;
             let w = ui.available_width() - 90.0;
-            egui::ComboBox::from_id_salt(format!("{t:?}")).selected_text(shown).width(w).show_ui(ui, |ui| {
+            crate::app::widgets::combo(format!("{t:?}")).selected_text(shown).width(w).show_ui(ui, |ui| {
                 for (v, l) in &options {
                     if ui.selectable_label(*v == current, l).clicked() {
                         chosen = Some(v.clone());
@@ -2327,7 +2370,7 @@ impl App {
                 tr!("prefs-makes-gitcraft-codexs-notify-program-so")
             };
             row(ui, &tr!("prefs-agent-status", agent = label), help, None, None, false, |ui| {
-                ui.label(egui::RichText::new(if installed { tr!("prefs-reporting-to-gitcraft") } else { tr!("prefs-not-set-up") }).size(12.5).color(if installed { GOOD } else { c.fg3 }));
+                ui.label(egui::RichText::new(if installed { tr!("prefs-reporting-to-gitcraft") } else { tr!("prefs-not-set-up") }).size(text::SMALL).color(if installed { GOOD } else { c.fg3 }));
                 if pbutton(ui, if installed { tr!("prefs-remove") } else { tr!("prefs-set-up") }, Kind::Default, true) {
                     let result = match (agent, installed) {
                         ("claude", false) => gitcraft_core::agent_status::install_claude(None),
@@ -2355,12 +2398,12 @@ impl App {
                 note(ui, tr!("prefs-gitflow-keeps-feature-release-and-hotfix"));
                 let cfg = pui.gitflow.get_or_insert_with(|| gitcraft_core::manage::gitflow_config(Path::new(&dir))).clone();
                 row(ui, tr!("prefs-status"), "", None, None, false, |ui| {
-                    ui.label(egui::RichText::new(if cfg.initialized { tr!("prefs-initialized") } else { tr!("prefs-not-initialized") }).size(13.0).color(if cfg.initialized { GOOD } else { c.fg3 }));
+                    ui.label(egui::RichText::new(if cfg.initialized { tr!("prefs-initialized") } else { tr!("prefs-not-initialized") }).size(text::BODY).color(if cfg.initialized { GOOD } else { c.fg3 }));
                 });
                 if cfg.initialized {
                     for (l, v) in [(tr!("prefs-production-branch"), &cfg.master), (tr!("prefs-development-branch"), &cfg.develop), (tr!("prefs-feature-prefix"), &cfg.feature), (tr!("prefs-release-prefix"), &cfg.release), (tr!("prefs-hotfix-prefix"), &cfg.hotfix), (tr!("prefs-version-tag-prefix"), &cfg.versiontag)] {
                         row(ui, l, "", None, None, false, |ui| {
-                            ui.label(egui::RichText::new(if v.is_empty() { tr!("prefs-none-set") } else { v }).monospace().size(13.0).color(c.fg));
+                            ui.label(egui::RichText::new(if v.is_empty() { tr!("prefs-none-set") } else { v }).monospace().size(text::CODE).color(c.fg));
                         });
                     }
                 }
@@ -2386,7 +2429,7 @@ impl App {
                 }
                 row(ui, tr!("prefs-git-lfs"), &info.version, None, None, false, |ui| {
                     if info.enabled {
-                        ui.label(egui::RichText::new(tr!("prefs-initialized-for-this-repository")).size(13.0).color(GOOD));
+                        ui.label(egui::RichText::new(tr!("prefs-initialized-for-this-repository")).size(text::BODY).color(GOOD));
                     } else if pbutton(ui, tr!("prefs-initialize-lfs"), Kind::Primary, true) {
                         self.act(tab, Action::LfsInstall);
                     }
@@ -2394,11 +2437,11 @@ impl App {
                 row(ui, tr!("prefs-tracked-patterns"), "", None, None, true, |ui| {
                     ui.vertical(|ui| {
                         if info.patterns.is_empty() {
-                            ui.label(egui::RichText::new(tr!("prefs-none")).size(12.5).color(c.fg3));
+                            ui.label(egui::RichText::new(tr!("prefs-none")).size(text::SMALL).color(c.fg3));
                         }
                         for pat in &info.patterns {
                             ui.horizontal(|ui| {
-                                ui.label(egui::RichText::new(pat).monospace().size(12.5).color(c.fg));
+                                ui.label(egui::RichText::new(pat).monospace().size(text::CODE).color(c.fg));
                                 if pbutton(ui, tr!("prefs-untrack"), Kind::Default, true) {
                                     self.act(tab, Action::LfsUntrack { pattern: pat.clone() });
                                 }
@@ -2409,7 +2452,7 @@ impl App {
                 row(ui, tr!("prefs-track-a-pattern"), "", None, None, false, |ui| {
                     let buf = pui.buffers.entry("lfs_track".into()).or_default();
                     let w = ui.available_width();
-                    let r = field(ui, buf, "*.psd", w, TextVisibility::Visible, FontId::monospace(12.5), "lfs_track");
+                    let r = field(ui, buf, "*.psd", w, TextVisibility::Visible, FontId::monospace(text::CODE), "lfs_track");
                     if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !buf.trim().is_empty() {
                         let pattern = buf.trim().to_owned();
                         pui.buffers.remove("lfs_track");
@@ -2436,7 +2479,7 @@ impl App {
                     let global = self.pref(&Target::Config("global".into(), None, "rerere.enabled".into()));
                     let v = local.as_str().filter(|s| !s.is_empty()).or(global.as_str()).unwrap_or("").to_lowercase();
                     let mut on = matches!(v.as_str(), "true" | "yes" | "on" | "1");
-                    if widgets::checkbox(ui, &mut on, "", 13.0).clicked() {
+                    if widgets::checkbox(ui, &mut on, "", crate::app::theme::text::BODY).clicked() {
                         self.set_pref(&Target::Config("local".into(), Some(dir.clone()), "rerere.enabled".into()), json!(on.to_string()));
                     }
                 });
@@ -2445,14 +2488,14 @@ impl App {
                     ui.vertical(|ui| {
                         let mut override_value = self.repo_pref(&dir, "conflictDetection").and_then(|v| v.as_bool());
                         let mut on = override_value.unwrap_or(true);
-                        if ui.add_enabled_ui(global, |ui| widgets::checkbox(ui, &mut on, "", 13.0)).inner.clicked() && global {
+                        if control_line(ui, |ui| ui.add_enabled_ui(global, |ui| widgets::checkbox(ui, &mut on, "", crate::app::theme::text::BODY)).inner).clicked() && global {
                             self.set_pref(&rp("conflictDetection"), json!(on));
                             override_value = Some(on);
                         }
                         let source = if global && override_value.is_some() { tr!("prefs-repository-override") }
                             else { self.profile_preference_source("conflictDetection") };
                         effective_preference(ui, enabled_label(global && on), source);
-                        if override_value.is_some() && widgets::link(ui, tr!("prefs-use-profile-default"), 11.5).clicked() {
+                        if override_value.is_some() && widgets::button(ui, widgets::Kind::Default, None, tr!("prefs-use-profile-default"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                             self.set_pref(&rp("conflictDetection"), Value::Null);
                         }
                     });
@@ -2471,7 +2514,7 @@ impl App {
                     let shown = kinds.iter().find(|(v, _)| *v == kind).map(|(_, l)| *l).unwrap_or("");
                     let mut chosen = None;
                     let w = ui.available_width();
-                    egui::ComboBox::from_id_salt("tracker").selected_text(shown).width(w - 8.0).show_ui(ui, |ui| {
+                    crate::app::widgets::combo("tracker").selected_text(shown).width(w - 8.0).show_ui(ui, |ui| {
                         for (v, l) in kinds {
                             if ui.selectable_label(v == kind, l).clicked() {
                                 chosen = Some(v);
@@ -2493,7 +2536,7 @@ impl App {
                         let id = format!("tracker_project:{dir}");
                         let buf = pui.buffers.entry(id.clone()).or_insert_with(|| project.clone());
                         let w = ui.available_width();
-                        let r = field(ui, buf, placeholder, w, TextVisibility::Visible, FontId::proportional(13.0), &id);
+                        let r = field(ui, buf, placeholder, w, TextVisibility::Visible, FontId::proportional(text::BODY), &id);
                         if r.lost_focus() {
                             let v = buf.trim().to_owned();
                             pui.buffers.remove(&id);
@@ -2508,9 +2551,9 @@ impl App {
                 let info = pui.sparse.get_or_insert_with(|| gitcraft_core::manage::sparse_info(Path::new(&dir))).clone();
                 row(ui, tr!("prefs-status"), "", None, None, false, |ui| {
                     if info.enabled {
-                        ui.label(egui::RichText::new(tr!("prefs-on", patterns = info.patterns.join(", "))).size(13.0).color(GOOD));
+                        ui.label(egui::RichText::new(tr!("prefs-on", patterns = info.patterns.join(", "))).size(text::BODY).color(GOOD));
                     } else {
-                        ui.label(egui::RichText::new(tr!("prefs-off")).size(13.0).color(c.fg3));
+                        ui.label(egui::RichText::new(tr!("prefs-off")).size(text::BODY).color(c.fg3));
                     }
                 });
                 row(ui, tr!("prefs-folders"), "", None, None, false, |ui| {
@@ -2577,7 +2620,7 @@ impl App {
                         _ => "conflict",
                     };
                     row(ui, &m.path, &m.url, None, None, false, |ui| {
-                        ui.label(egui::RichText::new(state).size(12.5).color(c.fg2));
+                        ui.label(egui::RichText::new(state).size(text::SMALL).color(c.fg2));
                         if pbutton(ui, tr!("prefs-details"), Kind::Default, true) {
                             self.inspect_submodule(tab, &m.path);
                         }
@@ -2612,10 +2655,10 @@ impl App {
 
 fn theme_preview(ui: &mut Ui, preview: &mut Option<super::theme::Theme>) {
     use super::theme::{Palette, Theme};
-    ui.add_space(6.0);
+    ui.add_space(crate::app::theme::space::SM);
     ui.horizontal_wrapped(|ui| {
-        ui.label(egui::RichText::new(tr!("prefs-theme-preview")).strong());
-        egui::ComboBox::from_id_salt("theme-preview").selected_text(preview.map_or(tr!("prefs-current-theme"), Theme::label))
+        ui.label(egui::RichText::new(tr!("prefs-theme-preview")).font(crate::app::fonts::semibold(text::BODY)));
+        crate::app::widgets::combo("theme-preview").selected_text(preview.map_or(tr!("prefs-current-theme"), Theme::label))
             .show_ui(ui, |ui| {
                 ui.selectable_value(preview, None, tr!("prefs-current-theme"));
                 for theme in [Theme::Dark, Theme::Light, Theme::DarkHc, Theme::LightHc] {
@@ -2625,29 +2668,29 @@ fn theme_preview(ui: &mut Ui, preview: &mut Option<super::theme::Theme>) {
     });
     let c = preview.map_or_else(p, Palette::of);
     egui::Frame::new().fill(c.panel).stroke(Stroke::new(1.0, c.line2))
-        .corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::same(8))
+        .corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(egui::Margin::same(crate::app::theme::space::SM as i8))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            egui::Frame::new().fill(c.selrow).corner_radius(CornerRadius::same(4))
-                .inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
+            egui::Frame::new().fill(c.selrow).corner_radius(CornerRadius::same(crate::app::theme::radius::SM))
+                .inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(egui::RichText::new(tr!("prefs-selected-commit")).color(c.link).size(11.5).strong());
-                        ui.label(egui::RichText::new(tr!("prefs-fix-keyboard-navigation")).color(c.white(0.95)).size(13.0));
+                        ui.label(egui::RichText::new(tr!("prefs-selected-commit")).color(c.link).font(crate::app::fonts::semibold(text::CAPTION)));
+                        ui.label(egui::RichText::new(tr!("prefs-fix-keyboard-navigation")).color(c.white(0.95)).size(text::BODY));
                     });
                 });
-            ui.add_space(5.0);
+            ui.add_space(crate::app::theme::space::XS);
             ui.horizontal_wrapped(|ui| {
                 let (warning, _) = ui.allocate_exact_size(Vec2::splat(15.0), Sense::hover());
                 icons::paint(ui, warning, Icon::AlertTriangle, 15.0, WARN);
-                ui.label(egui::RichText::new(tr!("prefs-conflicts-need-attention")).color(c.fg).size(12.0));
-                egui::Frame::new().stroke(Stroke::new(1.0, REMOVED)).corner_radius(CornerRadius::same(4))
+                ui.label(egui::RichText::new(tr!("prefs-conflicts-need-attention")).color(c.fg).size(text::SMALL));
+                egui::Frame::new().stroke(Stroke::new(1.0, REMOVED)).corner_radius(CornerRadius::same(crate::app::theme::radius::SM))
                     .inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
-                        ui.label(egui::RichText::new(tr!("prefs-discard-changes")).color(c.fg).size(12.0));
+                        ui.label(egui::RichText::new(tr!("prefs-discard-changes")).color(c.fg).size(text::SMALL));
                     });
             });
         });
-    ui.add_space(8.0);
+    ui.add_space(crate::app::theme::space::SM);
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -2658,13 +2701,7 @@ enum TextVisibility {
 
 /// A one-line field in the preferences' look.
 fn field(ui: &mut Ui, text: &mut String, hint: &str, width: f32, visibility: TextVisibility, font: FontId, id: &str) -> egui::Response {
-    let c = p();
-    let (rect, _) = ui.allocate_exact_size(vec2(width.max(40.0), 28.0), Sense::hover());
-    let eid = egui::Id::NULL.with(("pref_field", id));
-    let focused = ui.memory(|m| m.has_focus(eid));
-    ui.painter().rect(rect, CornerRadius::same(3), c.field, Stroke::new(1.0, if focused { ACCENT } else { c.white(0.1) }), StrokeKind::Inside);
-    let edit = egui::TextEdit::singleline(text).id(eid).password(visibility == TextVisibility::Masked).frame(egui::Frame::NONE).font(font).hint_text(egui::RichText::new(hint).color(c.fg3)).align(Align2::LEFT_CENTER).desired_width(rect.width() - 16.0);
-    ui.put(rect.shrink2(vec2(8.0, 0.0)), edit)
+    widgets::field_with_font(ui, egui::Id::NULL.with(("pref_field", id)), text, hint, width.max(40.0), size::CONTROL, font, visibility == TextVisibility::Masked)
 }
 
 use chrono::TimeZone;
@@ -2974,7 +3011,7 @@ mod tests {
         let mut ordinary = String::from("ordinary value");
         let mut credential = String::from("fixture value");
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
-            let font = FontId::proportional(13.0);
+            let font = FontId::proportional(text::BODY);
             field(ui, &mut ordinary, "", 220.0, TextVisibility::Visible, font.clone(), "ordinary");
             field(ui, &mut credential, "", 220.0, TextVisibility::Masked, font, "masked");
         });

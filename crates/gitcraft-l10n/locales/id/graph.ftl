@@ -38,7 +38,6 @@ graph-reset-column-widths = Atur ulang lebar kolom
 graph-reset-columns-to-default-layout = Reset kolom ke tata letak default
 graph-reset-columns-to-compact-layout = Reset kolom ke tata letak kompak
 graph-customize-this-repository = Sesuaikan repositori ini
-graph-smart-branch-visibility = ✓ Visibilitas Cabang Cerdas
 graph-smart-branch-visibility-2 = Ketersediaan Cabang Cerdas
 graph-save-current-layout = Simpan tata letak saat ini…
 graph-use-profile-defaults = Gunakan profil default

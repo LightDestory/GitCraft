@@ -1075,6 +1075,23 @@ impl App {
         }
     }
 
+    /// The zoom steps, smallest first, for the lists that offer them.
+    pub(crate) fn zoom_steps() -> Vec<f32> {
+        let mut steps = ZOOM_FACTORS.to_vec();
+        steps.sort_by(f32::total_cmp);
+        steps
+    }
+
+    /// Whether `zoom` is the step `step`, allowing for the rounding of a saved value.
+    pub(crate) fn is_zoom(zoom: f32, step: f32) -> bool {
+        (zoom - step).abs() < 0.001
+    }
+
+    /// A zoom factor as a percentage: "125%".
+    pub(crate) fn zoom_label(zoom: f32) -> String {
+        tr!("app-zoom-percent", percent = (zoom * 100.0).round() as i64)
+    }
+
     pub(crate) fn set_zoom(&mut self, ctx: &egui::Context, zoom: f32) {
         ctx.set_zoom_factor(zoom);
         self.settings.set("zoom", zoom);
@@ -1622,6 +1639,25 @@ mod tests {
         assert_eq!(folder_name(r"/home/a\b"), r"a\b");
         assert!(same_folder("/a/b/", "/a/b"));
         assert!(!same_folder("/a/b", "/a/c"));
+    }
+
+    #[test]
+    fn ui_scale_steps_are_the_common_sizes_and_an_old_size_steps_onto_them() {
+        let percents: Vec<i64> = App::zoom_steps().iter().map(|z| (z * 100.0).round() as i64).collect();
+        assert_eq!(percents, [75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300]);
+        assert_eq!(App::zoom_label(1.25), "125%");
+        let cc = eframe::CreationContext::_new_kittest(egui::Context::default());
+        let mut app = App::new(&cc, StartOptions::default(), crate::settings::Store::in_memory());
+        // 120% was a zoom step before; it still works, and the keys move to the nearest common sizes.
+        app.set_zoom(&cc.egui_ctx, 1.2);
+        app.step_zoom(&cc.egui_ctx, true);
+        assert!(App::is_zoom(app.settings.zoom(), 1.25), "{}", app.settings.zoom());
+        app.set_zoom(&cc.egui_ctx, 1.2);
+        app.step_zoom(&cc.egui_ctx, false);
+        assert!(App::is_zoom(app.settings.zoom(), 1.1), "{}", app.settings.zoom());
+        app.set_zoom(&cc.egui_ctx, 3.0);
+        app.step_zoom(&cc.egui_ctx, true);
+        assert!(App::is_zoom(app.settings.zoom(), 3.0), "the largest size stays put");
     }
 
     #[test]

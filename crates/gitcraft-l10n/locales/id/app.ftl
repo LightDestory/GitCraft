@@ -159,7 +159,6 @@ app-edit = Edit
 app-view = Tampilan
 app-help = Bantuan
 app-diagnostics-copied = Diagnostik disalin
-app-version-stage-6 = Versi { $version } · Stage 6
 app-a-graphical-git-client-built-with = Sebuah klien Git grafis yang dibangun dengan Rust. Setiap aksi menjalankan baris perintah Git yang sebenarnya.
 app-could-not-save-preferences = Tak dapat menyimpan preferensi: { $error }
 app-rebased = Rebase { $branch }

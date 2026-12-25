@@ -5,7 +5,7 @@ use super::widgets::Tip;
 use super::App;
 use super::ctxmenu::Later;
 use super::diff::DiffUi;
-use super::icons::{self, Icon};
+use super::icons::Icon;
 use super::repo::{Loaded, RepoTab};
 use super::theme::{BAD, p};
 use super::widgets::{self, Kind, REMOVED};
@@ -13,6 +13,7 @@ use egui::{Align2, Color32, CornerRadius, FontId, Rect, Sense, Stroke, Ui, Vec2,
 use gitcraft_core::actions::Action;
 use gitcraft_core::rewrite::ConflictInfo;
 use std::collections::HashMap;
+use crate::app::theme::text;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Segment {
@@ -275,8 +276,8 @@ fn show_base_preview(ui: &mut Ui, rect: Rect, editor: u64, base: &str) {
     egui::Frame::new().fill(c.toolbar).inner_margin(egui::Margin::symmetric(8, 3)).show(&mut panel, |ui| {
         ui.set_min_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(tr!("repo-base-version")).size(12.0).strong());
-            ui.label(egui::RichText::new(tr!("repo-common-ancestor")).size(11.5).color(c.fg3));
+            ui.label(egui::RichText::new(tr!("repo-base-version")).font(crate::app::fonts::semibold(text::SMALL)));
+            ui.label(egui::RichText::new(tr!("repo-common-ancestor")).size(text::CAPTION).color(c.fg3));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if widgets::icon_button(ui, Icon::Copy, 13.0, tr!("repo-copy-base-version")).clicked() {
                     ui.ctx().copy_text(base.to_owned());
@@ -285,7 +286,7 @@ fn show_base_preview(ui: &mut Ui, rect: Rect, editor: u64, base: &str) {
         });
     });
     if base.is_empty() {
-        panel.label(egui::RichText::new(tr!("repo-the-base-file-is-empty")).size(12.0).color(c.fg3));
+        panel.label(egui::RichText::new(tr!("repo-the-base-file-is-empty")).size(text::SMALL).color(c.fg3));
         return;
     }
     let lines: Vec<&str> = base.lines().collect();
@@ -293,8 +294,8 @@ fn show_base_preview(ui: &mut Ui, rect: Rect, editor: u64, base: &str) {
         .show_rows(&mut panel, 19.0, lines.len(), |ui, rows| {
             for index in rows {
                 ui.horizontal(|ui| {
-                    ui.add_sized([38.0, 19.0], egui::Label::new(egui::RichText::new((index + 1).to_string()).monospace().size(11.0).color(c.fg3)));
-                    ui.add(egui::Label::new(egui::RichText::new(lines[index]).monospace().size(12.0)).extend());
+                    ui.add_sized([38.0, 19.0], egui::Label::new(egui::RichText::new((index + 1).to_string()).monospace().size(text::CODE_SM).color(c.fg3)));
+                    ui.add(egui::Label::new(egui::RichText::new(lines[index]).monospace().size(text::CODE)).extend());
                 });
             }
         });
@@ -486,12 +487,12 @@ impl App {
             (Some(b), _) => b.clone(),
             (None, Some(Loaded::Ready(i))) => i.clone(),
             (None, Some(Loaded::Failed(e))) => {
-                ui.label(egui::RichText::new(e).size(13.0).color(REMOVED));
+                ui.label(egui::RichText::new(e).size(text::BODY).color(REMOVED));
                 return;
             }
             _ => {
-                ui.add_space(16.0);
-                ui.label(egui::RichText::new(tr!("repo-loading-conflict")).size(13.0).color(c.fg3));
+                ui.add_space(crate::app::theme::space::LG);
+                ui.label(egui::RichText::new(tr!("repo-loading-conflict")).size(text::BODY).color(c.fg3));
                 return;
             }
         };
@@ -521,7 +522,7 @@ impl App {
         let mut close = false;
         let base_content = info.base.as_deref().filter(|_| !info.binary);
         let w = ui.available_width();
-        let (bar, _) = ui.allocate_exact_size(vec2(w, 32.0), Sense::hover());
+        let (bar, _) = ui.allocate_exact_size(vec2(w, crate::app::theme::size::BAR), Sense::hover());
         ui.painter().rect_filled(bar, CornerRadius::ZERO, c.toolbar.gamma_multiply(0.6));
         ui.painter().line_segment([bar.left_bottom(), bar.right_bottom()], Stroke::new(1.0, c.black(0.3)));
         widgets::status_mark(ui, Rect::from_min_size(pos2(bar.left() + 12.0, bar.center().y - 7.0), Vec2::splat(14.0)), 'U');
@@ -530,18 +531,18 @@ impl App {
             close = true;
         }
         let room = (hr.available_width() - 34.0).max(0.0);
-        let path = widgets::fit_path(ui, file, FontId::proportional(13.0), c.fg, room);
+        let path = widgets::fit_path(ui, file, FontId::proportional(text::BODY), c.fg, room);
         ui.painter().galley(pos2(bar.left() + 34.0, bar.center().y - path.size().y / 2.0), path, c.fg);
         let path_rect = Rect::from_min_size(pos2(bar.left() + 34.0, bar.top()), vec2(room, bar.height()));
         ui.interact(path_rect, ui.scope_id().with("conflict_path"), Sense::hover()).tip(file);
         egui::Frame::new().fill(c.toolbar).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            ui.spacing_mut().item_spacing = vec2(5.0, 4.0);
+            ui.spacing_mut().item_spacing = vec2(crate::app::theme::space::XS, crate::app::theme::space::XS);
             ui.horizontal_wrapped(|ui| {
                 for (ours, label, side) in [(true, tr!("repo-keep-current"), "ours"), (false, tr!("repo-keep-incoming"), "theirs")] {
                     let text = side_button(ours);
                     let label = if modify_delete.is_some() { &text } else { label };
-                    if widgets::button(ui, Kind::Default, None, label, 22.0, !saving).tip(text).clicked() {
+                    if widgets::button(ui, Kind::Default, None, label, crate::app::theme::size::CONTROL_SM, !saving).tip(text).clicked() {
                         let action = Action::TakeReviewedSide {
                             file: file.to_owned(), side: side.into(),
                             expected: info.working_token.clone(), stages: info.stages.clone(),
@@ -560,11 +561,11 @@ impl App {
                         cu.current = (cu.current + 1) % n;
                         cu.jump = true;
                     }
-                    ui.label(egui::RichText::new(tr!("repo-conflict-of", current = (cu.current + 1).min(n), total = n)).size(12.0).color(c.fg2));
+                    ui.label(egui::RichText::new(tr!("repo-conflict-of", current = (cu.current + 1).min(n), total = n)).size(text::SMALL).color(c.fg2));
                 }
                 if n > 0 && cu.manual.is_none() {
-                    if widgets::button(ui,Kind::Default,None,tr!("repo-undo-pick"),22.0,!saving && !cu.history.undo.is_empty()).clicked() {cu.step(false,&chunks);}
-                    if widgets::button(ui,Kind::Default,None,tr!("repo-redo-pick"),22.0,!saving && !cu.history.redo.is_empty()).clicked() {cu.step(true,&chunks);}
+                    if widgets::button(ui,Kind::Default,None,tr!("repo-undo-pick"), crate::app::theme::size::CONTROL_SM,!saving && !cu.history.undo.is_empty()).clicked() {cu.step(false,&chunks);}
+                    if widgets::button(ui,Kind::Default,None,tr!("repo-redo-pick"), crate::app::theme::size::CONTROL_SM,!saving && !cu.history.redo.is_empty()).clicked() {cu.step(true,&chunks);}
                     if widgets::small(ui,Kind::Default,tr!("repo-next-unpicked")).clicked() && let Some(next)=cu.unresolved_after(&chunks) {
                         cu.current=next;
                         cu.jump=true;
@@ -582,11 +583,13 @@ impl App {
                         if widgets::small(ui, Kind::Default, tr!("commands-go-to-line")).clicked() {
                             manual.go_to.show();
                         }
-                        ui.toggle_value(&mut manual.outline.open, tr!("diff-outline"));
+                        if widgets::toggle_chip(ui, manual.outline.open, Some(Icon::List), tr!("diff-outline"), crate::app::theme::size::CONTROL_SM).clicked() {
+                            manual.outline.open = !manual.outline.open;
+                        }
                     }
                 }
                 if let Some(next) = &next_file {
-                    move_file = widgets::button(ui, Kind::Default, None, tr!("repo-next-unresolved-file"), 22.0, !saving).tip(next).clicked();
+                    move_file = widgets::button(ui, Kind::Default, None, tr!("repo-next-unresolved-file"), crate::app::theme::size::CONTROL_SM, !saving).tip(next).clicked();
                 }
                 if base_content.is_some() {
                     if widgets::small(ui, Kind::Default, if cu.show_base { tr!("repo-hide-base") } else { tr!("repo-show-base") })
@@ -601,11 +604,11 @@ impl App {
                         (None, _, _) => tr!("repo-no-base-version"),
                         (Some(_), _, _) => tr!("repo-base-preview-unavailable-for-binary-conflicts"),
                     };
-                    ui.label(egui::RichText::new(text).size(12.0).color(c.fg3));
+                    ui.label(egui::RichText::new(text).size(text::SMALL).color(c.fg3));
                 }
                 if !unresolved_files.is_empty() {
                     let remaining = unresolved_files.len();
-                    ui.label(egui::RichText::new(tr!("repo-files-left", count = remaining)).size(12.0).color(c.fg2));
+                    ui.label(egui::RichText::new(tr!("repo-files-left", count = remaining)).size(text::SMALL).color(c.fg2));
                 }
             });
         });
@@ -636,7 +639,7 @@ impl App {
                 None => tr!("repo-this-file-has-no-conflict-markers").into(),
             };
             egui::Frame::new().inner_margin(egui::Margin::same(20)).show(ui, |ui| {
-                ui.add(egui::Label::new(egui::RichText::new(text).size(13.0).color(c.fg2)).wrap());
+                ui.add(egui::Label::new(egui::RichText::new(text).size(text::BODY).color(c.fg2)).wrap());
             });
             if let Some(base) = base_content {
                 show_base_preview(ui, ui.available_rect_before_wrap(), cu.editor, base);
@@ -666,7 +669,7 @@ impl App {
         let half = panes.width() / 2.0;
         let mut changed: Option<(usize, Pick)> = None;
         let mut take_all: Option<(bool, bool)> = None;
-        let font = FontId::monospace(12.0);
+        let font = FontId::monospace(text::CODE);
         let jump_to = cu.jump.then(|| chunks.get(cu.current).copied()).flatten();
         for (side, label, color) in [(false, ours_label.clone(), hex(&gitcraft_core::metrics::metrics().conflict_a)), (true, theirs_label.clone(), hex(&gitcraft_core::metrics::metrics().conflict_b))] {
             let rect = Rect::from_min_size(pos2(panes.left() + if side { half } else { 0.0 }, panes.top()), vec2(half, panes.height()));
@@ -678,14 +681,14 @@ impl App {
             }
             let (head, _) = pui.allocate_exact_size(vec2(half, 26.0), Sense::hover());
             pui.painter().rect_filled(Rect::from_min_max(pos2(head.left(), head.bottom() - 2.0), head.max), CornerRadius::ZERO, color);
-            let t = pui.painter().text(pos2(head.left() + 8.0, head.center().y), Align2::LEFT_CENTER, if side { "B" } else { "A" }, super::fonts::bold(12.0), color);
-            let g = widgets::fit(&pui, &label, FontId::proportional(12.0), c.fg, half - 120.0);
+            let t = pui.painter().text(pos2(head.left() + 8.0, head.center().y), Align2::LEFT_CENTER, if side { "B" } else { "A" }, super::fonts::bold(text::SMALL), color);
+            let g = widgets::fit(&pui, &label, FontId::proportional(text::SMALL), c.fg, half - 120.0);
             pui.painter().galley(pos2(t.right() + 8.0, head.center().y - g.size().y / 2.0), g, c.fg);
             let mut all = !chunks.is_empty() && chunks.iter().all(|i| cu.picks.get(i).is_some_and(|p| {
                 p.touched && (if side { &p.b } else { &p.a }).iter().all(|x| *x)
             }));
             let mut child = pui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(head.right() - 90.0, head.top()), head.max)).layout(egui::Layout::left_to_right(egui::Align::Center)));
-            let clicked = child.add_enabled_ui(!saving && cu.manual.is_none(), |ui| widgets::checkbox(ui, &mut all, tr!("repo-take-all"), 12.0)).inner.clicked();
+            let clicked = child.add_enabled_ui(!saving && cu.manual.is_none(), |ui| widgets::checkbox(ui, &mut all, tr!("repo-take-all"), crate::app::theme::text::SMALL)).inner.clicked();
             if clicked {
                 take_all = Some((side, all));
             }
@@ -707,7 +710,7 @@ impl App {
                             if lines.is_empty() {
                                 let (row, _) = ui.allocate_exact_size(vec2(half, 19.0), Sense::hover());
                                 ui.painter().rect_filled(row, CornerRadius::ZERO, color.gamma_multiply(0.25));
-                                ui.painter().text(pos2(row.left() + 28.0, row.center().y), Align2::LEFT_CENTER, tr!("repo-no-lines-on-this-side"), FontId::proportional(11.0), c.fg3);
+                                ui.painter().text(pos2(row.left() + 28.0, row.center().y), Align2::LEFT_CENTER, tr!("repo-no-lines-on-this-side"), FontId::proportional(text::CAPTION), c.fg3);
                             }
                             for (k, l) in lines.iter().enumerate() {
                                 let (row, resp) = ui.allocate_exact_size(vec2(half.max(l.len() as f32 * 7.3 + 40.0), 19.0), Sense::click());
@@ -716,13 +719,8 @@ impl App {
                                     ui.painter().rect_filled(row, CornerRadius::ZERO, c.white(0.05));
                                 }
                                 let on = if side { p.b.get(k).copied().unwrap_or(false) } else { p.a.get(k).copied().unwrap_or(false) };
-                                let bx = Rect::from_min_size(pos2(row.left() + 8.0, row.center().y - 6.0), Vec2::splat(12.0));
-                                if on {
-                                    ui.painter().rect_filled(bx, CornerRadius::same(2), Color32::from_rgb(0x80, 0xb1, 0xea));
-                                    icons::paint(ui, bx, Icon::Check, 10.0, Color32::from_rgb(0x1c, 0x1e, 0x23));
-                                } else {
-                                    ui.painter().rect_stroke(bx, CornerRadius::same(2), Stroke::new(1.0, c.white(0.4)), egui::StrokeKind::Inside);
-                                }
+                                let bx = Rect::from_min_size(pos2(row.left() + 8.0, row.center().y - 7.0), Vec2::splat(14.0));
+                                widgets::paint_check(ui, bx, on, resp.hovered(), !saving && cu.manual.is_none());
                                 ui.painter().text(pos2(row.left() + 28.0, row.center().y), Align2::LEFT_CENTER, l, font.clone(), c.white(0.9));
                                 if !saving && cu.manual.is_none() && resp.tip(tr!("repo-take-this-line")).clicked() {
                                     let mut np = p.clone();
@@ -796,16 +794,16 @@ impl App {
             tr!("repo-all-conflicts-decided").into()
         };
         egui::Frame::new().inner_margin(egui::Margin::symmetric(8, 4)).show(&mut oui, |ui| {
-            ui.spacing_mut().item_spacing = vec2(5.0, 4.0);
+            ui.spacing_mut().item_spacing = vec2(crate::app::theme::space::XS, crate::app::theme::space::XS);
             ui.horizontal_wrapped(|ui| {
-                ui.label(egui::RichText::new(tr!("repo-output")).strong().color(out_color));
-                ui.label(egui::RichText::new(state).size(12.0).color(c.fg2));
-                    if widgets::button(ui, Kind::Success, None, if all_done { tr!("repo-save-output") } else { tr!("repo-create-conflict-chunks") }, 22.0, !saving).clicked() {
+                ui.label(egui::RichText::new(tr!("repo-output")).font(crate::app::fonts::semibold(text::BODY)).color(out_color));
+                ui.label(egui::RichText::new(state).size(text::SMALL).color(c.fg2));
+                    if widgets::button(ui, Kind::Success, None, if all_done { tr!("repo-save-output") } else { tr!("repo-create-conflict-chunks") }, crate::app::theme::size::CONTROL_SM, !saving).clicked() {
                         later.push(Box::new(move |app| {
                             app.save_conflict(tab, false);
                         }));
                     }
-                    if widgets::button(ui, Kind::Default, None, tr!("repo-reset"), 22.0, !saving).clicked() {
+                    if widgets::button(ui, Kind::Default, None, tr!("repo-reset"), crate::app::theme::size::CONTROL_SM, !saving).clicked() {
                         cu.history = Default::default();
                         cu.picks.clear();
                         cu.end_manual();
@@ -815,14 +813,14 @@ impl App {
                         cu.revision += 1;
                         cu.ai_notes.clear();
                     }
-                    if cu.manual.is_none() && widgets::button(ui, Kind::Default, Some(Icon::Pencil), tr!("repo-edit"), 22.0, !saving).tip(tr!("repo-type-in-the-output-directly")).clicked() {
+                    if cu.manual.is_none() && widgets::button(ui, Kind::Default, Some(Icon::Pencil), tr!("repo-edit"), crate::app::theme::size::CONTROL_SM, !saving).tip(tr!("repo-type-in-the-output-directly")).clicked() {
                         if cu.base.is_none() {
                             cu.base = Some(info.clone());
                         }
                         cu.begin_manual(built.clone());
                     }
                     let ai_label = if cu.ai_busy { tr!("repo-resolving") } else { tr!("repo-auto-resolve-with-ai") };
-                    if self.ai_on() && widgets::button(ui, Kind::Ai, Some(Icon::Sparkles), ai_label, 22.0, !cu.ai_busy && !installing).tip(tr!("repo-ask-the-ai-preferences-ai-to")).clicked() {
+                    if self.ai_on() && widgets::button(ui, Kind::Ai, Some(Icon::Sparkles), ai_label, crate::app::theme::size::CONTROL_SM, !cu.ai_busy && !installing).tip(tr!("repo-ask-the-ai-preferences-ai-to")).clicked() {
                         cu.ai_busy = true;
                         let (base, ours, theirs, f, editor, revision) = (info.base.clone().unwrap_or_default(), info.ours.clone().unwrap_or_default(), info.theirs.clone().unwrap_or_default(), file.to_owned(), cu.editor, cu.revision);
                         later.push(Box::new(move |app| app.ai_resolve_conflict(tab, base, ours, theirs, f, editor, revision)));
@@ -831,7 +829,12 @@ impl App {
         });
         // The AI's notes on its suggestion: each conflict, how it was resolved, and how sure it is.
         if !cu.ai_notes.is_empty() && cu.manual.is_some() {
-            egui::CollapsingHeader::new(egui::RichText::new(tr!("panels-ai-notes", count = cu.ai_notes.len())).size(12.0).color(c.fg2)).id_salt(("ai_notes", cu.editor)).default_open(true).show(&mut oui, |ui| {
+            let notes_id = oui.scope_id().with(("ai_notes", cu.editor));
+            let open = oui.data(|d| d.get_temp::<bool>(notes_id).unwrap_or(true));
+            if widgets::section_head(&mut oui, open, crate::app::theme::size::CONTROL_SM, &tr!("panels-ai-notes", count = cu.ai_notes.len()), |_| {}).clicked() {
+                oui.data_mut(|d| d.insert_temp(notes_id, !open));
+            }
+            if open { oui.indent(notes_id, |ui| {
                 for note in &cu.ai_notes {
                     let color = match note.confidence.as_str() {
                         "high" => super::theme::GOOD,
@@ -839,15 +842,13 @@ impl App {
                         _ => BAD,
                     };
                     ui.horizontal_wrapped(|ui| {
-                        egui::Frame::new().fill(color.gamma_multiply(0.2)).corner_radius(CornerRadius::same(3)).inner_margin(egui::Margin::symmetric(5, 1)).show(ui, |ui| {
-                            ui.label(egui::RichText::new(tr!("repo-ai-confidence", confidence = note.confidence.as_str())).size(11.0).color(color));
-                        });
-                        ui.label(egui::RichText::new(&note.summary).size(12.0).strong());
+                        widgets::status_badge(ui, &tr!("repo-ai-confidence", confidence = note.confidence.as_str()), color);
+                        ui.label(egui::RichText::new(&note.summary).font(crate::app::fonts::semibold(text::SMALL)));
                     });
-                    ui.add(egui::Label::new(egui::RichText::new(&note.explanation).size(12.0).color(c.fg2)).wrap());
-                    ui.add_space(4.0);
+                    ui.add(egui::Label::new(egui::RichText::new(&note.explanation).size(text::SMALL).color(c.fg2)).wrap());
+                    ui.add_space(crate::app::theme::space::XS);
                 }
-            });
+            }); }
         }
         match cu.manual.as_mut() {
             Some(manual) => {
@@ -866,7 +867,7 @@ impl App {
                 let hit=cu.find.hit();
                 egui::ScrollArea::both().id_salt("conflict_output").auto_shrink([false, false]).show(&mut oui, |ui| {
                     ui.spacing_mut().item_spacing = Vec2::ZERO;
-                    ui.add_space(4.0);
+                    ui.add_space(crate::app::theme::space::XS);
                     for (line,l) in output.split('\n').enumerate() {
                         let marker = ["<<<<<<<", "=======", ">>>>>>>"].iter().any(|m| l.starts_with(m));
                         let (row, _) = ui.allocate_exact_size(vec2((l.len() as f32 * 7.3 + 30.0).max(orect.width()), 19.0), Sense::hover());

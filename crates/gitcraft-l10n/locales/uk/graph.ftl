@@ -38,7 +38,6 @@ graph-reset-column-widths = Скинути ширину стовпчиків
 graph-reset-columns-to-default-layout = Скинути стовпчики до типового розкладу
 graph-reset-columns-to-compact-layout = Скидання стовпців у компактний макет
 graph-customize-this-repository = Налаштувати цей репозиторій
-graph-smart-branch-visibility = ✓ Відображення розумних гілок
 graph-smart-branch-visibility-2 = Видимий розумний гілку
 graph-save-current-layout = Зберегти поточну компоновку…
 graph-use-profile-defaults = Використовувати типові профілі

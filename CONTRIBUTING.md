@@ -27,7 +27,7 @@ cargo test --locked --workspace -- --test-threads=1
 node --test scripts/changelog-release.test.mjs scripts/changelog-fragments.test.mjs
 ```
 
-Put text that people read in the window in the translation catalogs rather than in the code. See [docs/TRANSLATING.md](docs/TRANSLATING.md) for adding a message, translating GitCraft, or adding a language.
+Build interface components as the [design language](docs/DESIGN_LANGUAGE.md) describes, with its tokens and shared components. Put text that people read in the window in the translation catalogs rather than in the code. See [docs/TRANSLATING.md](docs/TRANSLATING.md) for adding a message, translating GitCraft, or adding a language.
 
 Run the app with `cargo run --locked` and exercise the affected behavior in a disposable repository. For Git operations, check the resulting branch, index, and working tree as well as the visible result.
 

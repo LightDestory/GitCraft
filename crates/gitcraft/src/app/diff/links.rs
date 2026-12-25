@@ -158,7 +158,7 @@ mod tests {
         let ctx = egui::Context::default();
         let mut galley = None;
         let mut output = ctx.run_ui(Default::default(), |ui| {
-            galley = Some(ui.fonts_mut(|fonts| fonts.layout(text.to_owned(), egui::FontId::monospace(12.0), Color32::WHITE, wrap)));
+            galley = Some(ui.fonts_mut(|fonts| fonts.layout(text.to_owned(), egui::FontId::monospace(crate::app::theme::text::CODE), Color32::WHITE, wrap)));
         });
         output.textures_delta.clear();
         galley.unwrap()

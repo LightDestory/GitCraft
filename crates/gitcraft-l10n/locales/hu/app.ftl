@@ -159,7 +159,6 @@ app-edit = Szerkesztés
 app-view = Nézet
 app-help = Súgó
 app-diagnostics-copied = A diagnosztika másolva
-app-version-stage-6 = { $version } verzió · Stage 6
 app-a-graphical-git-client-built-with = Rust-al épített grafikus Git kliens. Minden művelet a valódi Git command line parancsot futtatja.
 app-could-not-save-preferences = Nem sikerült menteni a beállításokat: { $error }
 app-rebased = { $branch } újraépítés

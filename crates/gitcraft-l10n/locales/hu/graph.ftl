@@ -38,7 +38,6 @@ graph-reset-column-widths = Oszlopszélességek visszaállítása
 graph-reset-columns-to-default-layout = Oszlopok visszaállítása az alapértelmezett elrendezésre
 graph-reset-columns-to-compact-layout = Visszatartasd a oszlopokat kompakt elrendezésre
 graph-customize-this-repository = Szabályozás ezen a tárolóval
-graph-smart-branch-visibility = ✓ Smart Branch láthatóság
 graph-smart-branch-visibility-2 = Smart Branch láthatóság
 graph-save-current-layout = Aktuális elrendezés mentése…
 graph-use-profile-defaults = Profil alapértelmezett értékeinek használata

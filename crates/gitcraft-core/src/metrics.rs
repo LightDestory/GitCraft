@@ -70,8 +70,9 @@ pub const CONFLICT_OUTPUT_COLOR: &str = "#c517b6";
 /// Characters the commit summary counter counts down from.
 pub const COMMIT_SUMMARY_COUNTER: u32 = 72;
 pub const AUTO_FETCH_INTERVAL_MIN: u32 = 1;
-/// Zoom steps: zoom in / out moves to the next entry.
-pub const ZOOM_FACTORS: [f32; 12] = [3.0, 2.5, 2.0, 1.75, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.9, 0.8];
+/// Zoom steps, largest first: zoom in / out moves to the next entry, and Preferences > UI Customization >
+/// UI Scale offers the same common sizes.
+pub const ZOOM_FACTORS: [f32; 11] = [3.0, 2.5, 2.0, 1.75, 1.5, 1.25, 1.1, 1.0, 0.9, 0.8, 0.75];
 pub const DEFAULT_ZOOM_FACTOR: f32 = 1.0;
 
 /// Working-folder watcher debounce.

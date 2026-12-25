@@ -159,7 +159,6 @@ app-edit = Redigera
 app-view = Visa
 app-help = Hjälp
 app-diagnostics-copied = Diagnostik kopierad
-app-version-stage-6 = Version { $version } · Förberedda filer 6
 app-a-graphical-git-client-built-with = En grafisk Git-klient byggd med Rust. Varje åtgärd kör den verkliga Git kommandoraden.
 app-could-not-save-preferences = Kunde inte spara inställningar: { $error }
 app-rebased = Rebase { $branch }

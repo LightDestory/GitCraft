@@ -11,6 +11,7 @@ use gitcraft_core::git::{HistoryFilter, RefKind};
 use gitcraft_core::worktrees::{self, CreationCheck, RemovalState};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
+use crate::app::theme::text;
 
 /// Bounded preview built from the very same selection the confirmation will dispatch.
 fn discard_preview(action: &Action) -> Option<String> {
@@ -720,13 +721,13 @@ impl App {
                     let c = super::theme::p();
                     let url = |ui: &mut egui::Ui, value: &str| {
                         let shown = gitcraft_core::git::redact_diagnostic(value);
-                        ui.add(egui::Label::new(egui::RichText::new(shown).monospace().size(12.0)).wrap().selectable(true));
+                        ui.add(egui::Label::new(egui::RichText::new(shown).monospace().size(text::CODE)).wrap().selectable(true));
                     };
                     for (heading, result) in [
                         (tr!("commands-fetch"), destinations.fetch.as_ref().map(std::slice::from_ref)),
                         (tr!("commands-push"), destinations.push.as_deref()),
                     ] {
-                        ui.label(egui::RichText::new(heading).strong().size(13.0));
+                        ui.label(egui::RichText::new(heading).font(crate::app::fonts::semibold(text::BODY)));
                         match result {
                             Ok(urls) => {
                                 for value in urls {
@@ -737,18 +738,18 @@ impl App {
                                 ui.add(egui::Label::new(egui::RichText::new(error).color(super::theme::WARN)).wrap());
                             }
                         }
-                        ui.add_space(6.0);
+                        ui.add_space(crate::app::theme::space::SM);
                     }
-                    ui.separator();
-                    ui.label(egui::RichText::new(tr!("commands-tracking-branches")).strong().size(13.0));
+                    ui.add_space(crate::app::theme::space::LG);
+                    ui.label(egui::RichText::new(tr!("commands-tracking-branches")).font(crate::app::fonts::semibold(text::BODY)));
                     if upstreams.is_empty() {
                         ui.label(egui::RichText::new(tr!("commands-no-local-branches-track-this-remote")).color(c.fg3));
                     }
                     for (branch, upstream, gone, current) in &upstreams {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(egui::RichText::new(branch).strong());
+                            ui.label(egui::RichText::new(branch).font(crate::app::fonts::semibold(text::BODY)));
                             if *current {
-                                ui.label(egui::RichText::new(tr!("commands-current")).color(c.link).size(11.5));
+                                ui.label(egui::RichText::new(tr!("commands-current")).color(c.link).size(text::CAPTION));
                             }
                             ui.label(tr!("commands-tracks"));
                             ui.label(upstream);

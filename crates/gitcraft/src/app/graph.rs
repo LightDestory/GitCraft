@@ -16,6 +16,7 @@ use gitcraft_core::git::{GitRef, RefKind};
 use gitcraft_core::metrics as m;
 use gitcraft_core::session::RepoView;
 use std::collections::{HashMap, HashSet};
+use crate::app::theme::text;
 
 const ROW: f32 = m::GRAPH_ROW_HEIGHT as f32;
 const INNER: f32 = m::GRAPH_ROW_INNER_HEIGHT as f32;
@@ -150,7 +151,8 @@ fn ref_picker(ui: &Ui, trigger: &egui::Response, groups: &[(&GitRef, Option<&Git
         let down = key(ui, egui::Key::ArrowDown);
         let field_id = id.with("filter");
         let focus_checkout = ui.memory(|memory| memory.has_focus(field_id)) && key(ui, egui::Key::Enter);
-        let field = ui.add(egui::TextEdit::singleline(&mut state.filter).id(field_id).hint_text(tr!("graph-filter-branches-and-tags")).desired_width(ui.available_width()));
+        let width = ui.available_width();
+        let field = super::widgets::field_with_id(ui, field_id, &mut state.filter, tr!("graph-filter-branches-and-tags"), width, crate::app::theme::size::CONTROL_SM, text::SMALL);
         if trigger.clicked() {
             field.request_focus();
         }
@@ -182,7 +184,7 @@ fn ref_picker(ui: &Ui, trigger: &egui::Response, groups: &[(&GitRef, Option<&Git
                 let rect = ui.allocate_space(vec2(width, ROW)).1;
                 let response = commit_row_target(ui, rect, ui.scope_id().with(&reference.full), &reference.name, selected).tip(&reference.name);
                 if selected || response.hovered() {
-                    ui.painter().rect_filled(rect.shrink(2.0), CornerRadius::same(4), if selected { c.selrow } else { c.hoverrow });
+                    ui.painter().rect_filled(rect.shrink(2.0), CornerRadius::same(crate::app::theme::radius::SM), if selected { c.selrow } else { c.hoverrow });
                 }
                 let icon = match reference.kind {
                     RefKind::Local => Icon::Laptop,
@@ -191,7 +193,7 @@ fn ref_picker(ui: &Ui, trigger: &egui::Response, groups: &[(&GitRef, Option<&Git
                 };
                 let icon_rect = Rect::from_center_size(pos2(rect.left() + 15.0, rect.center().y), Vec2::splat(14.0));
                 icons::paint(ui, icon_rect, icon, 14.0, c.fg2);
-                let label = widgets::fit_path(ui, &reference.name, FontId::proportional(13.0), c.fg, (rect.width() - 34.0).max(0.0));
+                let label = widgets::fit_path(ui, &reference.name, FontId::proportional(text::BODY), c.fg, (rect.width() - 34.0).max(0.0));
                 ui.painter().galley(pos2(rect.left() + 28.0, rect.center().y - label.size().y / 2.0), label, c.fg);
                 if response.clicked() {
                     state.selected = Some(reference.full.clone());
@@ -200,7 +202,7 @@ fn ref_picker(ui: &Ui, trigger: &egui::Response, groups: &[(&GitRef, Option<&Git
         });
         let reference = matches.iter()
             .find(|reference| state.selected.as_deref() == Some(&reference.full)).copied().unwrap_or(matches[selected]);
-        ui.add_space(6.0);
+        ui.add_space(crate::app::theme::space::SM);
         ui.horizontal(|ui| {
             let label = if reference.kind == RefKind::Tag { tr!("graph-check-out-detached") } else { tr!("graph-check-out") };
             let confirm = widgets::small(ui, Kind::Primary, label).tip(tr!("graph-check-out-2", name = reference.name));
@@ -745,9 +747,9 @@ impl App {
             && let Some(at) = ui.ctx().pointer_latest_pos()
         {
             let layer = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::NULL.with("dragged_ref")));
-            let g = layer.layout_no_wrap(dragged.name().to_owned(), FontId::proportional(12.5), c.white(1.0));
+            let g = layer.layout_no_wrap(dragged.name().to_owned(), FontId::proportional(text::ROW), c.white(1.0));
             let r = Rect::from_min_size(at + vec2(14.0, 6.0), g.size() + vec2(14.0, 6.0));
-            layer.rect_filled(r, CornerRadius::same(3), ACCENT.gamma_multiply(0.85));
+            layer.rect_filled(r, CornerRadius::same(crate::app::theme::radius::SM), ACCENT.gamma_multiply(0.85));
             layer.galley(r.min + vec2(7.0, 3.0), g, c.white(1.0));
         }
         let widths = &presentation.widths;
@@ -796,7 +798,7 @@ impl App {
         ui.painter().rect_filled(head_rect, CornerRadius::ZERO, c.panel);
         ui.painter().line_segment([head_rect.left_bottom(), head_rect.right_bottom()], Stroke::new(1.0, c.black(0.3)));
         let header_painter = ui.painter().with_clip_rect(head_rect);
-        let font = FontId::monospace(10.0);
+        let font = crate::app::fonts::semibold(text::CAPTION);
         let mut x = head_rect.left() - scroll_x;
         let custom = widths.values().any(|w| w.is_finite());
         let mut resize: Option<(Col, Option<f32>)> = None;
@@ -847,9 +849,7 @@ impl App {
                 && lay.graph >= 48.0
             {
                 let pin = Rect::from_min_size(pos2(rect.right() - 22.0, rect.top()), vec2(20.0, HEADER));
-                let pr = ui.interact(pin, ui.scope_id().with("pinned_jump"), Sense::click());
-                icons::paint(ui, pin, Icon::Pin, 12.0, if pr.hovered() { c.white(1.0) } else { ACCENT });
-                if pr.tip(tr!("graph-go-to-the-pinned-branch")).clicked() {
+                if widgets::put(ui, pin, "pinned_jump", |ui| widgets::icon_button(ui, Icon::Pin, crate::app::theme::size::ICON, tr!("graph-go-to-the-pinned-branch"))).clicked() {
                     later.push(Box::new(move |app| {
                         if let Some(r) = app.repo_mut(tab) {
                             r.ui.select(Selection::Commit(sha));
@@ -873,14 +873,12 @@ impl App {
         let mut tx = tools_right;
         let gear = Rect::from_min_size(pos2(tx - 22.0, head_rect.top()), vec2(22.0, HEADER));
         tx -= 22.0;
-        let gear_resp = ui.interact(gear, ui.scope_id().with("columns_menu"), Sense::click());
-        icons::paint(ui, gear, Icon::Settings2, 13.0, if gear_resp.hovered() { c.white(1.0) } else { c.white(0.7) });
-        let gear_resp = gear_resp.tip(tr!("graph-column-settings"));
+        let gear_resp = widgets::put(ui, gear, "columns_menu", |ui| widgets::icon_button(ui, Icon::Settings2, crate::app::theme::size::ICON, tr!("graph-column-settings")));
         egui::Popup::menu(&gear_resp).show(|ui| {
             let mut entries = vec![Entry::Heading(tr!("graph-columns").into())];
             for (key, label, on) in [("refs", tr!("graph-branch-tag"), cols.refs), ("graph", tr!("graph-graph"), cols.graph), ("description", tr!("graph-commit-description"), cols.description), ("author", tr!("graph-author"), cols.author), ("date", tr!("graph-commit-date-time"), cols.date), ("sha", tr!("graph-sha"), cols.sha), ("changes", tr!("graph-changes"), cols.changes)] {
                 let path = layout_path.clone();
-                entries.push(item(format!("{}{label}", if on { "✓ " } else { "   " }), move |app| {
+                entries.push(ctxmenu::check(label, on, move |app| {
                     app.change_graph_presentation(&path, |layout| {
                         match key {
                             "refs" => layout.columns.refs = !on,
@@ -919,16 +917,16 @@ impl App {
                 }));
             } else {
                 let path = layout_path.clone();
-                presets.push(item(if presentation.smart { tr!("graph-smart-branch-visibility") } else { tr!("graph-smart-branch-visibility-2") }, move |app| {
+                presets.push(ctxmenu::check(tr!("graph-smart-branch-visibility-2"), presentation.smart, move |app| {
                     app.change_graph_presentation(&path, |layout| layout.smart = !layout.smart);
                     app.load_repo(tab);
                 }));
             }
             presets.push(item(tr!("graph-save-current-layout"), move |app| app.save_graph_preset(tab)));
             for (name, preset) in &layouts.named {
-                let label = if layouts.active.as_ref() == Some(preset) { format!("✓ {name}") } else { name.clone() };
+                let active = layouts.active.as_ref() == Some(preset);
                 let name = name.clone();
-                presets.push(item(label, move |app| app.choose_graph_preset(tab, Some(&name))));
+                presets.push(ctxmenu::check(name.clone(), active, move |app| app.choose_graph_preset(tab, Some(&name))));
             }
             if layouts.active.is_some() {
                 presets.push(Entry::Separator);
@@ -936,14 +934,14 @@ impl App {
             }
             entries.push(ctxmenu::sub(tr!("graph-repository-graph-presets"), presets));
             entries.push(Entry::Separator);
-            entries.push(item(format!("{}{}", if lazy { "✓ " } else { "   " }, tr!("graph-lazy-load-commits")), move |app| app.settings.set("lazyLoad", !lazy)));
+            entries.push(ctxmenu::check(tr!("graph-lazy-load-commits"), lazy, move |app| app.settings.set("lazyLoad", !lazy)));
             ctxmenu::show(ui, entries, later);
         });
         if tx - 22.0 >= msg_left + 4.0 {
             let desc = Rect::from_min_size(pos2(tx - 22.0, head_rect.top()), vec2(22.0, HEADER));
             tx -= 22.0;
-            let desc_resp = ui.interact(desc, ui.scope_id().with("desc_toggle"), Sense::click()).tip(tr!("graph-show-commit-description-in-graph"));
-            icons::paint(ui, desc, Icon::MessageSquare, 13.0, if cols.description || desc_resp.hovered() { c.white(1.0) } else { c.white(0.5) });
+            // An icon toggle, so that "on" shows as a tint and is reported, not only as a brighter icon.
+            let desc_resp = widgets::put(ui, desc, "desc_toggle", |ui| widgets::icon_toggle(ui, cols.description, Icon::MessageSquare, tr!("graph-show-commit-description-in-graph"), crate::app::theme::size::CONTROL_XS));
             if desc_resp.clicked() {
                 let path = layout_path.clone();
                 later.push(Box::new(move |app| app.change_graph_presentation(&path, |layout| {
@@ -957,10 +955,13 @@ impl App {
             let w = 30.0 + label.len() as f32 * 6.0;
             if tx - w >= msg_left + 4.0 {
                 let eye = Rect::from_min_size(pos2(tx - w, head_rect.top()), vec2(w, HEADER));
-                let eye_resp = ui.interact(eye, ui.scope_id().with("hidden_menu"), Sense::click()).tip(tr!("graph-hidden-branches-tags"));
+                let eye_resp = widgets::clickable(ui, eye.shrink2(vec2(0.0, 3.0)), ui.scope_id().with("hidden_menu"), egui::Role::Button, tr!("graph-hidden-branches-tags"), CornerRadius::same(crate::app::theme::radius::SM)).tip(tr!("graph-hidden-branches-tags"));
+                if eye_resp.hovered() {
+                    ui.painter().rect_filled(eye.shrink2(vec2(0.0, 3.0)), CornerRadius::same(crate::app::theme::radius::SM), c.white(0.09));
+                }
                 let ink = if eye_resp.hovered() { c.white(1.0) } else { WARN };
                 icons::paint(ui, Rect::from_min_size(pos2(eye.left() + 4.0, eye.center().y - 6.5), Vec2::splat(13.0)), Icon::EyeOff, 13.0, ink);
-                ui.painter().text(pos2(eye.left() + 21.0, eye.center().y), Align2::LEFT_CENTER, label, FontId::proportional(11.0), ink);
+                ui.painter().text(pos2(eye.left() + 21.0, eye.center().y), Align2::LEFT_CENTER, label, FontId::proportional(text::CAPTION), ink);
                 egui::Popup::menu(&eye_resp).show(|ui| {
                     let mut entries = vec![Entry::Heading(tr!("graph-hidden-branches-tags").into())];
                     for h in &hidden_refs {
@@ -1030,13 +1031,13 @@ impl App {
             None
         };
         if let Some(f) = &r.ui.history_filter {
-            bar(ui, 28.0, c.panel, |ui| {
+            widgets::banner(ui, None, |ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(12.0);
-                    if widgets::link(ui, tr!("graph-clear-filters"), 12.0).clicked() {
+                    ui.add_space(crate::app::theme::space::MD);
+                    if widgets::button(ui, widgets::Kind::Default, None, tr!("graph-clear-filters"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                         later.push(Box::new(move |app| app.set_history_filter(tab, None)));
                     }
-                    if widgets::link(ui, tr!("graph-edit"), 12.0).clicked() {
+                    if widgets::button(ui, widgets::Kind::Default, None, tr!("graph-edit"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                         later.push(Box::new(move |app| app.edit_history_filter(tab)));
                     }
                     let authors = f.author.as_deref().unwrap_or_default().lines().collect::<Vec<_>>().join(", ");
@@ -1050,44 +1051,48 @@ impl App {
                         .into_iter().filter(|value| !value.is_empty()).collect::<Vec<_>>().join(" · ");
                     let label = if detail.is_empty() { tr!("graph-filtered-history").to_owned() } else { tr!("graph-filtered-history-2", detail = detail) };
                     ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), ui.available_height()), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                        ui.add_space(12.0);
-                        ui.add(egui::Label::new(egui::RichText::new(&label).size(12.0).color(c.fg2)).truncate()).on_hover_text(label);
+                        ui.add_space(crate::app::theme::space::MD);
+                        ui.add(egui::Label::new(egui::RichText::new(&label).size(text::SMALL).color(c.fg2)).truncate()).tip(label);
                     });
                 });
             });
         }
         if !solo.is_empty() {
-            bar(ui, 28.0, WARN.gamma_multiply(0.2), |ui| {
-                ui.add_space(12.0);
+            widgets::banner(ui, Some(WARN), |ui| {
+                ui.add_space(crate::app::theme::space::MD);
                 let names: Vec<String> = solo.iter().map(|f| f.trim_start_matches("refs/heads/").trim_start_matches("refs/remotes/").trim_start_matches("refs/tags/").to_owned()).collect();
-                ui.label(egui::RichText::new(tr!("graph-soloing-branches", count = solo.len(), names = names.join(", "))).size(12.0).color(c.fg));
+                ui.label(egui::RichText::new(tr!("graph-soloing-branches", count = solo.len(), names = names.join(", "))).size(text::SMALL).color(c.fg));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_space(12.0);
-                    if widgets::button(ui, Kind::Default, None, tr!("graph-stop-soloing"), 20.0, true).clicked() {
+                    ui.add_space(crate::app::theme::space::MD);
+                    if widgets::button(ui, Kind::Default, None, tr!("graph-stop-soloing"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                         later.push(Box::new(move |app| app.clear_solo(tab)));
                     }
                 });
             });
         }
         if let Some(b) = &v.data.bisect {
-            bar(ui, 30.0, WARN.gamma_multiply(0.1), |ui| {
-                ui.add_space(12.0);
+            widgets::banner(ui, Some(WARN), |ui| {
+                ui.add_space(crate::app::theme::space::MD);
                 let text = match &b.first_bad {
                     Some(bad) => tr!("graph-first-bad-commit", sha = &bad[..10.min(bad.len())]),
                     None => tr!("graph-bisect-in-progress-marked-testing", count = b.tested, sha = &v.data.head_sha[..10.min(v.data.head_sha.len())]),
                 };
-                ui.label(egui::RichText::new(text).size(12.0).color(c.fg));
-                ui.add_space(8.0);
+                ui.label(egui::RichText::new(text).size(text::SMALL).color(c.fg));
+                ui.add_space(crate::app::theme::space::SM);
                 if b.first_bad.is_none() {
-                    for mode in ["good", "bad", "skip"] {
-                        let label = format!("{}{}", mode[..1].to_uppercase(), &mode[1..]);
-                        if widgets::link(ui, &label, 12.0).clicked() {
+                    let marks = [
+                        ("good", tr!("graph-bisect-good"), tr!("graph-bisect-mark-the-checked-out-commit-good")),
+                        ("bad", tr!("graph-bisect-bad"), tr!("graph-bisect-mark-the-checked-out-commit-bad")),
+                        ("skip", tr!("graph-bisect-skip"), tr!("graph-bisect-skip-the-checked-out-commit")),
+                    ];
+                    for (mode, label, tip) in marks {
+                        if widgets::button(ui, Kind::Default, None, label, crate::app::theme::size::CONTROL_XS, true).tip(tip).clicked() {
                             let head = v.data.head_sha.clone();
                             later.push(Box::new(move |app| app.run_bisect(tab, mode, Some(head), None)));
                         }
                     }
                 }
-                if widgets::link(ui, tr!("graph-reset-bisect"), 12.0).clicked() {
+                if widgets::button(ui, Kind::Default, None, tr!("graph-reset-bisect"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                     later.push(Box::new(move |app| app.run_bisect(tab, "reset", None, None)));
                 }
             });
@@ -1186,7 +1191,7 @@ impl App {
             let first = ((viewport.top() / ROW).floor() as isize - 4).max(0) as usize;
             let last = (((viewport.bottom() / ROW).ceil() as usize) + 4).min(total.saturating_sub(1));
             if total == 0 {
-                painter.text(origin + viewport.center().to_vec2(), Align2::CENTER_CENTER, tr!("graph-no-commits-yet-make-the-first"), FontId::proportional(13.0), c.fg3);
+                painter.text(origin + viewport.center().to_vec2(), Align2::CENTER_CENTER, tr!("graph-no-commits-yet-make-the-first"), FontId::proportional(text::BODY), c.fg3);
                 return;
             }
             let full_w = content_w.max(viewport.width() + viewport.left());
@@ -1197,18 +1202,20 @@ impl App {
                 if d < off {
                     let sel = matches!(r.ui.selection(), Selection::Wip) && r.ui.multi.is_empty();
                     let resp = ui.interact(rect, ui.scope_id().with(("wip_row", tab)), Sense::click());
+                    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, sel, tr!("graph-working-changes-row")));
                     if sel {
                         painter.rect_filled(rect, CornerRadius::ZERO, c.selrow);
                     } else if resp.hovered() {
-                        painter.rect_filled(rect, CornerRadius::ZERO, c.white(0.03));
+                        painter.rect_filled(rect, CornerRadius::ZERO, c.hoverrow);
                     }
+                    widgets::focus_ring(ui, &resp, rect.shrink(2.0), CornerRadius::same(crate::app::theme::radius::SM));
                     if resp.clicked() {
                         clicked_row = Some((d, egui::Modifiers::NONE));
                     }
                     // The "// WIP" box, sized to its text, and the change counts.
                     let left = rect.left() + lay.refs + lay.graph + SUMMARY_MARGIN;
                     let mut text = draft.summary.clone();
-                    let font = FontId::proportional(12.5);
+                    let font = FontId::proportional(text::ROW);
                     let text_w = ui.painter().layout_no_wrap(text.clone(), font.clone(), c.fg).size().x;
                     let room = (lay.msg - SUMMARY_MARGIN - m::WIP_BOX_STATS_SPACE as f32).max(100.0);
                     let box_w = (text_w + 35.0).clamp(100.0, room);
@@ -1219,7 +1226,7 @@ impl App {
                     let box_rect = Rect::from_min_size(pos2(left + 3.0, rect.center().y - 11.0), vec2(box_w, 22.0));
                     let id = ui.scope_id().with(("wip_input", tab));
                     let focused = ui.memory(|mem| mem.has_focus(id));
-                    painter.rect(box_rect, CornerRadius::same(3), c.field, Stroke::new(1.0, if focused { ACCENT } else { c.line2 }), StrokeKind::Inside);
+                    super::widgets::paint_field_frame(&painter, box_rect, focused, ui.rect_contains_pointer(box_rect));
                     let edit = egui::TextEdit::singleline(&mut text).id(id).frame(egui::Frame::NONE).font(font).hint_text(egui::RichText::new(tr!("graph-wip-hint")).color(c.fg3)).align(Align2::LEFT_CENTER).desired_width(box_w - 12.0);
                     let er = ui.put(box_rect.shrink2(vec2(6.0, 0.0)), edit);
                     if er.gained_focus() {
@@ -1234,7 +1241,7 @@ impl App {
                             wip_commit = Some(shift);
                         }
                     }
-                    widgets::counts(ui, &painter, box_rect.right() + 10.0, rect.center().y, [wip_modified, wip_added, wip_deleted], 13.0);
+                    widgets::counts(ui, &painter, box_rect.right() + 10.0, rect.center().y, [wip_modified, wip_added, wip_deleted], crate::app::theme::text::BODY);
                     continue;
                 }
                 let i = d - off;
@@ -1243,17 +1250,17 @@ impl App {
                         let center = rect.center_top() + vec2(0.0, ROW / 2.0);
                         let center = pos2(origin.x + viewport.center().x, center.y);
                         if let Some(err) = &r.page_error {
-                            let resp = ui.put(Rect::from_center_size(center, vec2(220.0, ROW)), egui::Label::new(egui::RichText::new(tr!("graph-could-not-load-history-retry")).size(12.0).color(c.link)).sense(Sense::click())).tip(err);
+                            let resp = graph_row_button(ui, center, tr!("graph-could-not-load-history-retry")).tip(err);
                             if resp.clicked() {
                                 want_more = true;
                             }
                         } else if !lazy {
-                            let resp = ui.put(Rect::from_center_size(center, vec2(220.0, ROW)), egui::Label::new(egui::RichText::new(tr!("graph-load-more-commits")).size(12.0).color(c.link)).sense(Sense::click()));
+                            let resp = graph_row_button(ui, center, tr!("graph-load-more-commits"));
                             if resp.clicked() {
                                 want_more = true;
                             }
                         } else {
-                            painter.text(center, Align2::CENTER_CENTER, tr!("graph-loading-more-commits"), FontId::proportional(12.0), c.fg3);
+                            painter.text(center, Align2::CENTER_CENTER, tr!("graph-loading-more-commits"), FontId::proportional(text::SMALL), c.fg3);
                             ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
                         }
                     }
@@ -1295,10 +1302,10 @@ impl App {
                     && let Some(label) = timelines.get(&i)
                 {
                     painter.line_segment([rect.left_top(), rect.right_top()], Stroke::new(1.0, c.line));
-                    let g = painter.layout_no_wrap(label.clone(), FontId::proportional(10.0), c.fg2);
+                    let g = painter.layout_no_wrap(label.clone(), FontId::proportional(text::MICRO), c.fg2);
                     let right = origin.x + viewport.right();
                     let lr = Rect::from_min_size(pos2(right - g.size().x - 12.0, rect.top() - 8.0), g.size() + vec2(12.0, 1.0));
-                    painter.rect_filled(lr, CornerRadius::same(2), c.panel);
+                    painter.rect_filled(lr, CornerRadius::same(crate::app::theme::radius::XS), c.panel);
                     painter.galley(lr.min + vec2(6.0, 0.0), g, c.fg2);
                 }
                 let graph_left = rect.left() + lay.refs;
@@ -1330,7 +1337,7 @@ impl App {
                             lresp.dnd_set_drag_payload(BranchDrag::new(tab, first));
                         }
                         if lresp.dnd_hover_payload::<BranchDrag>().is_some_and(|source| source.accepts(tab, first)) {
-                            painter.rect_stroke(label_rect.expand(2.0), CornerRadius::same(4), Stroke::new(2.0, ACCENT), StrokeKind::Outside);
+                            painter.rect_stroke(label_rect.expand(2.0), CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(2.0, ACCENT), StrokeKind::Outside);
                         }
                         if let Some(source) = lresp.dnd_release_payload::<BranchDrag>().filter(|source| source.accepts(tab, first)) {
                             let target = first.clone();
@@ -1353,7 +1360,7 @@ impl App {
                         let lresp = if compact_stack {
                             lresp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tr!("graph-browse-branches-and-tags-on-this")));
                             if lresp.has_focus() {
-                                painter.rect_stroke(label_rect, CornerRadius::same(2), Stroke::new(1.0, ACCENT), StrokeKind::Inside);
+                                painter.rect_stroke(label_rect, CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(1.0, ACCENT), StrokeKind::Inside);
                             }
                             lresp.tip(tr!("graph-search-branches-and-tags-on-this"))
                         } else if more > 0 {
@@ -1375,8 +1382,8 @@ impl App {
                         let picker = if show_more {
                             painter.line_segment([pos2(end_x, rect.center().y), pos2(end_x + 5.0, rect.center().y)], Stroke::new(2.0, color));
                             let mr = Rect::from_min_size(pos2(end_x + 5.0, rect.center().y - INNER / 2.0), vec2(more_w - 5.0, INNER));
-                            painter.rect_filled(mr, CornerRadius::same(2), fill);
-                            painter.text(mr.center(), Align2::CENTER_CENTER, format!("+{more}"), FontId::proportional(11.0), c.fg);
+                            painter.rect_filled(mr, CornerRadius::same(crate::app::theme::radius::SM), fill);
+                            painter.text(mr.center(), Align2::CENTER_CENTER, format!("+{more}"), FontId::proportional(text::CAPTION), c.fg);
                             let mresp = commit_row_target(ui, mr, ui.scope_id().with(("more_refs", tab, &commit.sha)), tr!("graph-browse-branches-and-tags-on-this"), false);
                             end_x = mr.right();
                             if mresp.hovered() || mresp.dnd_hover_payload::<BranchDrag>().is_some_and(|source| source.accepts(tab, first)) {
@@ -1416,11 +1423,11 @@ impl App {
                                     continue;
                                 }
                                 let label = format!("✎ {changes}");
-                                let g2 = ui.painter().layout_no_wrap(label, FontId::proportional(11.0), c.white(0.95));
-                                let pill = Rect::from_min_size(pos2(end_x + 4.0, rect.center().y - INNER / 2.0), vec2(g2.size().x + 10.0, INNER));
-                                painter.rect(pill, CornerRadius::same(3), WARN.gamma_multiply(0.25), Stroke::new(1.0, WARN.gamma_multiply(0.8)), StrokeKind::Inside);
-                                painter.galley(pos2(pill.left() + 5.0, pill.center().y - g2.size().y / 2.0), g2, c.white(0.95));
-                                let presp = ui.interact(pill, ui.scope_id().with(("wt_wip", &wt.path)), Sense::click());
+                                // A Warn badge with the worktree's uncommitted changes; it opens the worktree.
+                                let g2 = widgets::badge_galley(ui, &label, widgets::Tone::Warn);
+                                let pill = Rect::from_min_size(pos2(end_x + 4.0, rect.center().y - 8.0), vec2(widgets::badge_width(&g2), 16.0));
+                                let presp = widgets::clickable(ui, pill, ui.scope_id().with(("wt_wip", &wt.path)), egui::Role::Button, &label, CornerRadius::same(crate::app::theme::radius::pill(pill.height())));
+                                widgets::paint_badge(&painter, pill.left_center(), g2, widgets::Tone::Warn);
                                 if presp.tip(tr!("graph-worktree-uncommitted-changes", count = changes, path = wt.path)).clicked() {
                                     let p = wt.path.clone();
                                     later.push(Box::new(move |app| app.open_repo(&p)));
@@ -1448,7 +1455,7 @@ impl App {
                             let mut stack_tag: Option<bool> = None;
                             egui::Area::new(stack_id.with("area")).order(egui::Order::Foreground).fixed_pos(pos2(left, top)).constrain(false).show(ui.ctx(), |ui| {
                                 let (area, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
-                                ui.painter().rect_filled(area, CornerRadius::same(2), fill);
+                                ui.painter().rect_filled(area, CornerRadius::same(crate::app::theme::radius::LG), fill);
                                 let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(egui::Layout::top_down(egui::Align::Min)));
                                 inner.set_clip_rect(area);
                                 egui::ScrollArea::vertical().id_salt(stack_id.with("scroll")).max_height(h).auto_shrink([false, true]).show(&mut inner, |ui| {
@@ -1510,9 +1517,9 @@ impl App {
                             (row.col == lane).then(|| by_sha.get(commits[j].sha.as_str()).and_then(|v| v.first().copied())).flatten()
                         });
                         if let Some(g) = ghost {
-                            let galley = widgets::fit(ui, &g.name, FontId::proportional(12.5), c.fg.gamma_multiply(0.6), zone.width() - REF_MARGIN - 20.0);
+                            let galley = widgets::fit(ui, &g.name, FontId::proportional(text::ROW), c.fg.gamma_multiply(0.6), zone.width() - REF_MARGIN - 20.0);
                             let gr2 = Rect::from_min_size(pos2(end_x, rect.center().y - INNER / 2.0), vec2(galley.size().x + 10.0, INNER));
-                            painter.rect_stroke(gr2, CornerRadius::same(3), Stroke::new(1.0, color.gamma_multiply(0.6)), StrokeKind::Inside);
+                            painter.rect_stroke(gr2, CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(1.0, color.gamma_multiply(0.6)), StrokeKind::Inside);
                             painter.galley(pos2(gr2.left() + 5.0, gr2.center().y - galley.size().y / 2.0), galley, c.fg);
                             end_x = gr2.right();
                         }
@@ -1547,16 +1554,16 @@ impl App {
                 painter.rect_filled(Rect::from_min_size(pos2(msg.left(), msg.center().y - INNER / 2.0), vec2(2.0, INNER)), CornerRadius::ZERO, color.gamma_multiply(fade));
                 let mut tx = msg.left() + SUMMARY_MARGIN;
                 if match_set.contains(&i) {
-                    painter.circle_filled(pos2(tx + 3.0, msg.center().y), 3.0, Color32::from_rgb(0xf2, 0xca, 0x33));
+                    painter.circle_filled(pos2(tx + 3.0, msg.center().y), 3.0, crate::app::theme::MATCH);
                     tx += 12.0;
                 }
                 let faded = if sel { 0.5 } else { 0.2 };
                 let text_alpha = if hover_active && !highlighted.contains(&i) { 1.0 - (1.0 - faded) * dim_t } else { 1.0 } * fade;
                 let mut job = egui::text::LayoutJob::default();
-                job.append(summary, 0.0, egui::TextFormat::simple(FontId::proportional(12.5), c.fg.gamma_multiply(text_alpha)));
+                job.append(summary, 0.0, egui::TextFormat::simple(FontId::proportional(text::ROW), c.fg.gamma_multiply(text_alpha)));
                 if cols.description && !commit.body.is_empty() {
                     let body = commit.body.split(['\r', '\n']).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" | ");
-                    job.append(&body, 8.0, egui::TextFormat::simple(FontId::proportional(12.5), c.fg3.gamma_multiply(text_alpha)));
+                    job.append(&body, 8.0, egui::TextFormat::simple(FontId::proportional(text::ROW), c.fg3.gamma_multiply(text_alpha)));
                 }
                 super::fonts::compose_emoji(&mut job, super::fonts::use_emoji_font(ui.ctx()));
                 job.wrap = egui::text::TextWrapping::truncate_at_width((msg.right() - tx - 8.0).max(0.0));
@@ -1568,7 +1575,7 @@ impl App {
                     let cell = Rect::from_min_size(pos2(ex, rect.top()), vec2(*w, ROW));
                     painter.line_segment([cell.left_top(), cell.left_bottom()], Stroke::new(1.0, c.white(0.05)));
                     let clip = painter.with_clip_rect(cell);
-                    let font = FontId::proportional(12.0);
+                    let font = FontId::proportional(text::SMALL);
                     match col {
                         Col::Author => {
                             widgets::paint_avatar_source(ui, pos2(cell.left() + 8.0 + 9.0, cell.center().y), 18.0, &commit.author, &commit.email, v.data.avatar_source.as_ref(), &commit.sha);
@@ -1577,11 +1584,11 @@ impl App {
                         }
                         Col::Date => {
                             let g = widgets::fit(ui, &widgets::format_date(commit.time, &date_fmt), font, c.fg.gamma_multiply(fade), w - 12.0);
-                            clip.galley(pos2(cell.left() + 8.0, cell.center().y - g.size().y / 2.0), g, c.fg);
+                            clip.galley(pos2(cell.left() + 8.0, cell.center().y - g.size().y / 2.0), g, c.fg2);
                         }
                         Col::Sha => {
                             let short: String = commit.sha.chars().take(m::SHORT_SHA_LENGTH as usize).collect();
-                            clip.text(pos2(cell.left() + 8.0, cell.center().y), Align2::LEFT_CENTER, short, FontId::monospace(12.0), c.fg2.gamma_multiply(fade));
+                            clip.text(pos2(cell.left() + 8.0, cell.center().y), Align2::LEFT_CENTER, short, FontId::monospace(text::CODE), c.fg2.gamma_multiply(fade));
                         }
                         _ => match stats.get(&commit.sha) {
                             None => {
@@ -1590,17 +1597,17 @@ impl App {
                             }
                             Some(s) => {
                                 let files = tr!("graph-file-count", count = s.files);
-                                let g = painter.layout_no_wrap(files, FontId::proportional(11.0), Color32::from_rgb(0xe2, 0xc0, 0x8d));
+                                let g = painter.layout_no_wrap(files, FontId::proportional(text::CAPTION), c.fg2);
                                 let gw = g.size().x;
                                 clip.galley(pos2(cell.left() + 8.0, cell.center().y - g.size().y / 2.0), g, c.fg);
                                 let barr = Rect::from_min_max(pos2(cell.left() + 14.0 + gw, cell.center().y - 3.0), pos2(cell.right() - 6.0, cell.center().y + 3.0));
                                 if barr.width() > 20.0 {
-                                    clip.rect_filled(barr, CornerRadius::same(1), c.white(0.05));
+                                    clip.rect_filled(barr, CornerRadius::same(crate::app::theme::radius::XS), c.white(0.05));
                                     let sum = (s.added + s.deleted).max(1) as f32;
                                     let aw = barr.width() * s.added as f32 / sum;
                                     let dw = barr.width() * s.deleted as f32 / sum;
-                                    clip.rect_filled(Rect::from_min_size(barr.min, vec2(aw, 6.0)), CornerRadius::ZERO, Color32::from_rgb(0x34, 0x7d, 0x39));
-                                    clip.rect_filled(Rect::from_min_size(barr.min + vec2(aw, 0.0), vec2(dw, 6.0)), CornerRadius::ZERO, Color32::from_rgb(0xc9, 0x3c, 0x37));
+                                    clip.rect_filled(Rect::from_min_size(barr.min, vec2(aw, 6.0)), CornerRadius::ZERO, crate::app::theme::GOOD);
+                                    clip.rect_filled(Rect::from_min_size(barr.min + vec2(aw, 0.0), vec2(dw, 6.0)), CornerRadius::ZERO, crate::app::theme::BAD);
                                 }
                             }
                         },
@@ -1708,7 +1715,7 @@ impl App {
                     if stash_of.contains_key(commit.sha.as_str()) {
                         // A stash: a dashed box with the stash icon.
                         let b = Rect::from_center_size(pos2(x, yc), Vec2::splat(NODE - 4.0));
-                        gp.rect_filled(b, CornerRadius::same(3), c.app);
+                        gp.rect_filled(b, CornerRadius::same(crate::app::theme::radius::SM), c.app);
                         let corners = [b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom(), b.left_top()];
                         gp.extend(egui::Shape::dashed_line(&corners, Stroke::new(1.5, color.gamma_multiply(fade)), 3.0, 2.0));
                         icons::paint(ui, Rect::from_center_size(pos2(x, yc), Vec2::splat(11.0)), Icon::Archive, 11.0, color.gamma_multiply(fade));
@@ -1851,7 +1858,7 @@ impl App {
         };
         let graph = ui.max_rect();
         let width = (graph.width() - 16.0).clamp(140.0, 426.0);
-        let margin = egui::Margin::same(8);
+        let margin = egui::Margin::same(crate::app::theme::space::SM as i8);
         egui::Area::new(ui.scope_id().with(("commit_search_overlay", tab)))
             .order(egui::Order::Foreground)
             .fixed_pos(pos2(graph.right() - width - 8.0, ui.cursor().top() + 6.0))
@@ -1861,10 +1868,10 @@ impl App {
                     ui.horizontal(|ui| {
                         let w = (ui.available_width() - 88.0).max(36.0);
                         let id = ui.scope_id().with(("search", tab));
-                        let (rect, _) = ui.allocate_exact_size(vec2(w, 24.0), Sense::hover());
+                        let (rect, _) = ui.allocate_exact_size(vec2(w, crate::app::theme::size::CONTROL_SM), Sense::hover());
                         let focused = ui.memory(|m| m.has_focus(id));
-                        ui.painter().rect(rect, CornerRadius::same(3), c.field, Stroke::new(1.0, if focused { ACCENT } else { c.white(0.1) }), StrokeKind::Inside);
-                        let edit = egui::TextEdit::singleline(&mut r.ui.search).id(id).frame(egui::Frame::NONE).font(FontId::proportional(12.5)).hint_text(egui::RichText::new(tr!("graph-search-commits-by-message-author-or")).color(c.fg3)).align(Align2::LEFT_CENTER).desired_width(w - 12.0);
+                        super::widgets::paint_field_frame(ui.painter(), rect, focused, ui.rect_contains_pointer(rect));
+                        let edit = egui::TextEdit::singleline(&mut r.ui.search).id(id).frame(egui::Frame::NONE).font(FontId::proportional(text::ROW)).hint_text(egui::RichText::new(tr!("graph-search-commits-by-message-author-or")).color(c.fg3)).align(Align2::LEFT_CENTER).desired_width(w - 12.0);
                         let escape = !super::dialog_open(ui.ctx()) && !egui::Popup::is_any_open(ui.ctx())
                             && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
                         let resp = ui.put(rect.shrink2(vec2(6.0, 0.0)), edit);
@@ -1892,24 +1899,24 @@ impl App {
                         }
                     });
                     ui.horizontal_wrapped(|ui| {
-                        if widgets::link(ui, tr!("graph-history-filters"), 11.5).clicked() {
+                        if widgets::link(ui, tr!("graph-history-filters"), crate::app::theme::text::CAPTION).clicked() {
                             later.push(Box::new(move |app| app.edit_history_filter(tab)));
                         }
-                        ui.add_space(8.0);
+                        ui.add_space(crate::app::theme::space::SM);
                         if !r.ui.search.trim().is_empty() && !changed {
                             let position = current.and_then(|i| matches.binary_search(&i).ok()).map_or(0, |i| i + 1);
                             let scope = if v.data.has_more { "loaded" } else { "all" };
                             let progress = if position == 0 { tr!("graph-search-match-count", scope = scope, count = matches.len()) } else { tr!("graph-search-match-position", scope = scope, position = position, count = matches.len()) };
-                            ui.label(egui::RichText::new(progress).size(11.5).color(c.fg2));
+                            ui.label(egui::RichText::new(progress).size(text::CAPTION).color(c.fg2));
                             if r.ui.search_advance.is_some() && (r.page_loading || r.loading) {
-                                ui.label(egui::RichText::new(tr!("graph-searching-older-commits")).size(11.5).color(c.fg2));
+                                ui.label(egui::RichText::new(tr!("graph-searching-older-commits")).size(text::CAPTION).color(c.fg2));
                             } else if v.data.has_more && search_match(matches, current, true, true).is_none()
-                                && widgets::link(ui, tr!("graph-search-older-commits"), 11.5).clicked()
+                                && widgets::button(ui, widgets::Kind::Default, None, tr!("graph-search-older-commits"), crate::app::theme::size::CONTROL_XS, true).clicked()
                             {
                                 jump = Some(true);
                             }
                             if let Some(error) = &r.page_error {
-                                ui.label(egui::RichText::new(tr!("graph-could-not-load-older-commits")).size(11.5).color(WARN)).tip(error);
+                                ui.label(egui::RichText::new(tr!("graph-could-not-load-older-commits")).size(text::CAPTION).color(WARN)).tip(error);
                             }
                         }
                     });
@@ -2075,8 +2082,8 @@ fn ref_width(ui: &Ui, r: &GitRef, remote: Option<&GitRef>, v: &RepoView, pr: Opt
     let head = r.kind == RefKind::Local && Some(&r.name) == v.data.head_branch.as_ref();
     let icons = ref_icons(r, remote).len() + usize::from(head) + usize::from(pr.is_some());
     let counts = ref_counts(r);
-    let counts_w = ui.painter().layout_no_wrap(counts, FontId::proportional(10.5), p().fg).size().x;
-    let name_w = ui.painter().layout_no_wrap(r.name.clone(), FontId::proportional(12.0), p().fg).size().x;
+    let counts_w = ui.painter().layout_no_wrap(counts, FontId::proportional(text::MICRO), p().fg).size().x;
+    let name_w = ui.painter().layout_no_wrap(r.name.clone(), FontId::proportional(text::SMALL), p().fg).size().x;
     2.0 * REF_LABEL_PAD + REF_LABEL_GAP + icons as f32 * REF_LABEL_ICON + name_w + counts_w
 }
 
@@ -2085,7 +2092,7 @@ fn ref_label(ui: &mut Ui, painter: &egui::Painter, left_center: Pos2, max_w: f32
     let c = p();
     let ink = c.fg.gamma_multiply(fade);
     let head = r.kind == RefKind::Local && Some(&r.name) == v.data.head_branch.as_ref();
-    let font = FontId::proportional(12.0);
+    let font = FontId::proportional(text::SMALL);
     let full_name = painter.layout_no_wrap(r.name.clone(), font.clone(), ink);
     // Keep enough room for a short branch name before adding the optional badges.
     let name_floor = full_name.size().x.min(30.0);
@@ -2101,7 +2108,7 @@ fn ref_label(ui: &mut Ui, painter: &egui::Painter, left_center: Pos2, max_w: f32
     }
     let icons_w = kinds.len() as f32 * REF_LABEL_ICON;
     let counts = ref_counts(r);
-    let counts = (!counts.is_empty()).then(|| painter.layout_no_wrap(counts, FontId::proportional(10.5), ink));
+    let counts = (!counts.is_empty()).then(|| painter.layout_no_wrap(counts, FontId::proportional(text::MICRO), ink));
     let counts = counts.filter(|count| room - head_w - icons_w >= count.size().x);
     let counts_w = counts.as_ref().map_or(0.0, |count| count.size().x);
     let gap = if kinds.is_empty() && counts.is_none() { 0.0 } else { REF_LABEL_GAP };
@@ -2113,9 +2120,9 @@ fn ref_label(ui: &mut Ui, painter: &egui::Painter, left_center: Pos2, max_w: f32
         let resp = ui.interact(rect, id, sense);
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), describe_ref(r, v)));
         let painter = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
-        painter.rect_filled(rect, CornerRadius::same(2), fill.gamma_multiply(fade));
+        painter.rect_filled(rect, CornerRadius::same(crate::app::theme::radius::SM), fill.gamma_multiply(fade));
         if head {
-            painter.rect_stroke(rect, CornerRadius::same(2), Stroke::new(1.5, ACCENT.gamma_multiply(fade)), StrokeKind::Inside);
+            painter.rect_stroke(rect, CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(1.5, ACCENT.gamma_multiply(fade)), StrokeKind::Inside);
         }
         let icon = if r.kind == RefKind::Tag { Icon::Tag } else { Icon::GitBranch };
         icons::paint(ui, rect, icon, 12.0_f32.min(w), ink);
@@ -2127,9 +2134,9 @@ fn ref_label(ui: &mut Ui, painter: &egui::Painter, left_center: Pos2, max_w: f32
     let resp = ui.interact(rect, id, sense);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), describe_ref(r, v)));
     let painter = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
-    painter.rect_filled(rect, CornerRadius::same(2), fill.gamma_multiply(fade));
+    painter.rect_filled(rect, CornerRadius::same(crate::app::theme::radius::SM), fill.gamma_multiply(fade));
     if head {
-        painter.rect_stroke(rect, CornerRadius::same(2), Stroke::new(1.5, ACCENT.gamma_multiply(fade)), StrokeKind::Inside);
+        painter.rect_stroke(rect, CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(1.5, ACCENT.gamma_multiply(fade)), StrokeKind::Inside);
     }
     let mut x = rect.left() + REF_LABEL_PAD;
     if show_head {
@@ -2150,16 +2157,6 @@ fn ref_label(ui: &mut Ui, painter: &egui::Painter, left_center: Pos2, max_w: f32
 }
 
 /// A full-width bar of `height` with a fill, its contents laid out left to right.
-fn bar(ui: &mut Ui, height: f32, fill: Color32, add: impl FnOnce(&mut Ui)) {
-    let c = p();
-    let w = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(vec2(w, height), Sense::hover());
-    ui.painter().rect_filled(rect, CornerRadius::ZERO, fill);
-    ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, c.black(0.3)));
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
-    add(&mut child);
-}
-
 /// "Merging x into y" / "Rebasing …" with Skip, Continue and Abort.
 fn state_banner(ui: &mut Ui, tab: u64, v: &RepoView, note: &str, later: &mut Vec<Later>) {
     let c = p();
@@ -2188,22 +2185,24 @@ fn state_banner(ui: &mut Ui, tab: u64, v: &RepoView, note: &str, later: &mut Vec
             None => Action::ContinueRebase,
         }
     };
-    bar(ui, 34.0, WARN.gamma_multiply(0.25), |ui| {
+    widgets::banner(ui, Some(WARN), |ui| {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add_space(8.0);
-            ui.spacing_mut().item_spacing.x = 8.0;
+            ui.add_space(crate::app::theme::space::SM);
+            ui.spacing_mut().item_spacing.x = crate::app::theme::space::SM;
             let operation = if v.data.interactive_pick { "cherry-pick" } else { sequencer.unwrap_or("rebase") };
             let abort = if merging { tr!("graph-abort-merge").to_owned() } else { tr!("graph-abort-operation", operation = operation) };
             let proceed = tr!("graph-continue-operation", operation = operation);
             let more_actions = rebasing || sequencer.is_some();
             let (abort_clicked, continue_clicked, skip_clicked) = if ui.available_width() < if more_actions { 340.0 } else { 140.0 } {
-                ui.menu_button(tr!("graph-recovery"), |ui| {
+                // A narrow banner gathers the recovery actions under one button.
+                let recovery_button = widgets::small(ui, Kind::Default, tr!("graph-recovery"));
+                egui::Popup::menu(&recovery_button).show(|ui| {
                     let abort_clicked = widgets::small(ui, Kind::Danger, &abort).clicked();
                     let continue_clicked = more_actions && !v.data.empty_pick && widgets::small(ui, Kind::Success, &proceed).clicked();
                     let skip_clicked = more_actions && widgets::small(ui, Kind::Default, tr!("graph-skip-commit")).clicked();
                     if abort_clicked || continue_clicked || skip_clicked { ui.close(); }
                     (abort_clicked, continue_clicked, skip_clicked)
-                }).inner.unwrap_or_default()
+                }).map(|shown| shown.inner).unwrap_or_default()
             } else {
                 let abort_clicked = widgets::small(ui, Kind::Danger, &abort).clicked();
                 let continue_clicked = more_actions && !v.data.empty_pick && widgets::small(ui, Kind::Success, &proceed).clicked();
@@ -2211,8 +2210,8 @@ fn state_banner(ui: &mut Ui, tab: u64, v: &RepoView, note: &str, later: &mut Vec
                 (abort_clicked, continue_clicked, skip_clicked)
             };
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                ui.add_space(12.0);
-                ui.add(egui::Label::new(egui::RichText::new(&text).size(12.5).color(c.fg)).truncate()).tip(&text);
+                ui.add_space(crate::app::theme::space::MD);
+                ui.add(egui::Label::new(egui::RichText::new(&text).size(text::ROW).color(c.fg)).truncate()).tip(&text);
             });
             if abort_clicked {
                 let a = if merging {
@@ -2312,7 +2311,7 @@ fn marker_ticks(rows: &MarkerRows, total: usize, height: f32) -> Vec<Tick> {
         (&rows.tags, 2, 1, Color32::from_rgb(0xaf, 0xfc, 0xff), block),
         (&rows.remote, 2, 1, Color32::from_rgb(0xff, 0xd6, 0x8b), block),
         (&rows.local, 0, 1, Color32::from_rgb(0xff, 0xa5, 0x00), block),
-        (&rows.matches, 1, 1, Color32::from_rgb(0xe6, 0xe6, 0x2b), block),
+        (&rows.matches, 1, 1, crate::app::theme::MATCH, block),
         (&rows.upstream, 1, 2, Color32::from_rgb(0x9b, 0xff, 0x9b), block),
         (&rows.head, 0, 2, Color32::from_rgb(0x16, 0xc2, 0x16), block),
         (&rows.selection, 0, 3, Color32::from_rgb(0x08, 0x21, 0xff), line),
@@ -2573,6 +2572,14 @@ impl WipLanes {
     fn crosses_wip(&self, lane: usize, i: usize) -> bool {
         i < self.wip_end && lane >= self.wip_lane
     }
+}
+
+/// A compact button centred on `center`, for the row after the last loaded commit.
+fn graph_row_button(ui: &mut Ui, center: egui::Pos2, label: &str) -> egui::Response {
+    let height = crate::app::theme::size::CONTROL_XS;
+    let width = widgets::button_width(ui, None, label, height);
+    let area = Rect::from_center_size(center, vec2(width, height));
+    widgets::put(ui, area, ("graph_row_button", label), |ui| widgets::button(ui, widgets::Kind::Default, None, label, height, true))
 }
 
 #[cfg(test)]

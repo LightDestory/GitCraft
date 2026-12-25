@@ -38,7 +38,6 @@ graph-reset-column-widths = 열 너비 재설정
 graph-reset-columns-to-default-layout = 기본 레이아웃으로 열 재설정
 graph-reset-columns-to-compact-layout = 열을 컴팩트 레이아웃으로 재설정
 graph-customize-this-repository = 이 저장소 사용자 정의
-graph-smart-branch-visibility = ✓ 스마트 브랜치 표시
 graph-smart-branch-visibility-2 = 스마트 브랜치 가시성
 graph-save-current-layout = 현재 레이아웃 저장…
 graph-use-profile-defaults = 기본 프로필 사용

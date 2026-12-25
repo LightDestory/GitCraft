@@ -401,7 +401,6 @@ prefs-default-profile = Hồ sơ mặc định
 prefs-author-email = Thư điện tử tác giả
 prefs-author-name = Tên tác giả
 prefs-profile-name = Tên hồ sơ ▴
-prefs-current-profile-marker = hiện tại
 prefs-edit-profile = Sửa hồ sơ
 prefs-switch-to-this-profile = Chuyển sang hồ sơ này
 prefs-delete-profile = Xoá hồ sơ

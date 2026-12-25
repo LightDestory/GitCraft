@@ -159,7 +159,6 @@ app-edit = Úpravy
 app-view = Zobrazení
 app-help = Nápověda
 app-diagnostics-copied = Diagnostika zkopírována
-app-version-stage-6 = Verze { $version } · Stage 6
 app-a-graphical-git-client-built-with = Grafický Git klient postavený v Rustu. Každá akce spouští skutečný příkazový řádek Git.
 app-could-not-save-preferences = Nelze uložit předvolby: { $error }
 app-rebased = Rebase { $branch }

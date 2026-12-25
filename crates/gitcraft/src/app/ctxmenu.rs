@@ -11,28 +11,35 @@ use super::widgets::{self, Kind, REMOVED, Tip};
 use gitcraft_core::actions::Action;
 use gitcraft_core::git::{Commit, GitRef, RefKind, Stash};
 use gitcraft_core::session::RepoView;
+use crate::app::theme::text;
 
 /// Work to do with the app once the frame is drawn.
 pub type Later = Box<dyn FnOnce(&mut App)>;
 
 pub enum Entry {
-    Item { label: String, enabled: bool, danger: bool, run: Later },
+    /// `checked` is `Some` for an item that can be on or off, such as a column or the chosen agent.
+    Item { label: String, enabled: bool, danger: bool, checked: Option<bool>, run: Later },
     Sub { label: String, enabled: bool, children: Vec<Entry> },
     Separator,
     Heading(String),
 }
 
 pub fn item(label: impl Into<String>, run: impl FnOnce(&mut App) + 'static) -> Entry {
-    Entry::Item { label: label.into(), enabled: true, danger: false, run: Box::new(run) }
+    Entry::Item { label: label.into(), enabled: true, danger: false, checked: None, run: Box::new(run) }
+}
+
+/// An item that is on or off: a tick marks it while `on`. Don't type a ✓ into the label.
+pub fn check(label: impl Into<String>, on: bool, run: impl FnOnce(&mut App) + 'static) -> Entry {
+    Entry::Item { label: label.into(), enabled: true, danger: false, checked: Some(on), run: Box::new(run) }
 }
 
 pub fn danger(label: impl Into<String>, run: impl FnOnce(&mut App) + 'static) -> Entry {
-    Entry::Item { label: label.into(), enabled: true, danger: true, run: Box::new(run) }
+    Entry::Item { label: label.into(), enabled: true, danger: true, checked: None, run: Box::new(run) }
 }
 
 pub fn off(entry: Entry, enabled: bool) -> Entry {
     match entry {
-        Entry::Item { label, danger, run, .. } => Entry::Item { label, enabled, danger, run },
+        Entry::Item { label, danger, checked, run, .. } => Entry::Item { label, enabled, danger, checked, run },
         Entry::Sub { label, children, .. } => Entry::Sub { label, enabled, children },
         other => other,
     }
@@ -46,10 +53,45 @@ pub fn act(tab: u64, action: Action) -> impl FnOnce(&mut App) {
     move |app| app.act(tab, action)
 }
 
+/// The width of the column that holds the tick of checked items.
+const CHECK_COLUMN: f32 = 16.0;
+
+/// The tick column before an item's label: an accent check icon while `on`, empty otherwise, so every
+/// label in a menu with check items starts at the same x.
+pub fn check_column<'a>(on: bool) -> egui::Atom<'a> {
+    egui::Atom::paint(egui::Vec2::splat(CHECK_COLUMN), move |ui, args| {
+        if on {
+            icons::paint(ui, args.rect, Icon::Check, super::theme::size::ICON, ACCENT);
+        }
+    })
+}
+
+/// A row of a hand-built pop-up menu whose rows keep the tick column, drawn as [`show`] draws its items.
+/// `on` is `Some` for a row that can be ticked: an option that is on or off, or with `choice` one
+/// choice of a set (screen readers hear a check item or a radio item). `None` keeps the column empty.
+pub fn check_row(ui: &mut egui::Ui, label: &str, on: Option<bool>, choice: bool) -> egui::Response {
+    let button = egui::Button::new((check_column(on == Some(true)), egui::RichText::new(label).size(text::BODY)));
+    let response = ui.add(button.frame_when_inactive(false));
+    if let Some(on) = on {
+        response.ctx.accesskit_node_builder(response.id, |node| {
+            node.set_role(if choice { egui::accesskit::Role::MenuItemRadio } else { egui::accesskit::Role::MenuItemCheckBox });
+            node.set_label(label);
+            node.set_toggled(if on { egui::accesskit::Toggled::True } else { egui::accesskit::Toggled::False });
+        });
+    }
+    response
+}
+
+/// A submenu row in a menu of [`check_row`]s, with the tick column left empty.
+pub fn check_sub<R>(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui) -> R) {
+    ui.menu_button((check_column(false), egui::RichText::new(label).size(text::BODY)), add);
+}
+
 /// Draw `entries` in an open menu; the chosen one goes to `later`.
 pub fn show(ui: &mut egui::Ui, entries: Vec<Entry>, later: &mut Vec<Later>) {
-    let c = p();
     ui.set_min_width(220.0);
+    // A level with check items keeps the tick column on every row, as native menus do.
+    let column = entries.iter().any(|e| matches!(e, Entry::Item { checked: Some(_), .. }));
     let mut last_sep = true;
     let n = entries.len();
     for (i, e) in entries.into_iter().enumerate() {
@@ -61,13 +103,27 @@ pub fn show(ui: &mut egui::Ui, entries: Vec<Entry>, later: &mut Vec<Later>) {
                 }
             }
             Entry::Heading(text) => {
-                ui.label(egui::RichText::new(text).size(11.0).color(c.fg3));
+                widgets::menu_heading(ui, &text);
                 last_sep = false;
             }
-            Entry::Item { label, enabled, danger, run } => {
-                let text = egui::RichText::new(label).size(13.0);
+            Entry::Item { label, enabled, danger, checked, run } => {
+                let text = egui::RichText::new(&label).size(text::BODY);
                 let text = if danger { text.color(REMOVED) } else { text };
-                if ui.add_enabled(enabled, egui::Button::new(text).frame_when_inactive(false)).clicked() {
+                let button = if column {
+                    egui::Button::new((check_column(checked == Some(true)), text))
+                } else {
+                    egui::Button::new(text)
+                };
+                let response = ui.add_enabled(enabled, button.frame_when_inactive(false));
+                if let Some(on) = checked {
+                    // Screen readers hear a check item and whether it is on, not a tick character.
+                    response.ctx.accesskit_node_builder(response.id, |node| {
+                        node.set_role(egui::accesskit::Role::MenuItemCheckBox);
+                        node.set_label(label.as_str());
+                        node.set_toggled(if on { egui::accesskit::Toggled::True } else { egui::accesskit::Toggled::False });
+                    });
+                }
+                if response.clicked() {
                     later.push(run);
                     ui.close();
                 }
@@ -75,7 +131,12 @@ pub fn show(ui: &mut egui::Ui, entries: Vec<Entry>, later: &mut Vec<Later>) {
             }
             Entry::Sub { label, enabled, children } => {
                 ui.add_enabled_ui(enabled, |ui| {
-                    ui.menu_button(egui::RichText::new(label).size(13.0), |ui| show(ui, children, later));
+                    let text = egui::RichText::new(label).size(text::BODY);
+                    if column {
+                        ui.menu_button((check_column(false), text), |ui| show(ui, children, later));
+                    } else {
+                        ui.menu_button(text, |ui| show(ui, children, later));
+                    }
                 });
                 last_sep = false;
             }
@@ -101,14 +162,14 @@ pub fn attach_row(ui: &mut egui::Ui, row: &egui::Response, selected: bool, later
     button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("commands-more-actions")));
     let button = button.tip(tr!("commands-more-actions"));
     let focused = button.has_focus();
+    let corner = egui::CornerRadius::same(crate::app::theme::radius::SM);
+    // Drawn as `widgets::icon_button` is: bare, a fill under the pointer, and the shared focus ring.
+    super::widgets::focus_ring(ui, &button, rect, corner);
     if selected || focused || row.hovered() || button.hovered() || egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&button)) {
         if button.hovered() {
-            ui.painter().rect_filled(rect, egui::CornerRadius::same(3), c.white(0.1));
+            ui.painter().rect_filled(rect, corner, c.white(if button.is_pointer_button_down_on() { 0.06 } else { 0.09 }));
         }
-        if focused {
-            ui.painter().rect_stroke(rect, egui::CornerRadius::same(3), egui::Stroke::new(1.0, ACCENT), egui::StrokeKind::Inside);
-        }
-        icons::paint(ui, rect, Icon::EllipsisVertical, 14.0, if button.hovered() || focused { c.white(1.0) } else { c.fg2 });
+        icons::paint(ui, rect, Icon::EllipsisVertical, crate::app::theme::size::ICON, if button.hovered() || focused { c.white(1.0) } else { c.fg2 });
     }
     // Build the menu once, whichever trigger opens it.
     let build = std::cell::RefCell::new(Some(build));
@@ -243,18 +304,18 @@ fn drop_detail(v: &RepoView, action: &Action, worktree: Option<&str>) -> String 
 fn branch_drop_dialog(title: &str, mut actions: Vec<(String, String, Later)>) -> Dialog {
     let direction = title.to_owned();
     let draw = move |app: &mut App, ui: &mut egui::Ui| -> bool {
-        ui.add(egui::Label::new(egui::RichText::new(&direction).strong().size(13.0)).truncate()).on_hover_text(&direction);
-        ui.add_space(8.0);
+        ui.add(egui::Label::new(egui::RichText::new(&direction).font(crate::app::fonts::semibold(text::BODY))).truncate()).tip(&direction);
+        ui.add_space(crate::app::theme::space::SM);
         let selected = actions.iter().enumerate().position(|(index, (label, detail, _))| {
             if index > 0 {
-                ui.add_space(10.0);
+                ui.add_space(crate::app::theme::space::SM);
             }
             let display = fit_button_label(ui, label, ui.available_width());
-            let pressed = widgets::button_labeled(ui, Kind::Default, None, &display, label, 28.0, true)
-                .on_hover_text(format!("{label}\n{detail}"))
+            let pressed = widgets::button_labeled(ui, Kind::Default, None, &display, label, crate::app::theme::size::CONTROL, true)
+                .tip(format!("{label}\n{detail}"))
                 .clicked();
-            ui.add_space(4.0);
-            ui.add(egui::Label::new(egui::RichText::new(detail).size(11.5).color(p().fg3)).wrap());
+            ui.add_space(crate::app::theme::space::XS);
+            ui.add(egui::Label::new(egui::RichText::new(detail).size(text::CAPTION).color(p().fg3)).wrap());
             pressed
         });
         if let Some(index) = selected {

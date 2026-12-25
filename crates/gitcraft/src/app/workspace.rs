@@ -6,12 +6,13 @@ use super::icons::{self, Icon};
 use super::manage::{CheckedRepository, RepositoryReads};
 use super::theme::{ACCENT, BAD, GOOD, WARN, p};
 use super::widgets::{self, Kind, Tip};
-use egui::{Align, CornerRadius, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align, CornerRadius, FontId, Layout, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use gitcraft_core::hosting_api::HostedRepo;
 use gitcraft_core::workspace::{self, WorkspaceRepo};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use crate::app::theme::text;
 
 #[derive(Clone, Copy, PartialEq, Default)]
 enum Filter {
@@ -383,22 +384,21 @@ impl App {
         }
         ui.horizontal(|ui| {
             let width = (ui.available_width() - 100.0).max(160.0);
-            widgets::field(ui, &mut picker.query, tr!("repo-search-repositories"), width, 28.0, 12.5);
+            widgets::field(ui, &mut picker.query, tr!("repo-search-repositories"), width, crate::app::theme::size::CONTROL, crate::app::theme::text::BODY);
             let count = picker.selected.len();
-            ui.label(RichText::new(tr!("workspaces-selected-count", count = count)).size(12.0).color(if count > 0 { ACCENT } else { c.fg3 }));
+            ui.label(RichText::new(tr!("workspaces-selected-count", count = count)).size(text::SMALL).color(if count > 0 { ACCENT } else { c.fg3 }));
         });
-        ui.add_space(6.0);
+        ui.add_space(crate::app::theme::space::SM);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tr!("repo-clone-with")).size(11.5).color(c.fg3));
-            for (label, ssh) in [("HTTPS", false), ("SSH", true)] {
-                if widgets::button(ui, if picker.default_ssh == ssh { Kind::Primary } else { Kind::Default }, None, label, 22.0, true).clicked() {
-                    picker.default_ssh = ssh;
-                    self.settings.set("workspaceCloneProtocol", if ssh { "ssh" } else { "https" });
-                }
+            ui.label(RichText::new(tr!("repo-clone-with")).size(text::CAPTION).color(c.fg3));
+            if let Some(i) = widgets::segmented(ui, ui.scope_id().with("clone_protocol"), None, crate::app::theme::size::CONTROL_SM, &[(None, "HTTPS"), (None, "SSH")], usize::from(picker.default_ssh)) {
+                let ssh = i == 1;
+                picker.default_ssh = ssh;
+                self.settings.set("workspaceCloneProtocol", if ssh { "ssh" } else { "https" });
             }
-            ui.label(RichText::new(tr!("repo-for-newly-added-repositories")).size(11.0).color(c.fg3));
+            ui.label(RichText::new(tr!("repo-for-newly-added-repositories")).size(text::CAPTION).color(c.fg3));
         });
-        ui.add_space(8.0);
+        ui.add_space(crate::app::theme::space::SM);
         let needle = picker.query.trim().to_lowercase();
         let HostedPicker { services, selected, protocols, default_ssh, clone_after, .. } = picker;
         let default_ssh = *default_ssh;
@@ -406,31 +406,31 @@ impl App {
         let height = (ui.available_height() - 46.0).max(140.0);
         egui::ScrollArea::vertical().max_height(height).auto_shrink([false, true]).show(ui, |ui| {
             if services.iter().all(|service| !service.loading && !service.connected && service.error.is_none()) {
-                ui.add_space(16.0);
-                ui.label(RichText::new(tr!("repo-no-hosting-account-is-connected-connect")).size(12.5).color(c.fg3));
+                ui.add_space(crate::app::theme::space::LG);
+                ui.label(RichText::new(tr!("repo-no-hosting-account-is-connected-connect")).size(text::ROW).color(c.fg3));
                 return;
             }
             for service in services.iter_mut().filter(|service| service.connected || service.loading || service.error.is_some()) {
-                ui.add_space(8.0);
+                ui.add_space(crate::app::theme::space::SM);
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
                     icons::paint(ui, rect, service_icon(&service.id), 14.0, c.fg2);
-                    ui.label(RichText::new(&service.label).size(12.0).color(c.fg2));
+                    ui.label(RichText::new(&service.label).size(text::SMALL).color(c.fg2));
                 });
-                ui.add_space(3.0);
+                ui.add_space(crate::app::theme::space::XS);
                 if service.loading {
-                    ui.label(RichText::new(tr!("repo-loading-repositories")).size(12.0).color(c.fg3));
+                    ui.label(RichText::new(tr!("repo-loading-repositories")).size(text::SMALL).color(c.fg3));
                     continue;
                 }
                 if let Some(error) = &service.error {
-                    ui.add(egui::Label::new(RichText::new(error).size(12.0).color(WARN)).wrap());
+                    ui.add(egui::Label::new(RichText::new(error).size(text::SMALL).color(WARN)).wrap());
                     continue;
                 }
                 let repos: Vec<&HostedRepo> = service.repos.iter().filter(|repo| {
                     needle.is_empty() || format!("{} {}", repo.full_name, repo.description).to_lowercase().contains(&needle)
                 }).collect();
                 if repos.is_empty() {
-                    ui.label(RichText::new(tr!("repo-no-repositories")).size(12.0).color(c.fg3));
+                    ui.label(RichText::new(tr!("repo-no-repositories")).size(text::SMALL).color(c.fg3));
                 }
                 for repo in repos {
                     let key = repo_key(&service.id, repo);
@@ -440,7 +440,7 @@ impl App {
                     ui.push_id(&key, |ui| {
                         ui.horizontal(|ui| {
                             let mut on = selected.contains(&key);
-                            if widgets::checkbox(ui, &mut on, "", 12.5).clicked() {
+                            if widgets::checkbox(ui, &mut on, "", crate::app::theme::text::SMALL).clicked() {
                                 if on {
                                     selected.insert(key.clone());
                                 } else {
@@ -450,31 +450,29 @@ impl App {
                             let both = !repo.https_url.is_empty() && !repo.ssh_url.is_empty();
                             let room = (ui.available_width() - if both { 100.0 } else { 0.0 } - 48.0).max(100.0);
                             ui.allocate_ui_with_layout(vec2(room, 34.0), Layout::top_down(Align::Min), |ui| {
-                                ui.add(egui::Label::new(RichText::new(&repo.full_name).size(12.5).color(c.fg)).truncate());
+                                ui.add(egui::Label::new(RichText::new(&repo.full_name).size(text::ROW).color(c.fg)).truncate());
                                 if !repo.description.is_empty() {
-                                    ui.add(egui::Label::new(RichText::new(&repo.description).size(11.0).color(c.fg3)).truncate());
+                                    ui.add(egui::Label::new(RichText::new(&repo.description).size(text::CAPTION).color(c.fg3)).truncate());
                                 }
                             });
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if both {
                                     let ssh = uses_ssh(protocols, default_ssh, &service.id, repo);
-                                    for (label, value) in [("SSH", true), ("HTTPS", false)] {
-                                        if widgets::button(ui, if ssh == value { Kind::Primary } else { Kind::Default }, None, label, 22.0, true).clicked() {
-                                            protocols.insert(key.clone(), value);
-                                        }
+                                    if let Some(i) = widgets::segmented(ui, ui.scope_id().with(("protocol", &key)), None, crate::app::theme::size::CONTROL_SM, &[(None, "HTTPS"), (None, "SSH")], usize::from(ssh)) {
+                                        protocols.insert(key.clone(), i == 1);
                                     }
                                 }
                                 if repo.private {
-                                    ui.label(RichText::new(tr!("repo-private")).size(10.5).color(c.fg3));
+                                    crate::app::widgets::badge(ui, tr!("repo-private"), crate::app::widgets::Tone::Neutral);
                                 }
                             });
                         });
-                        ui.add_space(5.0);
+                        ui.add_space(crate::app::theme::space::XS);
                     });
                 }
             }
         });
-        ui.add_space(8.0);
+        ui.add_space(crate::app::theme::space::SM);
         let mut add = false;
         let mut connect = false;
         let count = services.iter().filter(|service| service.connected && !service.loading && service.error.is_none()).flat_map(|service| service.repos.iter().map(move |repo| (service, repo)))
@@ -485,12 +483,12 @@ impl App {
                 0 => tr!("repo-add-repositories").to_owned(),
                 count => tr!("repo-add-count-repositories", count = count),
             };
-            if widgets::button(ui, Kind::Primary, Some(Icon::Plus), &label, 28.0, count > 0).clicked() {
+            if widgets::button(ui, Kind::Primary, Some(Icon::Plus), &label, crate::app::theme::size::CONTROL, count > 0).clicked() {
                 add = true;
             }
-            widgets::checkbox(ui, clone_after, tr!("repo-clone-after-adding"), 12.0);
+            widgets::checkbox(ui, clone_after, tr!("repo-clone-after-adding"), crate::app::theme::text::SMALL);
             if services.iter().all(|service| !service.loading && !service.connected && service.error.is_none())
-                && widgets::button(ui, Kind::Default, Some(Icon::Plug), tr!("repo-open-integrations"), 28.0, true).clicked()
+                && widgets::button(ui, Kind::Default, Some(Icon::Plug), tr!("repo-open-integrations"), crate::app::theme::size::CONTROL, true).clicked()
             {
                 connect = true;
             }
@@ -524,8 +522,8 @@ impl App {
     fn workspace_body(&mut self, ui: &mut Ui, id: &str, state: &mut WorkspaceUi) -> bool {
         let c = p();
         let Some(record) = self.workspace_record(id) else {
-            ui.add_space(24.0);
-            ui.label(RichText::new(tr!("repo-this-workspace-no-longer-exists")).size(13.0).color(c.fg3));
+            ui.add_space(crate::app::theme::space::XL);
+            ui.label(RichText::new(tr!("repo-this-workspace-no-longer-exists")).size(text::BODY).color(c.fg3));
             return false;
         };
         let repos = workspace::repos(&record);
@@ -563,20 +561,24 @@ impl App {
         ui.add_space(2.0);
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.label(RichText::new(tr!("workspaces-workspace-heading")).size(10.0).color(c.fg3));
+                ui.label(RichText::new(tr!("workspaces-workspace-heading")).size(text::MICRO).color(c.fg3));
                 ui.horizontal(|ui| {
-                    let (swatch, response) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::click());
+                    let (swatch, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                    let response = widgets::clickable(ui, swatch, ui.auto_id_with(("workspace_colour", id)), egui::Role::Button, tr!("repo-change-workspace-colour"), CornerRadius::same(crate::app::theme::radius::SM));
                     let response = response.tip(tr!("repo-change-workspace-colour"));
                     icons::paint(ui, swatch, Icon::Layers, 15.0, super::workspaces::color_of(&record));
                     let current = record["color"].as_u64();
                     egui::Popup::menu(&response).id(egui::Id::unique(("workspace_color", id)))
                         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-                        ui.label(RichText::new(tr!("repo-workspace-colour")).size(11.5).color(c.fg3));
+                        ui.label(RichText::new(tr!("repo-workspace-colour")).size(text::CAPTION).color(c.fg3));
                         ui.horizontal_wrapped(|ui| {
                             for index in 0..super::widgets::LANE_COLORS.len() {
                                 let color = super::widgets::lane_color(index);
                                 let (rect, hit) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
-                                let hit = hit.tip(tr!("repo-colour", number = index + 1));
+                                let label = tr!("repo-colour", number = index + 1);
+                                hit.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, current == Some(index as u64), &label));
+                                widgets::focus_ring(ui, &hit, rect, CornerRadius::same(crate::app::theme::radius::LG));
+                                let hit = hit.tip(label);
                                 ui.painter().circle_filled(rect.center(), 7.0, color);
                                 if current == Some(index as u64) {
                                     ui.painter().circle_stroke(rect.center(), 9.5, Stroke::new(1.5, c.white(0.9)));
@@ -587,28 +589,28 @@ impl App {
                             }
                         });
                     });
-                    ui.label(RichText::new(record["name"].as_str().unwrap_or(tr!("repo-workspace"))).size(22.0).color(c.fg));
+                    ui.label(RichText::new(record["name"].as_str().unwrap_or(tr!("repo-workspace"))).font(crate::app::fonts::semibold(text::PAGE)).color(c.fg));
                 });
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if widgets::button(ui, Kind::Default, Some(Icon::Upload), tr!("repo-export"), 28.0, true).tip(tr!("repo-save-this-workspace-as-a-file")).clicked() {
+                if widgets::button(ui, Kind::Default, Some(Icon::Upload), tr!("repo-export"), crate::app::theme::size::CONTROL, true).tip(tr!("repo-save-this-workspace-as-a-file")).clicked() {
                     export = true;
                 }
-                if widgets::button(ui, Kind::Default, Some(Icon::Pencil), tr!("workspaces-edit-workspace"), 28.0, true).tip(tr!("workspaces-edit-the-workspace-name-and")).clicked() {
+                if widgets::button(ui, Kind::Default, Some(Icon::Pencil), tr!("workspaces-edit-workspace"), crate::app::theme::size::CONTROL, true).tip(tr!("workspaces-edit-the-workspace-name-and")).clicked() {
                     edit = true;
                 }
-                if widgets::button(ui, Kind::Primary, Some(Icon::Plus), tr!("repo-add-repositories"), 28.0, true).tip(tr!("repo-add-a-folder-a-remote-url")).clicked() {
+                if widgets::button(ui, Kind::Primary, Some(Icon::Plus), tr!("repo-add-repositories"), crate::app::theme::size::CONTROL, true).tip(tr!("repo-add-a-folder-a-remote-url")).clicked() {
                     add = true;
                 }
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(crate::app::theme::space::SM);
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(tr!("workspaces-repository-count", count = repos.len())).size(12.5).color(c.fg2));
+            ui.label(RichText::new(tr!("workspaces-repository-count", count = repos.len())).size(text::ROW).color(c.fg2));
             let mut note = |count: usize, status: &str, color| {
                 if count > 0 {
-                    ui.label(RichText::new("·").size(12.0).color(c.fg3));
-                    ui.label(RichText::new(tr!("repo-workspace-status-count", status = status, count = count)).size(12.0).color(color));
+                    ui.label(RichText::new("·").size(text::SMALL).color(c.fg3));
+                    ui.label(RichText::new(tr!("repo-workspace-status-count", status = status, count = count)).size(text::SMALL).color(color));
                 }
             };
             note(conflicts, "conflicts", BAD);
@@ -616,38 +618,39 @@ impl App {
             note(behind, "behind", ACCENT);
             note(missing, "missing", c.fg3);
         });
-        ui.add_space(10.0);
+        ui.add_space(crate::app::theme::space::SM);
         ui.horizontal_wrapped(|ui| {
             let width = (ui.available_width() - 250.0).clamp(180.0, 430.0);
-            widgets::field(ui, &mut state.query, tr!("repo-search-repositories"), width, 28.0, 12.5);
-            for filter_choice in [Filter::All, Filter::Changes, Filter::Behind, Filter::Missing] {
-                let kind = if state.filter == filter_choice { Kind::Primary } else { Kind::Default };
-                if widgets::button(ui, kind, None, filter_choice.label(), 24.0, true).clicked() {
-                    state.filter = filter_choice;
-                }
+            widgets::field(ui, &mut state.query, tr!("repo-search-repositories"), width, crate::app::theme::size::CONTROL, crate::app::theme::text::BODY);
+            let choices = [Filter::All, Filter::Changes, Filter::Behind, Filter::Missing];
+            let labels: Vec<_> = choices.iter().map(|choice| choice.label()).collect();
+            let items: Vec<_> = labels.iter().map(|label| (None, &**label)).collect();
+            let selected = choices.iter().position(|choice| *choice == state.filter).unwrap_or(0);
+            if let Some(i) = widgets::segmented(ui, ui.scope_id().with("workspace_filter"), None, crate::app::theme::size::CONTROL, &items, selected) {
+                state.filter = choices[i];
             }
         });
-        ui.add_space(6.0);
+        ui.add_space(crate::app::theme::space::SM);
         ui.horizontal_wrapped(|ui| {
-            if widgets::button(ui, Kind::Default, None, tr!("repo-refresh"), 26.0, true).tip(tr!("repo-read-branch-and-working-copy-status")).clicked() {
+            if widgets::button(ui, Kind::Default, None, tr!("repo-refresh"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("repo-read-branch-and-working-copy-status")).clicked() {
                 state.reads.lock().unwrap_or_else(|error| error.into_inner()).refresh();
             }
-            if widgets::button(ui, Kind::Default, Some(Icon::CloudDownload), tr!("repo-fetch-all"), 26.0, true).tip(tr!("repo-fetch-every-cloned-repository")).clicked() {
+            if widgets::button(ui, Kind::Default, Some(Icon::CloudDownload), tr!("repo-fetch-all"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("repo-fetch-every-cloned-repository")).clicked() {
                 run = Some((visible_paths.clone(), false));
             }
-            if widgets::button(ui, Kind::Default, Some(Icon::Download), tr!("repo-pull-all"), 26.0, true).tip(tr!("repo-pull-every-cloned-repository")).clicked() {
+            if widgets::button(ui, Kind::Default, Some(Icon::Download), tr!("repo-pull-all"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("repo-pull-every-cloned-repository")).clicked() {
                 run = Some((visible_paths.clone(), true));
             }
-            if widgets::button(ui, Kind::Default, Some(Icon::FolderOpen), tr!("repo-open-all"), 26.0, true).tip(tr!("repo-open-every-cloned-repository-in-tabs")).clicked() {
+            if widgets::button(ui, Kind::Default, Some(Icon::FolderOpen), tr!("repo-open-all"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("repo-open-every-cloned-repository-in-tabs")).clicked() {
                 open_all = true;
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if cloneable > 0 && widgets::button(ui, Kind::Primary, Some(Icon::Download), tr!("repo-clone-missing"), 26.0, true).tip(tr!("repo-clone-the-missing-repositories-that-have")).clicked() {
+                if cloneable > 0 && widgets::button(ui, Kind::Default, Some(Icon::Download), tr!("repo-clone-missing"), crate::app::theme::size::CONTROL_SM, true).tip(tr!("repo-clone-the-missing-repositories-that-have")).clicked() {
                     clone_missing = true;
                 }
             });
         });
-        ui.add_space(8.0);
+        ui.add_space(crate::app::theme::space::SM);
         let needle = state.query.trim().to_lowercase();
         let filtered: Vec<&WorkspaceRepo> = repos.iter().filter(|repo| {
             let text = format!("{} {} {}", repo.name, repo.remote, repo.path).to_lowercase();
@@ -672,9 +675,9 @@ impl App {
                 } else {
                     tr!("repo-no-repositories-match-this-search-or")
                 };
-                ui.add_space(24.0);
-                ui.label(RichText::new(message).size(12.5).color(c.fg3));
-                ui.add_space(24.0);
+                ui.add_space(crate::app::theme::space::XL);
+                ui.label(RichText::new(message).size(text::ROW).color(c.fg3));
+                ui.add_space(crate::app::theme::space::XL);
             }
             for repo in &filtered {
                 if let Some(chosen) = workspace_row(ui, repo, statuses.get(&repo.path)) {
@@ -682,8 +685,8 @@ impl App {
                 }
             }
         });
-        ui.add_space(4.0);
-        ui.label(RichText::new(tr!("workspaces-repositories-shown", shown = filtered.len(), total = repos.len())).size(11.0).color(c.fg3));
+        ui.add_space(crate::app::theme::space::XS);
+        ui.label(RichText::new(tr!("workspaces-repositories-shown", shown = filtered.len(), total = repos.len())).size(text::CAPTION).color(c.fg3));
 
         if export {
             self.pick_workspace_export(id);
@@ -1000,10 +1003,12 @@ fn status_of(read: &CheckedRepository, generation: u64) -> Status {
 fn workspace_row(ui: &mut Ui, repo: &WorkspaceRepo, status: Option<&Status>) -> Option<RowAction> {
     let c = p();
     let width = ui.available_width();
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 56.0), Sense::click());
+    let name = if repo.name.is_empty() { workspace::name_from_remote(&repo.remote) } else { repo.name.clone() };
+    let (rect, _) = ui.allocate_exact_size(vec2(width, 56.0), Sense::hover());
+    let response = widgets::clickable(ui, rect, ui.auto_id_with(("workspace_row", &repo.remote, &repo.path)), egui::Role::ListItem, &name, CornerRadius::same(crate::app::theme::radius::LG));
     let hovered = response.hovered() || ui.rect_contains_pointer(rect);
     if hovered {
-        ui.painter().rect_filled(rect, CornerRadius::same(6), c.hoverrow);
+        ui.painter().rect_filled(rect, CornerRadius::same(crate::app::theme::radius::LG), c.hoverrow);
     }
     let local = repo.is_local();
     let status_text = if repo.path.is_empty() {
@@ -1024,11 +1029,10 @@ fn workspace_row(ui: &mut Ui, repo: &WorkspaceRepo, status: Option<&Status>) -> 
     ui.painter().circle_filled(pos2(rect.left() + 18.0, rect.center().y), 4.0, dot);
 
     let text_width = (width - 150.0 - 300.0).max(90.0);
-    let name = if repo.name.is_empty() { workspace::name_from_remote(&repo.remote) } else { repo.name.clone() };
-    let name_galley = widgets::fit(ui, &name, super::fonts::semibold(13.0), c.fg, text_width);
+    let name_galley = widgets::fit(ui, &name, super::fonts::semibold(text::BODY), c.fg, text_width);
     ui.painter().galley(pos2(rect.left() + 32.0, rect.top() + 11.0), name_galley, c.fg);
     let subtitle = if repo.remote.is_empty() { repo.path.clone() } else { repo.remote.clone() };
-    let subtitle_galley = widgets::fit_path(ui, &subtitle, FontId::proportional(11.0), c.fg3, text_width);
+    let subtitle_galley = widgets::fit_path(ui, &subtitle, FontId::proportional(text::CAPTION), c.fg3, text_width);
     ui.painter().galley(pos2(rect.left() + 32.0, rect.top() + 32.0), subtitle_galley, c.fg3);
     let name_rect = Rect::from_min_size(pos2(rect.left() + 32.0, rect.top() + 6.0), vec2(text_width, 42.0));
     let full = if !repo.remote.is_empty() && !repo.path.is_empty() {
@@ -1042,6 +1046,12 @@ fn workspace_row(ui: &mut Ui, repo: &WorkspaceRepo, status: Option<&Status>) -> 
 
     let mut action = None;
     let mut right = rect.right() - 10.0;
+    // A shared control placed in the row, ending at `right` and centred on the row's line.
+    let put = |ui: &mut Ui, right: f32, width: f32, add: &mut dyn FnMut(&mut Ui) -> egui::Response| {
+        let area = Rect::from_min_max(pos2(right - width, rect.top()), pos2(right, rect.bottom()));
+        add(&mut ui.new_child(egui::UiBuilder::new().max_rect(area).layout(Layout::right_to_left(Align::Center))))
+    };
+    let icon_w = crate::app::theme::size::CONTROL_SM;
     if local {
         let buttons = [
             (Icon::FolderOpen, tr!("repo-open-repository"), 0_u8),
@@ -1051,9 +1061,7 @@ fn workspace_row(ui: &mut Ui, repo: &WorkspaceRepo, status: Option<&Status>) -> 
             (Icon::Trash2, tr!("repo-remove-from-workspace"), 4),
         ];
         for (icon, tip, what) in buttons {
-            let area = Rect::from_center_size(pos2(right - 11.0, rect.center().y), vec2(24.0, 24.0));
-            let hit = ui.interact(area, ui.scope_id().with(("workspace_action", &repo.path, what)), Sense::click()).tip(tip);
-            icons::paint(ui, area, icon, 14.0, if hit.hovered() { c.white(1.0) } else { c.fg2 });
+            let hit = put(ui, right, icon_w, &mut |ui| ui.push_id(("workspace_action", &repo.path, what), |ui| widgets::icon_button(ui, icon, crate::app::theme::size::ICON, tip)).inner);
             if hit.clicked() {
                 action = Some(match what {
                     0 => RowAction::Open(repo.path.clone()),
@@ -1063,35 +1071,30 @@ fn workspace_row(ui: &mut Ui, repo: &WorkspaceRepo, status: Option<&Status>) -> 
                     _ => RowAction::Remove(repo.path.clone()),
                 });
             }
-            right -= 26.0;
+            right -= icon_w + crate::app::theme::space::XS;
         }
     } else {
         let identity = repo_identity(repo);
-        let remove = Rect::from_center_size(pos2(right - 11.0, rect.center().y), vec2(24.0, 24.0));
-        let hit = ui.interact(remove, ui.scope_id().with(("workspace_remove", &identity)), Sense::click()).tip(tr!("repo-remove-from-workspace"));
-        icons::paint(ui, remove, Icon::Trash2, 14.0, if hit.hovered() { c.white(1.0) } else { c.fg2 });
+        let hit = put(ui, right, icon_w, &mut |ui| ui.push_id(("workspace_remove", &identity), |ui| widgets::icon_button(ui, Icon::Trash2, crate::app::theme::size::ICON, tr!("repo-remove-from-workspace"))).inner);
         if hit.clicked() {
             action = Some(RowAction::Remove(if repo.path.is_empty() { identity.clone() } else { repo.path.clone() }));
         }
-        right -= 28.0;
+        right -= icon_w + crate::app::theme::space::XS;
+        let gap = crate::app::theme::space::SM;
         if !repo.remote.is_empty() {
-            let clone = Rect::from_min_size(pos2(right - 56.0, rect.center().y - 12.0), vec2(56.0, 24.0));
-            let hit = ui.interact(clone, ui.scope_id().with(("workspace_clone", &identity)), Sense::click()).tip(tr!("repo-clone-this-repository"));
-            let fill = ACCENT.gamma_multiply(if hit.hovered() { 0.32 } else { 0.2 });
-            ui.painter().rect(clone, CornerRadius::same(4), fill, Stroke::new(1.0, ACCENT), StrokeKind::Inside);
-            ui.painter().text(clone.center(), egui::Align2::CENTER_CENTER, tr!("repo-clone"), FontId::proportional(11.5), c.white(1.0));
+            let w = widgets::button_width(ui, None, tr!("repo-clone"), crate::app::theme::size::CONTROL_SM);
+            let hit = put(ui, right, w, &mut |ui| ui.push_id(("workspace_clone", &identity), |ui| widgets::small(ui, Kind::Default, tr!("repo-clone"))).inner).tip(tr!("repo-clone-this-repository"));
             if hit.clicked() {
                 action = Some(RowAction::Clone(identity.clone()));
             }
-            right -= 62.0;
+            right -= w + gap;
         }
-        let locate = Rect::from_min_size(pos2(right - 58.0, rect.center().y - 12.0), vec2(58.0, 24.0));
-        let hit = ui.interact(locate, ui.scope_id().with(("workspace_locate", &identity)), Sense::click()).tip(tr!("repo-use-a-folder-that-already-has"));
-        ui.painter().text(locate.center(), egui::Align2::CENTER_CENTER, tr!("repo-locate"), FontId::proportional(11.5), if hit.hovered() { c.white(1.0) } else { c.link });
+        let w = widgets::button_width(ui, None, tr!("repo-locate"), crate::app::theme::size::CONTROL_SM);
+        let hit = put(ui, right, w, &mut |ui| ui.push_id(("workspace_locate", &identity), |ui| widgets::small(ui, Kind::Default, tr!("repo-locate"))).inner).tip(tr!("repo-use-a-folder-that-already-has"));
         if hit.clicked() {
             action = Some(RowAction::Locate(identity));
         }
-        right -= 64.0;
+        right -= w + gap;
     }
 
     if local && response.double_clicked() {
@@ -1101,7 +1104,7 @@ fn workspace_row(ui: &mut Ui, repo: &WorkspaceRepo, status: Option<&Status>) -> 
     let painter = ui.painter().with_clip_rect(stats);
     let mut x = right;
     if let Some((label, color)) = &status_text {
-        let galley = widgets::fit(ui, label, FontId::proportional(11.5), *color, 110.0);
+        let galley = widgets::fit(ui, label, FontId::proportional(text::CAPTION), *color, 110.0);
         let area = Rect::from_min_size(pos2(x - galley.size().x, rect.center().y - galley.size().y / 2.0), galley.size());
         painter.galley(area.min, galley, *color);
         let tip = status.and_then(|status| status.unavailable.as_deref()).unwrap_or(label);
@@ -1111,17 +1114,17 @@ fn workspace_row(ui: &mut Ui, repo: &WorkspaceRepo, status: Option<&Status>) -> 
     if local && let Some(status) = status.filter(|status| status.fresh) {
         if status.ahead > 0 || status.behind > 0 {
             let text = format!("↑{} ↓{}", status.ahead, status.behind);
-            let galley = painter.layout_no_wrap(text, FontId::proportional(11.5), c.fg2);
+            let galley = painter.layout_no_wrap(text, FontId::proportional(text::CAPTION), c.fg2);
             let width = galley.size().x;
             painter.galley(pos2(x - width, rect.center().y - galley.size().y / 2.0), galley, c.fg2);
             x -= width + 10.0;
         }
         if let Some(branch) = &status.branch {
-            let galley = widgets::fit(ui, branch, FontId::proportional(11.0), c.white(0.85), 130.0);
+            let galley = widgets::fit(ui, branch, FontId::proportional(text::CAPTION), c.white(0.85), 130.0);
             let chip = galley.size().x + 26.0;
             if x - chip > stats.left() {
                 let area = Rect::from_min_size(pos2(x - chip, rect.center().y - 10.0), vec2(chip, 20.0));
-                painter.rect_filled(area, CornerRadius::same(4), c.white(0.08));
+                painter.rect_filled(area, CornerRadius::same(crate::app::theme::radius::SM), c.white(0.08));
                 icons::paint(ui, Rect::from_center_size(pos2(area.left() + 11.0, area.center().y), vec2(11.0, 11.0)), Icon::GitBranch, 11.0, c.fg2);
                 painter.galley(pos2(area.left() + 19.0, area.center().y - galley.size().y / 2.0), galley, c.white(0.85));
             }

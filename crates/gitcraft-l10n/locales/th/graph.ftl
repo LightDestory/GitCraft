@@ -38,7 +38,6 @@ graph-reset-column-widths = ตั้งค่าความกว้างค�
 graph-reset-columns-to-default-layout = รีเซ็ตคอลัมน์เป็นเลย์เอาต์เริ่มต้น
 graph-reset-columns-to-compact-layout = รีเซ็ตคอลัมน์เป็นเลย์เอาต์แบบกะทัดรัด
 graph-customize-this-repository = ปรับแต่งคลังโค้ดนี้
-graph-smart-branch-visibility = ✓ แสดงสาขาอัจฉริยะ
 graph-smart-branch-visibility-2 = การมองเห็นสาขาอัจฉริยะ
 graph-save-current-layout = บันทึกการจัดวางปัจจุบัน…
 graph-use-profile-defaults = ใช้โพรไฟล์ปริยาย

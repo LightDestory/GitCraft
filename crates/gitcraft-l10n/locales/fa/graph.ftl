@@ -38,7 +38,6 @@ graph-reset-column-widths = بازنشانی عرض ستون‌ها
 graph-reset-columns-to-default-layout = بازنشانی ستون‌ها به طرح‌بندی پیش‌فرض
 graph-reset-columns-to-compact-layout = بازنشانی ستون‌ها به طرح‌بندی فشرده
 graph-customize-this-repository = سفارشی‌سازی این مخزن
-graph-smart-branch-visibility = ✓ قابل رویت بودن شاخه هوشمند
 graph-smart-branch-visibility-2 = نمایان‌شدن شاخۀ هوشمند
 graph-save-current-layout = ذخیره‌ی طرحوارۀ جاری…
 graph-use-profile-defaults = استفاده از پیش‌فرضهای پروفایل

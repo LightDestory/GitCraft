@@ -95,6 +95,7 @@ gitcraft-core/src/diagnostics.rs: Panic with no source location
 gitcraft-core/src/diagnostics.rs: Git returned an error
 gitcraft-core/src/diagnostics.rs: Git {verb}: {cause}
 gitcraft-core/src/diagnostics.rs: Git version check timed out.
+gitcraft-core/src/diagnostics.rs: (Apple Git-
 gitcraft-core/src/diagnostics.rs: System PATH
 gitcraft-core/src/diagnostics.rs: Configured executable in Preferences
 gitcraft-core/src/diagnostics.rs: No recent entries.

@@ -5,6 +5,7 @@ use super::icons::{self, Icon};
 use super::theme::{WARN, p};
 use super::widgets::Tip;
 use super::widgets;
+use crate::app::theme::text;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum NoticeFilter {
@@ -276,8 +277,8 @@ impl App {
             ui.add(egui::Label::new(&path).wrap().selectable(true));
             ui.label(tr!("prefs-workspace-name"));
             let width = ui.available_width().min(390.0);
-            widgets::field(ui, &mut data.0, tr!("prefs-workspace-name"), width, 28.0, 12.5);
-            ui.label(egui::RichText::new(tr!("prefs-of-folders-selected", count = data.1.iter().filter(|pick| **pick).count(), total = entries.len())).size(12.0).color(c.fg3));
+            widgets::field(ui, &mut data.0, tr!("prefs-workspace-name"), width, crate::app::theme::size::CONTROL, crate::app::theme::text::BODY);
+            ui.label(egui::RichText::new(tr!("prefs-of-folders-selected", count = data.1.iter().filter(|pick| **pick).count(), total = entries.len())).size(text::SMALL).color(c.fg3));
             ui.separator();
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 if entries.is_empty() {
@@ -297,21 +298,21 @@ impl App {
                     ui.push_id(index, |ui| {
                         ui.horizontal_wrapped(|ui| {
                             if status.is_empty() {
-                                widgets::checkbox(ui, &mut data.1[index], label, 12.5);
+                                widgets::checkbox(ui, &mut data.1[index], label, crate::app::theme::text::SMALL);
                             } else {
-                                ui.label(egui::RichText::new(label).size(12.5).color(c.fg2));
-                                ui.label(egui::RichText::new(status).size(11.5).color(color));
+                                ui.label(egui::RichText::new(label).size(text::SMALL).color(c.fg2));
+                                ui.label(egui::RichText::new(status).size(text::CAPTION).color(color));
                             }
                         });
                         let folder = gitcraft_core::git::redact_diagnostic(&entry.path);
-                        ui.add(egui::Label::new(egui::RichText::new(&folder).size(11.5).color(c.fg3)).truncate()).on_hover_text(&folder);
+                        ui.add(egui::Label::new(egui::RichText::new(&folder).size(text::CAPTION).color(c.fg3)).truncate()).tip(&folder);
                         if let WorkspaceFolderStatus::Repository(root) = &entry.status
                             && let Some(root) = root.to_str()
                             && !super::same_folder(root, &entry.path)
                         {
-                            ui.label(egui::RichText::new(tr!("prefs-repository-root", root = crate::plain_path(root))).size(11.5).color(c.fg3));
+                            ui.label(egui::RichText::new(tr!("prefs-repository-root", root = crate::plain_path(root))).size(text::CAPTION).color(c.fg3));
                         }
-                        ui.separator();
+                        ui.add_space(crate::app::theme::space::XS);
                     });
                 }
             });
@@ -457,19 +458,29 @@ impl App {
         let filter_id = egui::Id::NULL.with("notice_filter");
         let mut filter: NoticeFilter = ui.data(|d| d.get_temp(filter_id)).unwrap_or_default();
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(tr!("prefs-notifications")).font(super::fonts::semibold(13.0)).color(c.fg));
-            ui.add_space(8.0);
-            let pick = ui.add(egui::Button::new(egui::RichText::new(format!("{} ▾", filter.label())).size(12.5).color(c.white(0.8))).fill(egui::Color32::TRANSPARENT).stroke(egui::Stroke::new(1.0, c.white(0.15))).min_size(egui::vec2(0.0, 22.0))).tip(tr!("prefs-filter-notifications"));
-            let drop = egui::Popup::menu(&pick).show(|ui| {
-                for choice in [NoticeFilter::All, NoticeFilter::Read, NoticeFilter::Unread] {
-                    if ui.selectable_label(choice == filter, choice.label()).clicked() {
-                        filter = choice;
-                    }
-                }
+            ui.label(egui::RichText::new(tr!("prefs-notifications")).font(super::fonts::semibold(text::BODY)).color(c.fg));
+            ui.add_space(crate::app::theme::space::SM);
+            ui.spacing_mut().interact_size.y = crate::app::theme::size::CONTROL_SM;
+            // The open list counts as inside the notification menu, so a click in it doesn't close the menu.
+            let mut list = None;
+            // egui's menus drop the frame and padding of the widgets in them; the filter keeps the
+            // look every other combo box has.
+            ui.scope(|ui| {
+                crate::app::widgets::control_style_in_popup(ui);
+                crate::app::widgets::combo("notice_filter")
+                    .selected_text(filter.label())
+                    .show_ui(ui, |ui| {
+                        for choice in [NoticeFilter::All, NoticeFilter::Read, NoticeFilter::Unread] {
+                            ui.selectable_value(&mut filter, choice, choice.label());
+                        }
+                        list = Some(ui.max_rect().expand(ui.spacing().menu_margin.sum().max_elem()));
+                    })
+                    .response
+                    .tip(tr!("prefs-filter-notifications"));
             });
-            drops.extend(drop.map(|d| d.response.rect));
+            drops.extend(list);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let more = ui.add(egui::Button::new(egui::RichText::new("⋮").size(15.0).color(c.white(0.7))).frame_when_inactive(false).min_size(egui::vec2(22.0, 22.0))).tip(tr!("prefs-notification-options"));
+                let more = crate::app::widgets::icon_button(ui, crate::app::icons::Icon::EllipsisVertical, crate::app::theme::size::ICON, tr!("prefs-notification-options"));
                 let drop = egui::Popup::menu(&more).align(egui::RectAlign::BOTTOM_END).show(|ui| {
                     let settings = &self.settings;
                     let enabled = |category: NoticeCategory| category.preference().is_none_or(|key| settings.flag(key, true));
@@ -507,11 +518,11 @@ impl App {
                 } else {
                     tr!("prefs-downloading-update").to_owned()
                 };
-                ui.label(egui::RichText::new(text).size(12.5).color(c.white(1.0)));
+                ui.label(egui::RichText::new(text).size(text::SMALL).color(c.white(1.0)));
                 if !installing {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let label = if ready { tr!("prefs-restart") } else { tr!("prefs-update-now") };
-                        let link = ui.add_enabled(ready, egui::Label::new(egui::RichText::new(label).size(12.5).color(c.link).underline()).sense(egui::Sense::click()));
+                        let link = super::widgets::button(ui, super::widgets::Kind::Default, None, label, crate::app::theme::size::CONTROL_SM, ready);
                         if link.clicked() {
                             self.install_update();
                             *close = true;
@@ -529,7 +540,7 @@ impl App {
             if update_row {
                 return;
             }
-            ui.vertical_centered(|ui| ui.label(egui::RichText::new(filter.empty_message()).size(12.5).color(c.fg3)));
+            ui.vertical_centered(|ui| ui.label(egui::RichText::new(filter.empty_message()).size(text::SMALL).color(c.fg3)));
             return;
         }
         let mut remove = None;
@@ -540,7 +551,7 @@ impl App {
                 let n = &mut self.notices[i];
                 if let Some((path, name)) = &n.repository {
                     let label = tr!("app-action-in-repository", action = n.action.unwrap_or(tr!("prefs-git-operation")), repository = name);
-                    if widgets::link(ui, &label, 12.5).on_hover_text(path).clicked() {
+                    if widgets::link(ui, &label, crate::app::theme::text::SMALL).tip(path).clicked() {
                         n.read = true;
                         open_repo = Some(path.clone());
                     }
@@ -548,20 +559,20 @@ impl App {
                 ui.horizontal_top(|ui| {
                     if !n.read {
                         let (r, _) = ui.allocate_exact_size(egui::vec2(7.0, 16.0), egui::Sense::hover());
-                        ui.painter().circle_filled(r.center(), 3.5, egui::Color32::from_rgb(0x2f, 0x81, 0xf7));
+                        ui.painter().circle_filled(r.center(), 3.5, crate::app::theme::ACCENT);
                     }
                     let text: String = if n.text.chars().count() > 240 { n.text.chars().take(239).collect::<String>() + "…" } else { n.text.clone() };
-                    ui.add(egui::Label::new(egui::RichText::new(text).size(12.5).color(if n.read { c.white(0.6) } else { c.white(1.0) })).wrap());
+                    ui.add(egui::Label::new(egui::RichText::new(text).size(text::SMALL).color(if n.read { c.white(0.6) } else { c.white(1.0) })).wrap());
                 });
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(widgets::format_date(n.at, "MM/DD/YYYY h:mm A")).size(11.0).color(c.fg3));
+                    ui.label(egui::RichText::new(widgets::format_date(n.at, "MM/DD/YYYY h:mm A")).size(text::CAPTION).color(c.fg3));
                     let label = match n.category {
                         NoticeCategory::Git => Some(tr!("prefs-activity-log")),
                         NoticeCategory::Hosting => Some(tr!("prefs-launchpad")),
                         NoticeCategory::Updates => Some(tr!("prefs-check-for-updates")),
                         NoticeCategory::Other => None,
                     };
-                    if let Some(label) = label && widgets::link(ui, label, 11.0).clicked() {
+                    if let Some(label) = label && widgets::button(ui, widgets::Kind::Default, None, label, crate::app::theme::size::CONTROL_XS, true).clicked() {
                         n.read = true;
                         follow = Some(n.category);
                     }
@@ -598,11 +609,7 @@ impl App {
 }
 
 fn notice_button(ui: &mut egui::Ui, icon: Icon, label: &str) -> egui::Response {
-    let c = p();
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::click());
-    icons::paint(ui, rect, icon, 13.0, if response.hovered() || response.has_focus() { c.fg } else { c.fg2 });
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    response.tip(label)
+    super::widgets::icon_button(ui, icon, crate::app::theme::size::ICON, label)
 }
 
 #[cfg(test)]

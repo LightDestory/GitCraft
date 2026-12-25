@@ -82,6 +82,7 @@ workspaces-loading = Loading…
 workspaces-no-branches-match-the-current-filters = No branches match the current filters
 workspaces-equivalent-patch = equivalent patch
 workspaces-not-merged-2 = not merged
+workspaces-merged-state = merged
 # A branch whose upstream branch was deleted on the remote.
 workspaces-upstream-branch-gone = { $upstream } (gone)
 workspaces-none = None
@@ -205,10 +206,12 @@ workspaces-command-took-at-least-2-seconds = Command took at least 2 seconds
 workspaces-open-conflict = Open Conflict
 workspaces-review-stash = Review Stash
 workspaces-activity-log = Activity Log
-workspaces-main-window-and-everyday-git-done = Main window and everyday Git — done
+# A feature plan stage's title, without saying how far along it is.
+workspaces-plan-main-window = Main window and everyday Git
 workspaces-stage-1 = Stage 1
 workspaces-tabs-toolbar-panels-commit-graph-stage = Tabs, toolbar, panels, commit graph · Stage, commit, amend, discard · Branches, tags, stashes · Fetch, pull, push · Undo / redo, search, activity log
-workspaces-deeper-graph-and-diffs-done = Deeper graph and diffs — done
+# A feature plan stage's title, without saying how far along it is.
+workspaces-plan-deeper-graph-and-diffs = Deeper graph and diffs
 workspaces-hunk-inline-split-diffs-line-staging = Hunk / inline / split diffs, line staging, edit and save · File history and blame · More graph columns, solo / hide branches · Compare commits, load more history, image diffs
 workspaces-stage-2 = Stage 2
 workspaces-interactive-rebase-merge-conflict-tool-reword = Interactive rebase · Merge conflict tool · Reword, squash, drop
@@ -224,6 +227,12 @@ workspaces-online-services-ai-and-shipping = Online services, AI and shipping
 workspaces-pull-requests-issues-launchpad-cloud-patches = Pull requests, issues, Launchpad · Cloud patches, teams · AI helpers, Agents view · Installers and updates
 workspaces-stage-6 = Stage 6
 workspaces-gitcraft-feature-plan = GitCraft feature plan
+# A feature plan stage's status badge: the stage is shipped.
+workspaces-plan-done = Done
+# A feature plan stage's status badge: the stage is being built now.
+workspaces-plan-in-progress = In progress
+# A feature plan stage's status badge: the stage has not started yet.
+workspaces-plan-planned = Planned
 
 ## workspace.rs
 

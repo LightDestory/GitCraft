@@ -1,7 +1,7 @@
 //! The status bar, the screen of the tab in front (start screen, repository, Launchpad) and
 //! the toasts.
 
-use super::widgets::{Kind, Tip};
+use super::widgets::{self, Kind, Tip};
 use super::dialogs::{Body, Dialog};
 use super::icons::{self, Icon};
 use super::menu::RELEASES_URL;
@@ -9,6 +9,7 @@ use super::theme::{ACCENT, BAD, GOOD, p};
 use super::{App, Msg, TabKind, VERSION, folder_name};
 use egui::{CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 use gitcraft_core::sample::GuidedWorkflow;
+use crate::app::theme::text;
 
 impl App {
     /// The 26 px bar along the bottom of the window.
@@ -24,7 +25,7 @@ impl App {
                 ui.painter().line_segment([bar.left_top() + vec2(0.0, 0.5), bar.right_top() + vec2(0.0, 0.5)], Stroke::new(1.0, c.black(0.3)));
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
                 ui.horizontal_centered(|ui| {
-                    ui.add_space(22.0);
+                    ui.add_space(crate::app::theme::space::XL);
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
                     let working = self.busy.is_some() || !self.jobs.is_empty() || self.ai_label.is_some();
                     if working {
@@ -37,11 +38,11 @@ impl App {
                     } else {
                         icons::paint(ui, rect, Icon::Rocket, 14.0, c.white(0.8));
                     }
-                    ui.add_space(8.0);
+                    ui.add_space(crate::app::theme::space::SM);
                     let hint = if working { None } else { self.integration_hint() };
                     if let Some((hint, launchpad)) = &hint {
                         let launchpad = *launchpad;
-                        let resp = ui.add(egui::Label::new(RichText::new(hint.as_str()).size(13.0).color(c.white(0.9))).truncate().sense(Sense::click())).tip(if launchpad { tr!("app-open-the-launchpad") } else { tr!("app-connect-github-gitlab-bitbucket-and-more") });
+                        let resp = ui.add(egui::Label::new(RichText::new(hint.as_str()).size(text::BODY).color(c.white(0.9))).truncate().sense(Sense::click())).tip(if launchpad { tr!("app-open-the-launchpad") } else { tr!("app-connect-github-gitlab-bitbucket-and-more") });
                         if resp.hovered() {
                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                         }
@@ -55,63 +56,64 @@ impl App {
                     }
                     let text = self.jobs.last().map(|j| j.text.clone()).filter(|t| !t.is_empty()).or_else(|| self.busy.clone()).or_else(|| (!self.ai_reads.is_empty()).then(|| tr!("app-waiting-for-ai").to_owned())).or_else(|| self.ai_label.clone()).unwrap_or_else(|| tr!("app-ready").into());
                     if hint.is_none() {
-                        ui.add(egui::Label::new(RichText::new(text).size(13.0).color(c.white(0.9))).truncate());
+                        ui.add(egui::Label::new(RichText::new(text).size(text::BODY).color(c.white(0.9))).truncate());
                     }
                     if let Some(pct) = self.jobs.last().and_then(|j| j.percent) {
-                        ui.add_space(8.0);
+                        ui.add_space(crate::app::theme::space::SM);
                         let (bar, _) = ui.allocate_exact_size(vec2(90.0, 5.0), Sense::hover());
-                        ui.painter().rect_filled(bar, CornerRadius::same(2), c.white(0.1));
-                        ui.painter().rect_filled(Rect::from_min_size(bar.min, vec2(90.0 * pct.min(100) as f32 / 100.0, 5.0)), CornerRadius::same(2), c.link);
+                        ui.painter().rect_filled(bar, CornerRadius::same(crate::app::theme::radius::pill(bar.height())), c.white(0.1));
+                        ui.painter().rect_filled(Rect::from_min_size(bar.min, vec2(90.0 * pct.min(100) as f32 / 100.0, 5.0)), CornerRadius::same(crate::app::theme::radius::pill(5.0)), c.link);
                     }
                     if !self.ai_reads.is_empty() {
-                        ui.add_space(8.0);
-                        if ui.add(egui::Label::new(RichText::new(tr!("app-stop-ai")).size(12.0).color(super::widgets::REMOVED)).sense(Sense::click())).clicked() {
+                        ui.add_space(crate::app::theme::space::SM);
+                        if super::widgets::button(ui, super::widgets::Kind::Default, None, tr!("app-stop-ai"), crate::app::theme::size::CONTROL_XS, true).clicked() {
                             self.stop_ai();
                         }
                     }
                     if let Some(job) = self.jobs.last() {
-                        ui.add_space(8.0);
+                        ui.add_space(crate::app::theme::space::SM);
                         // A progress event may switch the visible job between press and release.
-                        let label = ui.add(egui::Label::new(RichText::new(tr!("app-cancel")).size(12.0).color(super::widgets::REMOVED)).sense(Sense::hover()));
-                        let resp = ui.interact(label.rect, label.id.with(&job.id), Sense::click()).tip(tr!("app-stop-this-job"));
+                        let resp = ui.push_id(&job.id, |ui| super::widgets::button(ui, super::widgets::Kind::Default, None, tr!("app-cancel"), crate::app::theme::size::CONTROL_XS, true)).inner.tip(tr!("app-stop-this-job"));
                         if resp.clicked() {
                             self.engine.jobs.cancel(&job.id);
                         }
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         // Version badge, kept clear of the window's resize edge.
-                        ui.add_space(18.0);
-                        let font = FontId::monospace(12.0);
+                        ui.add_space(crate::app::theme::space::LG);
+                        let font = FontId::monospace(text::CODE);
                         let galley = ui.painter().layout_no_wrap(VERSION.to_owned(), font, c.white(0.9));
                         let (rect, _) = ui.allocate_exact_size(vec2(galley.size().x + 12.0, 20.0), Sense::hover());
-                        ui.painter().rect_stroke(rect, CornerRadius::same(3), Stroke::new(1.0, c.white(0.25)), StrokeKind::Inside);
+                        ui.painter().rect_stroke(rect, CornerRadius::same(crate::app::theme::radius::SM), Stroke::new(1.0, c.white(0.25)), StrokeKind::Inside);
                         ui.painter().galley(rect.center() - galley.size() / 2.0, galley, c.white(0.9));
-                        ui.add_space(8.0);
-                        let support = ui.add(egui::Label::new(RichText::new(tr!("app-support")).color(c.link)).sense(Sense::click())).tip(tr!("app-report-a-problem-or-ask-for"));
-                        if support.hovered() {
-                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                        }
+                        ui.add_space(crate::app::theme::space::SM);
+                        let support = widgets::link(ui, tr!("app-support"), text::BODY).tip(tr!("app-report-a-problem-or-ask-for"));
                         if support.clicked() {
                             self.open_url(&RELEASES_URL.replace("/releases", "/issues"));
                         }
-                        ui.add_space(12.0);
-                        let zoom = format!("{}%", (self.settings.zoom() * 100.0).round());
+                        ui.add_space(crate::app::theme::space::MD);
+                        let zoom = super::App::zoom_label(self.settings.zoom());
                         // The zoom level opens a list of presets.
                         let zr = status_button(ui, Icon::ZoomIn, Some(&zoom), tr!("app-zoom"));
                         let now = self.settings.zoom();
                         let mut pick = None;
                         egui::Popup::menu(&zr).show(|ui| {
-                            let mut factors = crate::settings::ZOOM_FACTORS;
-                            factors.sort_by(f32::total_cmp);
-                            for z in factors {
-                                let label = format!("{}{}%", if (z - now).abs() < 0.001 { "✓ " } else { "   " }, (z * 100.0).round());
-                                if ui.button(label).clicked() {
+                            let steps = super::App::zoom_steps();
+                            let labels: Vec<String> = steps.iter().map(|z| super::App::zoom_label(*z)).collect();
+                            ui.set_width(widgets::menu_width(ui, labels.iter().map(String::as_str).chain([tr!("app-reset-zoom")]), true, 140.0));
+                            ui.spacing_mut().item_spacing.y = 0.0;
+                            for (z, label) in steps.into_iter().zip(&labels) {
+                                if widgets::menu_row(ui, widgets::MenuLead::None, label, Some(super::App::is_zoom(now, z)), true).clicked() {
                                     pick = Some(z);
+                                    ui.close();
                                 }
                             }
+                            ui.add_space(2.0);
                             ui.separator();
-                            if ui.button(tr!("app-reset-zoom")).clicked() {
+                            ui.add_space(2.0);
+                            if widgets::menu_row(ui, widgets::MenuLead::None, tr!("app-reset-zoom"), None, true).clicked() {
                                 pick = Some(1.0);
+                                ui.close();
                             }
                         });
                         if let Some(z) = pick {
@@ -132,28 +134,25 @@ impl App {
                         match self.update.phase {
                             super::updater::Phase::Ready => {
                                 let version = self.update.version();
-                                let resp = ui.add(egui::Label::new(RichText::new(tr!("app-update-to-version", version = version)).font(super::fonts::semibold(12.5)).color(super::theme::GOOD)).sense(Sense::click())).tip(tr!("app-install-gitcraft-and-restart", version = version));
-                                if resp.hovered() {
-                                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                                }
+                                let resp = super::widgets::button(ui, super::widgets::Kind::Success, None, &tr!("app-update-to-version", version = version), crate::app::theme::size::CONTROL_XS, true).tip(tr!("app-install-gitcraft-and-restart", version = version));
                                 if resp.clicked() {
                                     self.install_update();
                                 }
-                                ui.add_space(12.0);
+                                ui.add_space(crate::app::theme::space::MD);
                             }
                             super::updater::Phase::Checking => {
-                                ui.label(RichText::new(tr!("app-checking-update")).size(12.0).color(c.fg2));
-                                ui.add_space(12.0);
+                                ui.label(RichText::new(tr!("app-checking-update")).size(text::SMALL).color(c.fg2));
+                                ui.add_space(crate::app::theme::space::MD);
                             }
                             super::updater::Phase::Downloading => {
                                 let text = self.update.percent().map_or(tr!("app-downloading-update").to_owned(), |p| tr!("app-downloading-update-2", percent = p));
-                                ui.label(RichText::new(text).size(12.0).color(c.fg2));
-                                ui.add_space(12.0);
+                                ui.label(RichText::new(text).size(text::SMALL).color(c.fg2));
+                                ui.add_space(crate::app::theme::space::MD);
                                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
                             }
                             super::updater::Phase::Installing => {
-                                ui.label(RichText::new(tr!("app-installing-gitcraft-update")).size(12.0).color(c.fg2));
-                                ui.add_space(12.0);
+                                ui.label(RichText::new(tr!("app-installing-gitcraft-update")).size(text::SMALL).color(c.fg2));
+                                ui.add_space(crate::app::theme::space::MD);
                             }
                             _ => {}
                         }
@@ -184,14 +183,14 @@ impl App {
                 egui::Frame::new().inner_margin(egui::Margin::symmetric(20, 24)).show(ui, |ui| {
                     ui.set_width(ui.available_width().max(0.0));
                     self.repositories(ui);
-                    ui.add_space(24.0);
+                    ui.add_space(crate::app::theme::space::XL);
                     self.integrations(ui);
                 });
                 return;
             }
             let left = (full * 0.15).round();
             let right = (full * 0.08).round();
-            ui.add_space(30.0);
+            ui.add_space(32.0);
             let (repo_width, integration_width) = start_columns(ui.available_width() - left - right);
             let row = ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
@@ -216,10 +215,10 @@ impl App {
 
     fn repositories(&mut self, ui: &mut Ui) {
         let c = p();
-        ui.label(RichText::new(tr!("app-repositories")).size(15.0).color(c.white(0.9)));
-        ui.add_space(8.0);
+        ui.label(RichText::new(tr!("app-repositories")).font(crate::app::fonts::semibold(text::TITLE)).color(c.white(0.9)));
+        ui.add_space(crate::app::theme::space::SM);
         ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.x = 8.0;
+            ui.spacing_mut().item_spacing.x = crate::app::theme::space::SM;
             if big_button(ui, Icon::FolderOpen, tr!("app-open")).clicked() {
                 self.open_repo_dialog();
             }
@@ -230,7 +229,7 @@ impl App {
                 self.init_dialog();
             }
         });
-        ui.add_space(8.0);
+        ui.add_space(crate::app::theme::space::SM);
         let filter_id = egui::Id::unique("start_filter");
         let mut filter: String = ui.data(|d| d.get_temp(filter_id)).unwrap_or_default();
         // Ctrl+Alt+F (or its binding) goes to this field while the Start screen is in front.
@@ -242,20 +241,20 @@ impl App {
         };
         search_field(ui, &mut filter, &hint, focus);
         ui.data_mut(|d| d.insert_temp(filter_id, filter.clone()));
-        ui.add_space(10.0);
+        ui.add_space(crate::app::theme::space::SM);
         let needle = filter.to_lowercase();
         let favorites: Vec<String> = self.settings.get::<Vec<String>>("favorites").unwrap_or_default().into_iter().filter(|r| r.to_lowercase().contains(&needle)).collect();
         if !favorites.is_empty() {
-            ui.label(RichText::new(tr!("app-favorites")).size(12.0).color(c.fg));
+            ui.label(RichText::new(tr!("app-favorites")).size(text::SMALL).color(c.fg));
             for path in favorites {
                 self.repo_row(ui, &path);
             }
-            ui.add_space(12.0);
+            ui.add_space(crate::app::theme::space::MD);
         }
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tr!("app-recent")).size(12.0).color(c.fg));
+            ui.label(RichText::new(tr!("app-recent")).size(text::SMALL).color(c.fg));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if link(ui, tr!("app-repository-management"), 12.0).clicked() {
+                if widgets::link_strong(ui, tr!("app-repository-management"), crate::app::theme::text::SMALL).clicked() {
                     self.repo_management_dialog();
                 }
             });
@@ -265,9 +264,9 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 let text = if filter.trim().is_empty() { tr!("app-no-recent-repositories-yet").to_owned() } else { tr!("app-no-repositories-match", filter = filter) };
-                ui.label(RichText::new(text).size(12.5).color(c.fg3));
+                ui.label(RichText::new(text).size(text::SMALL).color(c.fg3));
                 let label = if self.sample_loading { tr!("app-preparing-the-sample-project") } else { tr!("app-try-the-sample-project") };
-                if ui.add_enabled_ui(!self.sample_loading, |ui| link(ui, label, 12.5)).inner.clicked() {
+                if ui.add_enabled_ui(!self.sample_loading, |ui| widgets::link_strong(ui, label, crate::app::theme::text::SMALL)).inner.clicked() {
                     self.open_sample();
                 }
             });
@@ -282,47 +281,47 @@ impl App {
         let c = p();
         ui.horizontal(|ui| {
             ui.set_height(17.0);
-            ui.spacing_mut().item_spacing.x = 10.0;
-            if link(ui, &folder_name(path), 12.0).clicked() {
+            ui.spacing_mut().item_spacing.x = crate::app::theme::space::SM;
+            if widgets::link_strong(ui, &folder_name(path), crate::app::theme::text::SMALL).clicked() {
                 self.open_repo(path);
             }
-            ui.add(egui::Label::new(RichText::new(path).size(12.0).color(c.fg2)).truncate());
+            ui.add(egui::Label::new(RichText::new(path).size(text::SMALL).color(c.fg2)).truncate());
         });
     }
 
     fn integrations(&mut self, ui: &mut Ui) {
         let c = p();
-        ui.label(RichText::new(tr!("app-connect-more-integrations")).size(15.0).color(c.white(0.9)));
-        ui.add_space(8.0);
-        ui.label(RichText::new(tr!("app-connect-a-hosting-or-issue-tracking")).size(12.0).color(c.fg));
-        ui.add_space(6.0);
+        ui.label(RichText::new(tr!("app-connect-more-integrations")).font(crate::app::fonts::semibold(text::TITLE)).color(c.white(0.9)));
+        ui.add_space(crate::app::theme::space::SM);
+        ui.label(RichText::new(tr!("app-connect-a-hosting-or-issue-tracking")).size(text::SMALL).color(c.fg));
+        ui.add_space(crate::app::theme::space::SM);
         if big_button(ui, Icon::ExternalLink, tr!("app-connect-integrations")).clicked() {
             self.open_prefs(Some("integrations"));
         }
         ui.add_space(20.0);
         ui.spacing_mut().item_spacing.y = 0.0;
-        ui.label(RichText::new(tr!("app-resources")).size(12.0).color(c.fg));
-        ui.add_space(4.0);
+        ui.label(RichText::new(tr!("app-resources")).size(text::SMALL).color(c.fg));
+        ui.add_space(crate::app::theme::space::XS);
         let sample = if self.sample_loading { tr!("app-preparing") } else { tr!("app-try-the-sample-project") };
-        if ui.add_enabled_ui(!self.sample_loading, |ui| link(ui, sample, 12.0)).inner.clicked() {
+        if ui.add_enabled_ui(!self.sample_loading, |ui| widgets::link_strong(ui, sample, crate::app::theme::text::SMALL)).inner.clicked() {
             self.open_sample();
         }
-        if link(ui, tr!("app-intro-tutorials"), 12.0).clicked() {
+        if widgets::link_strong(ui, tr!("app-intro-tutorials"), crate::app::theme::text::SMALL).clicked() {
             self.open_url("https://git-scm.com/book/en/v2/Getting-Started-What-is-Git%3F");
         }
-        if link(ui, tr!("app-release-notes"), 12.0).clicked() {
+        if widgets::link_strong(ui, tr!("app-release-notes"), crate::app::theme::text::SMALL).clicked() {
             self.open_url(RELEASES_URL);
         }
-        if link(ui, &format!("{} ↗", tr!("app-documentation")), 12.0).clicked() {
+        if widgets::link_strong(ui, &format!("{} ↗", tr!("app-documentation")), crate::app::theme::text::SMALL).clicked() {
             self.open_url("https://git-scm.com/docs");
         }
-        if link(ui, tr!("app-keyboard-shortcuts-2"), 12.0).clicked() {
+        if widgets::link_strong(ui, tr!("app-keyboard-shortcuts-2"), crate::app::theme::text::SMALL).clicked() {
             self.shortcuts_dialog();
         }
-        if link(ui, tr!("app-feature-plan-2"), 12.0).clicked() {
+        if widgets::link_strong(ui, tr!("app-feature-plan-2"), crate::app::theme::text::SMALL).clicked() {
             self.plan_dialog();
         }
-        if link(ui, tr!("app-about-gitcraft"), 12.0).clicked() {
+        if widgets::link_strong(ui, tr!("app-about-gitcraft"), crate::app::theme::text::SMALL).clicked() {
             self.about_dialog();
         }
     }
@@ -433,10 +432,10 @@ impl App {
                 egui::Frame::new()
                     .fill(c.panel2)
                     .stroke(Stroke::new(1.0, ACCENT))
-                    .corner_radius(CornerRadius::same(8))
+                    .corner_radius(CornerRadius::same(crate::app::theme::radius::LG))
                     .inner_margin(egui::Margin::symmetric(16, 10))
                     .show(ui, |ui| {
-                        ui.label(RichText::new(hint).size(13.0).color(c.fg));
+                        ui.label(RichText::new(hint).size(text::BODY).color(c.fg));
                     });
             });
     }
@@ -465,25 +464,26 @@ impl App {
                 .fixed_pos(pos2(x, y))
                 .show(ctx, |ui| {
                     let frame = egui::Frame::new().fill(c.panel2).stroke(Stroke::new(1.0, status.gamma_multiply(0.7)))
-                        .corner_radius(CornerRadius::same(6)).inner_margin(egui::Margin::symmetric(11, 7));
+                        .corner_radius(CornerRadius::same(crate::app::theme::radius::LG)).inner_margin(egui::Margin::symmetric(12, 8));
                     frame.show(ui, |ui| {
                         ui.set_width(width - frame.total_margin().sum().x);
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                            let (rect, button) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::click());
-                            button.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("app-dismiss-notification")));
-                            icons::paint(ui, rect, Icon::X, 14.0, if button.hovered() { c.fg } else { c.fg2 });
-                            if button.tip(tr!("app-dismiss-notification")).clicked() {
+                            if widgets::icon_button(ui, Icon::X, crate::app::theme::size::ICON, tr!("app-dismiss-notification")).clicked() {
                                 dismissed = Some(i);
                             }
-                            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                                egui::ScrollArea::vertical().max_height(120.0).show(ui, |ui| {
-                                    let sign = if toast.ok { "✓" } else { "×" };
-                                    let columns = format!("{sign} {}", toast.text);
-                                    ui.add(egui::Label::new(RichText::new(columns).size(12.5).color(c.fg)).wrap());
+                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
+                                ui.spacing_mut().item_spacing.x = crate::app::theme::space::SM;
+                                let (mark, _) = ui.allocate_exact_size(Vec2::new(crate::app::theme::size::ICON, 20.0), Sense::hover());
+                                icons::paint(ui, mark, if toast.ok { Icon::CheckCircle2 } else { Icon::AlertTriangle }, crate::app::theme::size::ICON, status);
+                                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                                    ui.add_space(crate::app::theme::space::XS - 1.0);
+                                    egui::ScrollArea::vertical().max_height(120.0).show(ui, |ui| {
+                                        ui.add(egui::Label::new(RichText::new(&toast.text).size(text::SMALL).color(c.fg)).wrap());
+                                    });
+                                    if !toast.ok && widgets::link_strong(ui, tr!("app-copy-error-message"), text::CAPTION).clicked() {
+                                        ctx.copy_text(toast.text.clone());
+                                    }
                                 });
-                                if !toast.ok && link(ui, tr!("app-copy-error-message"), 11.5).clicked() {
-                                    ctx.copy_text(toast.text.clone());
-                                }
                             });
                         });
                     });
@@ -505,32 +505,42 @@ fn start_columns(room: f32) -> (f32, f32) {
 /// A status-bar button: an icon, maybe a label, the full height of the bar.
 fn status_button(ui: &mut Ui, icon: Icon, label: Option<&str>, tip: &str) -> egui::Response {
     let c = p();
-    let galley = label.map(|l| ui.painter().layout_no_wrap(l.to_owned(), FontId::proportional(13.0), c.white(0.85)));
-    let width = 9.0 + 15.0 + galley.as_ref().map_or(0.0, |g| 6.0 + g.size().x) + 9.0;
-    let (rect, response) = ui.allocate_exact_size(vec2(width, ui.available_height()), Sense::click());
+    let space = crate::app::theme::space::SM;
+    let icon_size = 15.0;
+    let galley = label.map(|l| ui.painter().layout_no_wrap(l.to_owned(), FontId::proportional(text::BODY), c.white(0.85)));
+    let width = space + icon_size + galley.as_ref().map_or(0.0, |g| 6.0 + g.size().x) + space;
+    let (rect, _) = ui.allocate_exact_size(vec2(width, ui.available_height()), Sense::hover());
+    let response = widgets::clickable(ui, rect, ui.auto_id_with(tip), egui::Role::Button, tip, CornerRadius::ZERO);
     if response.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::ZERO, c.white(0.05));
+        let pressed = response.is_pointer_button_down_on();
+        ui.painter().rect_filled(rect, CornerRadius::ZERO, c.white(if pressed { 0.03 } else { 0.05 }));
     }
     let ink = if response.hovered() { c.white(1.0) } else { c.white(0.85) };
-    icons::paint(ui, Rect::from_min_size(pos2(rect.left() + 9.0, rect.center().y - 7.5), Vec2::splat(15.0)), icon, 15.0, ink);
+    icons::paint(ui, Rect::from_min_size(pos2(rect.left() + space, rect.center().y - icon_size / 2.0), Vec2::splat(icon_size)), icon, icon_size, ink);
     if let Some(galley) = galley {
-        ui.painter().galley(pos2(rect.left() + 30.0, rect.center().y - galley.size().y / 2.0), galley, ink);
+        ui.painter().galley(pos2(rect.left() + space + icon_size + 6.0, rect.center().y - galley.size().y / 2.0), galley, ink);
     }
     response.tip(tip)
 }
 
-/// The start screen's Open, Clone and Create buttons.
+/// The start screen's Open, Clone and Create buttons: a `CONTROL_LG` default button, with the
+/// external-link mark after the label rather than before it.
 fn big_button(ui: &mut Ui, icon: Icon, label: &str) -> egui::Response {
+    use crate::app::theme::{radius, size, space};
     let c = p();
-    let ink = c.white(0.9);
-    let galley = ui.painter().layout_no_wrap(label.to_owned(), FontId::proportional(13.0), ink);
-    let size = vec2(42.0 + galley.size().x, 34.0);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    let fill = c.white(if response.hovered() { 0.1 } else { 0.06 });
-    ui.painter().rect(rect, CornerRadius::same(3), fill, Stroke::new(1.0, c.white(0.1)), StrokeKind::Inside);
-    let (icon_x, text_x) = if icon == Icon::ExternalLink { (rect.right() - 24.0, rect.left() + 10.0) } else { (rect.left() + 10.0, rect.left() + 32.0) };
-    icons::paint(ui, Rect::from_min_size(pos2(icon_x, rect.center().y - 7.0), Vec2::splat(14.0)), icon, 14.0, ink);
+    let ink = c.fg;
+    let galley = ui.painter().layout_no_wrap(label.to_owned(), FontId::proportional(text::BODY), ink);
+    let gap = 6.0;
+    let (rect, _) = ui.allocate_exact_size(vec2(space::MD * 2.0 + size::ICON + gap + galley.size().x, size::CONTROL_LG), Sense::hover());
+    let corner = CornerRadius::same(radius::MD);
+    let response = widgets::clickable(ui, rect, ui.auto_id_with(label), egui::Role::Button, label, corner);
+    let (hover, pressed) = (response.hovered(), response.is_pointer_button_down_on());
+    let fill = c.white(if pressed { 0.05 } else if hover { 0.11 } else { 0.07 });
+    ui.painter().rect(rect, corner, fill, Stroke::new(1.0, c.white(if hover { 0.16 } else { 0.11 })), StrokeKind::Inside);
+    let trailing = icon == Icon::ExternalLink;
+    let icon_x = if trailing { rect.right() - space::MD - size::ICON } else { rect.left() + space::MD };
+    let text_x = if trailing { rect.left() + space::MD } else { rect.left() + space::MD + size::ICON + gap };
+    icons::paint(ui, Rect::from_min_size(pos2(icon_x, rect.center().y - size::ICON / 2.0), Vec2::splat(size::ICON)), icon, size::ICON, ink);
     ui.painter().galley(pos2(text_x, rect.center().y - galley.size().y / 2.0), galley, ink);
     response
 }
@@ -539,35 +549,23 @@ fn big_button(ui: &mut Ui, icon: Icon, label: &str) -> egui::Response {
 fn search_field(ui: &mut Ui, text: &mut String, hint: &str, focus: bool) {
     let c = p();
     let width = ui.available_width();
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 24.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(width, crate::app::theme::size::CONTROL_SM), Sense::hover());
     let edit_rect = Rect::from_min_max(pos2(rect.left() + 22.0, rect.top()), rect.right_bottom());
     let id = egui::Id::unique("start_search");
     let focused = ui.memory(|m| m.has_focus(id));
-    ui.painter().rect(rect, CornerRadius::same(2), c.field, Stroke::new(1.0, if focused { super::theme::ACCENT } else { c.white(0.1) }), StrokeKind::Inside);
+    super::widgets::paint_field_frame(ui.painter(), rect, focused, ui.rect_contains_pointer(rect));
     icons::paint(ui, Rect::from_min_size(pos2(rect.left() + 6.0, rect.center().y - 6.0), Vec2::splat(12.0)), Icon::Search, 12.0, c.fg3);
     let edit = egui::TextEdit::singleline(text)
         .id(id)
         .frame(egui::Frame::NONE)
         .hint_text(RichText::new(hint).color(c.fg3))
-        .font(FontId::proportional(11.5))
+        .font(FontId::proportional(text::CAPTION))
         .align(egui::Align2::LEFT_CENTER)
         .desired_width(edit_rect.width());
     let response = ui.put(edit_rect, edit);
     if focus {
         response.request_focus();
     }
-}
-
-/// Link-coloured text that opens something; underlined under the pointer.
-fn link(ui: &mut Ui, text: &str, size: f32) -> egui::Response {
-    let c = p();
-    let response = ui.add(egui::Label::new(RichText::new(text).size(size).strong().color(c.link)).sense(Sense::click()));
-    if response.hovered() {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        let r = response.rect;
-        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0, c.link));
-    }
-    response
 }
 
 #[cfg(test)]
